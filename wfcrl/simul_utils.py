@@ -11,12 +11,21 @@ from typing import Dict
 
 import numpy as np
 import yaml
-from openfast_toolbox.fastfarm import (
-    fastFarmBoxExtent,
-    fastFarmTurbSimExtent,
-    writeFastFarm,
-)
-from openfast_toolbox.io.fast_input_file import FASTInputFile
+
+try:
+    from openfast_toolbox.fastfarm import (
+        fastFarmBoxExtent,
+        fastFarmTurbSimExtent,
+        writeFastFarm,
+    )
+    from openfast_toolbox.io.fast_input_file import FASTInputFile
+except ImportError:
+    # openfast_toolbox is only required for the FAST.Farm backend.
+    # The FLORIS backend works without it.
+    fastFarmBoxExtent = None
+    fastFarmTurbSimExtent = None
+    writeFastFarm = None
+    FASTInputFile = None
 
 LOCAL_DIR = Path(__file__).resolve().parent
 
@@ -42,7 +51,7 @@ def create_floris_case(case: Dict, output_dir=None):
         config["flow_field"]["wind_directions"] = [case["direction"]]
     if case["speed"] is not None:
         config["flow_field"]["wind_speeds"] = [case["speed"]]
-    output_dir.mkdir(parents=True)
+    output_dir.mkdir(parents=True, exist_ok=True)
     with open(output_dir / "case.yaml", "w") as fp:
         yaml.safe_dump(config, fp)
     return str(output_dir / "case.yaml")

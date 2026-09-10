@@ -120,5 +120,23 @@ True          TabDelim    - Use tab delimiters in text tabular output file? (fla
               OutList     - The next line(s) contains a list of output parameters.  See OutListParameters.xlsx for a listing of available output channels, (-)
 "YawPzn"
 "YawVzn"
+"RotSpeed"
+"GenSpeed"
+"Azimuth"
+"BlPitch1"
+"RootMyc1"
+"RootMyc2"
+"RootMyc3"
+"RootMxc1"
+"RootMxc2"
+"RootMxc3"
+"OoPDefl1"
+"OoPDefl2"
+"OoPDefl3"
+"IPDefl1"
+"IPDefl2"
+"IPDefl3"
+"TipDxc1"
+"TipDyc1"
 END of input file (the word "END" must appear in the first 3 columns of this last OutList line)
 ---------------------------------------------------------------------------------------

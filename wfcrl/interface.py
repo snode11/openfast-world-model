@@ -1,4 +1,8 @@
+import os
 import platform
+import random
+import shutil
+import sys
 import time
 import warnings
 from abc import ABC
@@ -7,7 +11,13 @@ from typing import Dict, Iterable, List, Union
 import numpy as np
 import pandas as pd
 from floris import tools
-from mpi4py import MPI
+
+try:
+    from mpi4py import MPI
+except ImportError:
+    # mpi4py is only required for the FAST.Farm backend.
+    # The FLORIS backend works without it.
+    MPI = None
 
 from wfcrl.environments import FarmCase
 from wfcrl.simul_utils import (
@@ -95,12 +105,20 @@ class MPI_Interface(BaseInterface):
         num_turbines: int,
         buffer_size: int = 50_000,
         log_file: str = None,
-        comm: MPI.Comm = MPI.COMM_WORLD,
+        comm=None,
         target_process_rank: int = None,
         max_iter: int = 500,
         default_avg_window: int = 1,
     ):
         super().__init__()
+
+        if MPI is None:
+            raise ImportError(
+                "mpi4py is required for the FAST.Farm (MPI) backend. "
+                "Install it with an MPI implementation, or use the FLORIS backend."
+            )
+        if comm is None:
+            comm = MPI.COMM_WORLD
 
         # Check communication channels
         self._comm = comm
@@ -325,7 +343,22 @@ class FastFarmInterface(MPI_Interface):
     if system_type == "windows":
         default_exe_path = "simulators/fastfarm/bin/FAST.Farm_x64_OMP_2023.exe"
     else:
-        default_exe_path = "FAST.Farm"
+        # FAST.Farm is not distributed as a portable Python dependency.  On
+        # Unix, use an explicitly configured native executable (or one found
+        # on PATH); never pass the placeholder ``FAST.Farm`` to MPI.Spawn,
+        # which otherwise reports an opaque MPI_ERR_UNKNOWN.
+        _candidates = [
+            os.environ.get("WFCRL_FASTFARM_EXECUTABLE"),
+            # conda environments expose the native binary beside Python. This
+            # remains reliable when mpiexec launches an absolute Python path
+            # without inheriting the caller's PATH.
+            os.path.join(os.path.dirname(sys.executable), "FAST.Farm"),
+            os.path.join(os.path.dirname(sys.executable), "FAST.Farm_x64_OMP_2023"),
+            "simulators/fastfarm/bin/FAST.Farm",
+            shutil.which("FAST.Farm"),
+            shutil.which("FAST.Farm_x64_OMP_2023"),
+        ]
+        default_exe_path = next((p for p in _candidates if p and os.path.isfile(p)), None)
     # `wind_measurements` is not read from the simulator
     # but computed by the interface
     measure_map = {
@@ -420,6 +453,31 @@ class FastFarmInterface(MPI_Interface):
 
     def init(self, wind_speed: float = None, wind_direction: float = None):
         # wind speed and direction ignored for now
+        exe = self._path_to_fastfarm_exe
+        if not exe:
+            raise RuntimeError(
+                "FAST.Farm 可执行文件未配置。当前系统没有仓库自带的原生 Unix 版本；"
+                "请安装原生 FAST.Farm 后设置 WFCRL_FASTFARM_EXECUTABLE，"
+                "或在 Windows + MS-MPI 环境运行。"
+            )
+        resolved = shutil.which(exe) if not os.path.isfile(exe) else exe
+        if not resolved or not os.path.isfile(resolved):
+            raise FileNotFoundError(
+                f"FAST.Farm 可执行文件不存在: {exe!r}。"
+                "请检查 WFCRL_FASTFARM_EXECUTABLE 或安装路径。"
+            )
+        if not os.access(resolved, os.X_OK):
+            raise PermissionError(
+                f"FAST.Farm 文件不可执行: {resolved}。请添加执行权限，"
+                "或重新设置 WFCRL_FASTFARM_EXECUTABLE。"
+            )
+        if self.system_type != "windows" and str(resolved).lower().endswith(".exe"):
+            raise RuntimeError(
+                f"当前系统是 {self.system_type}，不能直接运行 Windows FAST.Farm 二进制: {resolved}. "
+                "请提供原生 Unix 可执行文件，或改在 Windows + MS-MPI 运行。"
+            )
+        self._path_to_fastfarm_exe = os.path.abspath(resolved)
+
         if wind_direction is not None:
             warnings.warn(
                 f"Wind direction = {wind_direction} requested, but FastFarmInterface"
@@ -532,7 +590,10 @@ class FlorisInterface(BaseInterface):
     ):
         if output_dir is None:
             name = f"{case.simulator}__{case.t_init + case.max_iter * case.dt}s"
-            name += f"__{case.num_turbines}T_{time.time()}"
+            # Add PID + random suffix so parallel workers (SubprocVecEnv) that spawn
+            # at the same instant don't collide on identical time.time() dir names.
+            uniq = f"{time.time()}_{os.getpid()}_{random.randint(0, 1_000_000)}"
+            name += f"__{case.num_turbines}T_{uniq}"
             output_dir = f"__simul__/floris/{name}/"
 
         simul_file = create_floris_case(case.dict(), output_dir=output_dir)
