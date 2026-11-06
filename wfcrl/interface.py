@@ -1,4 +1,11 @@
+import copy
+import hashlib
+import json
 import os
+import tempfile
+import uuid
+from numbers import Real
+from pathlib import Path
 import platform
 import random
 import shutil
@@ -21,6 +28,7 @@ except ImportError:
 
 from wfcrl.environments import FarmCase
 from wfcrl.simul_utils import (
+    FASTInputFile,
     create_dll,
     create_ff_case,
     create_floris_case,
@@ -317,8 +325,7 @@ class MPI_Interface(BaseInterface):
 
         # format wind directions - keep wind direction positive
         directions = measures[:, self.measure_map["wind_direction"]].flatten()
-        directions = np.degrees(directions) - 90
-        directions[directions < 0] = directions[directions < 0] + 360
+        directions = (np.degrees(directions) - 90) % 360
         measures[:, self.measure_map["wind_direction"]] = directions
 
         # retrieve wind speeds and power outputs
@@ -335,7 +342,131 @@ class MPI_Interface(BaseInterface):
         # if wdir < 0:
         #     wdir = wdir + 360
         self.current_measures = measures
+        if isinstance(self, FastFarmInterface):
+            self._sample_wind_conditions(speeds, directions)
         return powers.astype(np.float32), np.array([wspeed, wdir], dtype=np.float32)
+
+
+# The supported FAST.Farm path uses one aligned InflowWind instance (Mod_AmbWind=2).
+# Layout and wind grids remain in the same right-handed farm frame: +X downstream,
+# +Y transverse, +Z up. PropagationDir=VFlowAng=0; no layout or vector rotation.
+# Nacelle yaw commands are OpenFAST yaw angles in degrees, converted to radians
+# without a north-bearing offset. They are not relative wind-direction requests.
+# DISCON sends yaw error + nacelle angle in radians; the public wind-direction
+# channel is (degrees(raw) - 90) % 360, so aligned inflow is labelled 270 degrees.
+WIND_COORDINATES = {
+    "frame": "FAST.Farm global Cartesian; metres; +X downstream, +Y transverse, +Z up",
+    "layout_transform": "identity",
+    "wind_vector_transform": "identity",
+    "propagation_dir_deg": 0.0,
+    "vertical_flow_angle_deg": 0.0,
+    "aligned_public_wind_direction_deg": 270.0,
+    "nacelle_yaw": "OpenFAST yaw; degrees about +Z; 0 aligned with +X; not wind-relative",
+    "yaw_command_to_solver": "radians(command_deg); no bearing offset",
+    "wind_direction_from_solver": "(degrees(yaw_error_rad + nacelle_yaw_rad) - 90) % 360",
+    "rotation_supported": False,
+}
+
+
+class WindRequestError(ValueError):
+    """A rejected request with a serializable audit record; no solver is started."""
+
+    def __init__(self, record):
+        self.record = copy.deepcopy(record)
+        reasons = [f"{key}: {value['reason']}" for key, value in record["application"].items()
+                   if value["status"] == "not_applied"]
+        super().__init__("风况请求未应用 (not_applied): " + "; ".join(reasons))
+
+
+def _wind_json(value):
+    """Keep invalid requests explicit while writing strict JSON (no NaN literals)."""
+    if isinstance(value, dict):
+        return {str(k): _wind_json(v) for k, v in value.items()}
+    if isinstance(value, np.ndarray):
+        return _wind_json(value.tolist())
+    if isinstance(value, (list, tuple)):
+        return [_wind_json(v) for v in value]
+    if isinstance(value, np.generic):
+        return _wind_json(value.item())
+    if isinstance(value, float) and not np.isfinite(value):
+        return str(value)
+    if isinstance(value, Path):
+        return str(value)
+    return value
+
+
+def _wind_file_identity(path):
+    path = Path(path).resolve()
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return {"path": str(path), "sha256": digest.hexdigest(), "size_bytes": path.stat().st_size}
+
+
+class _WindMoments:
+    """Temporal population moments of one scalar at one sampling location."""
+
+    def __init__(self):
+        self.count = self.invalid = 0
+        self.mean = self.m2 = 0.0
+        self.low = self.high = None
+
+    def add(self, value):
+        value = float(value)
+        if not np.isfinite(value):
+            self.invalid += 1
+            return
+        self.count += 1
+        delta = value - self.mean
+        self.mean += delta / self.count
+        self.m2 += delta * (value - self.mean)
+        self.low = value if self.low is None else min(self.low, value)
+        self.high = value if self.high is None else max(self.high, value)
+
+    def report(self):
+        std = float(np.sqrt(max(0., self.m2 / self.count))) if self.count else None
+        return {"count": self.count, "invalid_count": self.invalid,
+                "mean_mps": self.mean if self.count else None, "std_mps": std,
+                "min_mps": self.low, "max_mps": self.high, "std_ddof": 0,
+                "ti_percent": 100 * std / self.mean if self.count >= 2 and self.mean > 0 else None}
+
+
+def _bts_wind_statistics(path, hub_height):
+    """Temporal streamwise statistics at each y, linearly interpolated to hub height.
+
+    These are input-file statistics over the entire BTS duration, not runtime
+    samples. TI is computed per point; spatial shear is not pooled into variance.
+    A BTS alone does not identify the background or a superposed gust component.
+    """
+    from openfast_toolbox.io import TurbSimFile
+
+    ts = TurbSimFile(str(path))
+    z, y, times = (np.asarray(ts[key], dtype=float) for key in ("z", "y", "t"))
+    u = np.asarray(ts["u"][0], dtype=float)
+    if (u.shape != (len(times), len(y), len(z)) or len(z) < 1 or len(times) < 1 or len(y) < 1
+            or not np.isfinite(z).all() or not np.isfinite(times).all()
+            or not np.isfinite(y).all() or np.any(np.diff(z) <= 0)
+            or np.any(np.diff(times) <= 0) or not z[0] <= hub_height <= z[-1]):
+        raise ValueError("Invalid BTS grid/time axis or hub height outside its vertical extent")
+    hi = min(int(np.searchsorted(z, hub_height)), len(z) - 1)
+    lo = max(0, hi - 1)
+    weight = (hub_height - z[lo]) / (z[hi] - z[lo]) if hi != lo else 0.
+    layer = u[:, :, lo] * (1. - weight) + u[:, :, hi] * weight
+    points = []
+    for j, lateral in enumerate(y):
+        moments = _WindMoments()
+        for value in layer[:, j]:
+            moments.add(value)
+        points.append({"y_m": float(lateral), "z_m": float(hub_height), **moments.report()})
+    means = [p["mean_mps"] for p in points if p["count"] and not p["invalid_count"]]
+    return {"status": "available", "source": "BTS input file; streamwise u, not speed magnitude",
+            "window_s": [float(times[0]), float(times[-1])],
+            "sample_interval_s": float(times[1] - times[0]) if len(times) > 1 else None,
+            "hub_height_m": float(hub_height), "height_interpolation": "linear for every time sample",
+            "per_lateral_point": points,
+            "mean_streamwise_speed_mps": float(np.mean(means)) if len(means) == len(points) and means else None,
+            "ti_definition": "100 * temporal population std(u) / mean(u), separately at each y; no spatial pooling"}
 
 
 class FastFarmInterface(MPI_Interface):
@@ -451,8 +582,282 @@ class FastFarmInterface(MPI_Interface):
             fast_farm_executable=fast_farm_executable,
         )
 
-    def init(self, wind_speed: float = None, wind_direction: float = None):
-        # wind speed and direction ignored for now
+    def set_wind_request_context(self, requested, *, record_dir=None, background_bts=None,
+                                 bts_role="unspecified", hub_height=90.0, episode_duration_s=None):
+        """Capture caller intent before the environment samples default conditions.
+
+        ``bts_role`` declares the selected file as ``background``,
+        ``gust_superposed`` or ``unspecified``; it does not generate/change wind.
+        ``background_bts`` is optional evidence, never a solver input override.
+        Unsupported physical parameters belong in ``requested`` and are rejected.
+        """
+        self._wind_request_context = dict(requested=copy.deepcopy(requested), record_dir=record_dir,
+                                          background_bts=background_bts, bts_role=bts_role,
+                                          hub_height=hub_height, episode_duration_s=episode_duration_s)
+
+    def _save_wind_record(self):
+        target = Path(self.wind_record["record_path"])
+        target.parent.mkdir(parents=True, exist_ok=True)
+        temporary = None
+        try:
+            with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=target.parent,
+                                             prefix=".wind-", suffix=".tmp", delete=False) as stream:
+                temporary = Path(stream.name)
+                json.dump(_wind_json(self.wind_record), stream, ensure_ascii=False, allow_nan=False, indent=2)
+                stream.write("\n")
+            os.replace(temporary, target)
+        finally:
+            if temporary is not None:
+                temporary.unlink(missing_ok=True)
+
+    def _inspect_wind_inputs(self, simul_file=None):
+        path = Path(simul_file or self._simul_file).resolve()
+        farm = FASTInputFile(str(path))
+        self._inflow_file = get_inflow_file_path(path)
+        inflow = FASTInputFile(str(self._inflow_file))
+        settings = {key: inflow[key] for key in ("WindType", "PropagationDir", "VFlowAng")}
+        if int(settings["WindType"]) == 1:
+            settings.update({key: inflow[key] for key in ("HWindSpeed", "RefHt", "PLExp")})
+        result = {"farm_file": _wind_file_identity(path),
+                  "inflow_file": _wind_file_identity(self._inflow_file),
+                  "settings": _wind_json(settings),
+                  "farm_settings": {key: _wind_json(farm[key]) for key in
+                                    ("Mod_AmbWind", "DT_Low", "DT_High", "TMax")},
+                  "turbines": [], "wind_file": None,
+                  "identity_scope": "farm, InflowWind, BTS, turbine primary and ElastoDyn coordinate files"}
+        for index, row in enumerate(farm["WindTurbines"]):
+            turbine_path = (path.parent / str(row[3]).strip('"')).resolve()
+            turbine = FASTInputFile(str(turbine_path))
+            ed_path = (turbine_path.parent / turbine["EDFile"].strip('"')).resolve()
+            ed = FASTInputFile(str(ed_path))
+            result["turbines"].append({"id": f"T{index + 1}", "position_m": [float(v) for v in row[:3]],
+                                       "primary_file": _wind_file_identity(turbine_path),
+                                       "elastodyn_file": _wind_file_identity(ed_path),
+                                       "initial_nacelle_yaw_deg": float(ed["NacYaw"])})
+        if int(settings["WindType"]) == 3:
+            reference = inflow["FileName_BTS"].strip('"')
+            result["wind_file"] = _wind_file_identity(Path(self._inflow_file).parent / reference)
+        return result
+
+    def _prepare_wind_record(self, wind_speed, wind_direction, parameters):
+        context = self.__dict__.pop("_wind_request_context", {})
+        requested = context.get("requested", {"wind_speed": wind_speed, "wind_direction": wind_direction})
+        requested = dict(requested, **parameters)
+        record_id = uuid.uuid4().hex
+        directory = context.get("record_dir") or Path(self._simul_file).resolve().parent / "wind_conditions"
+        unavailable = lambda reason: {"status": "unavailable", "reason": reason}
+        self.wind_record = {
+            "schema": "fastfarm-wind-conditions.v1", "record_id": record_id,
+            "record_path": str(Path(directory).resolve() / f"{record_id}.json"),
+            "status": "preparing", "requested": _wind_json(requested),
+            "environment_reset": _wind_json({"wind_speed": wind_speed, "wind_direction": wind_direction}),
+            "application": {}, "loaded_inputs": None, "coordinates": copy.deepcopy(WIND_COORDINATES),
+            "provenance_request": _wind_json({"bts_role": context.get("bts_role", "unspecified"),
+                                               "background_bts": context.get("background_bts"),
+                                               "bts_statistics_height_m": context.get("hub_height", 90.)}),
+            "verification": {
+                "input_application": "pending",
+                "runtime_vs_requested": "unavailable: no independent ambient probe; hub speeds cannot verify requested free inflow",
+                "convergence": "not assessed; input/control/output time steps are distinct",
+            },
+            "statistics": {
+                "background_turbulence": unavailable("No separately identified background BTS"),
+                "gust_superposed": unavailable("No identified gust-superposed BTS; cannot separate a BTS by inference"),
+                "farm_inflow": unavailable("MPI reports turbine hub speeds, not an independent ambient field probe"),
+                "downstream_wake_affected": unavailable("No runtime samples"),
+            },
+            "sampling": {"source": "DISCON hub wind speed and direction at every received MPI exchange",
+                         "window": "all received exchanges, including initialization/warmup and shutdown drain",
+                         "time_origin": "first received sample; absolute solver timestamps are not transmitted",
+                         "sample_count": 0, "control_start_sample_index": None},
+        }
+        record = self.wind_record
+        application = record["application"]
+
+        def reject(key, reason):
+            application[key] = {"status": "not_applied", "reason": reason}
+
+        try:
+            loaded = self._inspect_wind_inputs()
+            record["loaded_inputs"] = loaded
+            settings = loaded["settings"]
+            wind_type = int(settings["WindType"])
+            if int(loaded["farm_settings"]["Mod_AmbWind"]) != 2:
+                reject("Mod_AmbWind", "Only mode 2 input provenance is supported; mode 3 synchronization is unverified")
+            if wind_type not in (1, 3):
+                reject("WindType", "Only steady wind (1) and a selected BTS (3) are supported")
+            if float(settings["PropagationDir"]) != 0. or float(settings["VFlowAng"]) != 0.:
+                reject("coordinates", "Only PropagationDir=0 and VFlowAng=0; no coordinate rotation is implemented")
+            for key in requested:
+                if key not in {"wind_speed", "wind_direction", "wind_time_series"}:
+                    reject(key, "Unsupported physical parameter; no input generation or mutation is implemented")
+            aligned_direction = WIND_COORDINATES["aligned_public_wind_direction_deg"]
+            directions = [value for value in (requested.get("wind_direction"), wind_direction)
+                          if value is not None]
+            if directions:
+                matches_fixed = all(
+                    not isinstance(value, (bool, np.bool_)) and isinstance(value, Real)
+                    and np.isfinite(value)
+                    and abs((float(value) - aligned_direction + 180.) % 360. - 180.) <= 1e-8
+                    for value in directions)
+                if matches_fixed:
+                    application["wind_direction"] = {
+                        "status": "MATCHES_FIXED_COORDINATES", "value": aligned_direction,
+                        "reason": "Matches the fixed aligned coordinate convention; no rotation is performed; "
+                                  "not a prescribed turbulent direction"}
+                else:
+                    reject("wind_direction", "Only the fixed aligned direction "
+                           f"({aligned_direction:g} degrees modulo 360) is supported; no rotation is implemented")
+            else:
+                application["wind_direction"] = {"status": "input_file", "value": aligned_direction,
+                                                  "reason": "Fixed aligned coordinate convention, not a prescribed turbulent direction"}
+            if wind_speed is not None:
+                if (isinstance(wind_speed, (bool, np.bool_)) or not isinstance(wind_speed, Real)
+                        or not np.isfinite(wind_speed) or wind_speed <= 0):
+                    reject("wind_speed", "Expected a finite positive scalar speed in m/s")
+                elif wind_type != 1:
+                    reject("wind_speed", "BTS determines wind; changing HWindSpeed cannot override its velocity samples")
+                else:
+                    application["wind_speed"] = {"status": "pending", "value": float(wind_speed)}
+            else:
+                application["wind_speed"] = {"status": "bts_determined" if wind_type == 3 else "input_file"}
+            if requested.get("wind_speed") is not None and requested["wind_speed"] != wind_speed:
+                reject("wind_speed", "Caller speed does not match the speed forwarded by the environment")
+            selected = requested.get("wind_time_series")
+            if selected is not None:
+                original = Path(selected)
+                if not original.is_absolute():
+                    original = Path(__file__).parent / "simulators/fastfarm/inputs/template/FarmInputs" / original
+                selected_identity = _wind_file_identity(original)
+                record["selected_wind_file"] = selected_identity
+                if wind_type != 3 or selected_identity["sha256"] != loaded["wind_file"]["sha256"]:
+                    reject("wind_time_series", "Selected BTS content does not match the resolved solver input")
+                else:
+                    application["wind_time_series"] = {"status": "bts_determined", "reason": "Selected and loaded BTS hashes match"}
+            if any(not np.isfinite(t["position_m"]).all() or not np.isfinite(t["initial_nacelle_yaw_deg"])
+                   for t in loaded["turbines"]):
+                reject("layout", "Turbine positions and initial nacelle yaw must be finite")
+            if len(loaded["turbines"]) != self.num_turbines or not loaded["turbines"]:
+                reject("layout", "Input turbine count does not match the interface")
+            for key in ("DT_Low", "DT_High", "TMax"):
+                value = float(loaded["farm_settings"][key])
+                if not np.isfinite(value) or value <= 0:
+                    reject(key, "Expected a finite positive value in the farm input")
+            role = context.get("bts_role", "unspecified")
+            if role not in {"background", "gust_superposed", "unspecified"}:
+                reject("bts_role", "Expected background, gust_superposed or unspecified")
+            if wind_type != 3 and (role != "unspecified" or context.get("background_bts") is not None):
+                reject("bts_role", "BTS evidence cannot describe a steady-wind input")
+        except (OSError, KeyError, TypeError, ValueError) as exc:
+            reject("loaded_inputs", str(exc))
+        if any(value["status"] == "not_applied" for value in application.values()):
+            for value in application.values():
+                if value["status"] == "pending":
+                    value.update(status="not_applied", reason="Request rejected atomically; inputs were not modified")
+            record["status"] = "rejected"
+            self._save_wind_record()
+            raise WindRequestError(record)
+        record["status"] = "validated"
+        self._save_wind_record()
+        return context
+
+    def _load_wind_statistics(self, context):
+        record = self.wind_record
+        loaded = record["loaded_inputs"]
+        stats = record["statistics"]
+        if int(loaded["settings"]["WindType"]) != 3:
+            stats["background_turbulence"] = {"status": "not_applicable", "reason": "Steady analytic wind input"}
+            stats["gust_superposed"] = {"status": "not_applicable", "reason": "Steady analytic wind input"}
+            record["verification"]["bts_duration"] = {"status": "not_applicable", "reason": "Steady analytic wind input"}
+            return
+        height = float(context.get("hub_height", 90.))
+        stats["loaded_bts"] = _bts_wind_statistics(loaded["wind_file"]["path"], height)
+        start, end = stats["loaded_bts"]["window_s"]
+        span = end - start
+        need = context.get("episode_duration_s")
+        duration_basis = "driver max_steps * dt"
+        if need is None:
+            need = loaded["farm_settings"]["TMax"]
+            duration_basis = "FAST.Farm TMax"
+        need = float(need)
+        if not np.isfinite(need) or need <= 0:
+            raise ValueError("Episode duration must be finite and positive")
+        exceeds = need > span
+        warning = (f"[fastfarm-driver] 警告：回合需 {need:.0f}s 风场 > 盒子 "
+                   f"{span:.0f}s，超出部分由 InflowWind 处理"
+                   "（周期回绕或报错），长训练需重新生成 .bts") if exceeds else None
+        record["verification"]["bts_duration"] = {
+            "status": "exceeds_bts_duration" if exceeds else "within_bts_duration",
+            "episode_duration_s": need, "duration_basis": duration_basis,
+            "bts_duration_s": span, "exceeds_bts_duration": exceeds, "warning": warning,
+        }
+        if warning is not None:
+            print(warning, flush=True)
+        role = context.get("bts_role", "unspecified")
+        record["bts_role"] = {"value": role, "source": "caller declaration; not inferred from file name or TI"}
+        if role == "background":
+            stats["background_turbulence"] = copy.deepcopy(stats["loaded_bts"])
+            stats["background_turbulence"]["file"] = loaded["wind_file"]
+            stats["gust_superposed"] = {"status": "not_applicable", "reason": "Caller identifies loaded BTS as background only"}
+        elif role == "gust_superposed":
+            stats["gust_superposed"] = copy.deepcopy(stats["loaded_bts"])
+            stats["gust_superposed"]["file"] = loaded["wind_file"]
+        if context.get("background_bts") is not None:
+            if role != "gust_superposed":
+                raise ValueError("Separate background evidence requires bts_role='gust_superposed'")
+            identity = _wind_file_identity(context["background_bts"])
+            stats["background_turbulence"] = _bts_wind_statistics(identity["path"], height)
+            stats["background_turbulence"]["file"] = identity
+            stats["background_turbulence"]["usage"] = "comparison evidence only; not loaded by solver"
+
+    def _sample_wind_conditions(self, speeds, directions):
+        if not hasattr(self, "wind_record") or self.wind_record["status"] != "running":
+            return
+        record = self.wind_record
+        sampling = record["sampling"]
+        sampling["sample_count"] += 1
+        sampling["nominal_elapsed_s"] = (sampling["sample_count"] - 1) * float(record["loaded_inputs"]["farm_settings"]["DT_Low"])
+        turbines = record["loaded_inputs"]["turbines"]
+        reports = {}
+        for index, turbine in enumerate(turbines):
+            self._wind_moments[index].add(speeds[index])
+            direction = float(directions[index])
+            if np.isfinite(direction):
+                self._wind_directions[index] += [np.sin(np.radians(direction)), np.cos(np.radians(direction)), 1.]
+            sine, cosine, count = self._wind_directions[index]
+            mean_direction = float(np.degrees(np.arctan2(sine, cosine)) % 360)
+            if np.isclose(mean_direction, 360., rtol=0., atol=1e-10):
+                mean_direction = 0.
+            resultant = float(np.hypot(sine, cosine) / count) if count else None
+            reports[turbine["id"]] = {
+                "turbine_base_position_m": turbine["position_m"], **self._wind_moments[index].report(),
+                "direction_mean_deg": mean_direction if count and resultant > 1e-12 else None,
+                "direction_resultant": resultant, "direction_count": int(count),
+                "direction_invalid_count": sampling["sample_count"] - int(count),
+            }
+        record["statistics"]["turbine_hub"] = {"status": "sampled", "per_turbine": reports,
+            "quantity": "DISCON hub speed; not background longitudinal u or a rotor-area average",
+            "ti_definition": "100 * temporal population std(hub speed) / mean(hub speed); includes wakes/transients"}
+        first_x = min(t["position_m"][0] for t in turbines)
+        downstream = {t["id"]: reports[t["id"]] for t in turbines if t["position_m"][0] > first_x}
+        record["statistics"]["downstream_wake_affected"] = {
+            "status": "sampled" if downstream else "not_applicable", "per_turbine": downstream,
+            "selection": "x > minimum turbine x in fixed frame; potential wake exposure, not an isolated wake deficit",
+            "ti_definition": "hub-speed temporal TI includes turbulence, gusts, wakes and transients"}
+        self._save_wind_record()
+
+    def _finalize_mpi_comm(self):
+        super()._finalize_mpi_comm()
+        if hasattr(self, "wind_record") and self.wind_record["status"] == "running":
+            self.wind_record["status"] = "completed"
+            self._save_wind_record()
+
+    def mark_wind_control_start(self):
+        """Record the warmup boundary without discarding its received samples."""
+        self.wind_record["sampling"]["control_start_sample_index"] = self.wind_record["sampling"]["sample_count"]
+        self._save_wind_record()
+
+    def _resolve_fastfarm_executable(self):
         exe = self._path_to_fastfarm_exe
         if not exe:
             raise RuntimeError(
@@ -478,25 +883,71 @@ class FastFarmInterface(MPI_Interface):
             )
         self._path_to_fastfarm_exe = os.path.abspath(resolved)
 
-        if wind_direction is not None:
-            warnings.warn(
-                f"Wind direction = {wind_direction} requested, but FastFarmInterface"
-                "cannot set wind direction in the simulator. Request will be ignored."
-            )
+    def init(self, wind_speed: float = None, wind_direction: float = None, **wind_parameters):
+        """Validate and persist wind intent before changing inputs or spawning MPI.
 
-        if wind_speed is not None:
-            simul_wind_speed = read_inflow_info(self._inflow_file)
-            if simul_wind_speed != wind_speed:
+        Unsupported requests raise WindRequestError with ``record`` and a saved
+        ``not_applied`` reason. Only WindType=1 accepts a positive wind_speed.
+        WindType=3 uses the resolved BTS, never the inactive HWindSpeed value.
+        """
+        context = self._prepare_wind_record(wind_speed, wind_direction, wind_parameters)
+        record = self.wind_record
+        try:
+            self._resolve_fastfarm_executable()
+        except (OSError, RuntimeError) as exc:
+            record.update(status="failed", error=str(exc))
+            for value in record["application"].values():
+                if value["status"] == "pending":
+                    value.update(status="not_applied", reason="Solver executable validation failed")
+            self._save_wind_record()
+            raise
+        original_inflow = Path(self._inflow_file).read_bytes()
+        record = self.wind_record
+        try:
+            self._load_wind_statistics(context)
+            if wind_speed is not None:
                 write_inflow_info(self._inflow_file, float(wind_speed))
-
-        simul_file = reset_simul_file(self._simul_file, self._num_resets)
+            simul_file = reset_simul_file(self._simul_file, self._num_resets)
+            loaded = self._inspect_wind_inputs(simul_file)
+            if loaded["wind_file"] != record["loaded_inputs"]["wind_file"]:
+                raise ValueError("Wind file identity changed during preparation")
+            if wind_speed is not None and float(loaded["settings"]["HWindSpeed"]) != float(wind_speed):
+                raise ValueError("HWindSpeed readback does not match requested speed")
+            record["loaded_inputs"] = loaded
+            if wind_speed is not None:
+                record["application"]["wind_speed"]["status"] = "applied"
+            record["verification"]["input_application"] = "read_back; selected BTS hash checked when supplied"
+            record["status"] = "prepared"
+            self._save_wind_record()
+        except (OSError, KeyError, TypeError, ValueError) as exc:
+            if Path(self._inflow_file).read_bytes() != original_inflow:
+                Path(self._inflow_file).write_bytes(original_inflow)
+            record["application"]["loaded_inputs"] = {"status": "not_applied", "reason": str(exc)}
+            for value in record["application"].values():
+                if value["status"] == "pending":
+                    value.update(status="not_applied", reason="Input application/readback could not be verified")
+            record["status"] = "rejected"
+            self._save_wind_record()
+            raise WindRequestError(record) from exc
+        self._wind_moments = [_WindMoments() for _ in range(self.num_turbines)]
+        self._wind_directions = np.zeros((self.num_turbines, 3))
         print("Spawning process", self._path_to_fastfarm_exe, simul_file)
-        spawn_comm = MPI.COMM_SELF.Spawn(
-            self._path_to_fastfarm_exe, args=[simul_file], maxprocs=1
-        )
-        self.set_comm(spawn_comm)
-        self._num_resets += 1
-        super().init()
+        try:
+            spawn_comm = MPI.COMM_SELF.Spawn(
+                self._path_to_fastfarm_exe, args=[simul_file], maxprocs=1
+            )
+            self.set_comm(spawn_comm)
+            self._num_resets += 1
+            super().init()
+        except Exception as exc:
+            record.update(status="failed", error=str(exc))
+            self._save_wind_record()
+            raise
+        record["status"] = "running"
+        record["loaded_inputs"]["verification"] = "resolved files submitted to MPI.Spawn; no solver file-hash acknowledgement"
+        self._save_wind_record()
+        return copy.deepcopy(record)
+
 
 
 class FlorisInterface(BaseInterface):
