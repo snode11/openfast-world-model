@@ -721,7 +721,8 @@ class FastFarmInterface(MPI_Interface):
                     application["wind_speed"] = {"status": "pending", "value": float(wind_speed)}
             else:
                 application["wind_speed"] = {"status": "bts_determined" if wind_type == 3 else "input_file"}
-            if requested.get("wind_speed") is not None and requested["wind_speed"] != wind_speed:
+            caller_speed = requested.get("wind_speed")
+            if caller_speed is not None and (isinstance(caller_speed, (bool, np.bool_)) or caller_speed != wind_speed):
                 reject("wind_speed", "Caller speed does not match the speed forwarded by the environment")
             selected = requested.get("wind_time_series")
             if selected is not None:
@@ -748,6 +749,10 @@ class FastFarmInterface(MPI_Interface):
                 reject("bts_role", "Expected background, gust_superposed or unspecified")
             if wind_type != 3 and (role != "unspecified" or context.get("background_bts") is not None):
                 reject("bts_role", "BTS evidence cannot describe a steady-wind input")
+            duration = context.get("episode_duration_s")
+            if duration is not None and (isinstance(duration, (bool, np.bool_)) or not isinstance(duration, Real)
+                                         or not np.isfinite(duration) or duration <= 0):
+                reject("episode_duration_s", "Expected a finite positive episode duration in seconds")
         except (OSError, KeyError, TypeError, ValueError) as exc:
             reject("loaded_inputs", str(exc))
         if any(value["status"] == "not_applied" for value in application.values()):
