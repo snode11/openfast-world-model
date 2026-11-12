@@ -94,7 +94,7 @@ class MAWindFarmEnv(AECEnv):
         }
         for j, (agent, action) in enumerate(agent_actions.items()):
             for control in action:
-                joint_action[control][j] = action[control][:]
+                joint_action[control][j] = np.ravel(action[control]).item()  # one value per agent
         # TODO: add proper handling of logging
         # (debug level) print(f"Created joint action {joint_action}")
         return joint_action
@@ -216,9 +216,9 @@ class MAWindFarmEnv(AECEnv):
             next_state, powers, loads, truncated = self.mdp.take_action(
                 self._state, self._join_actions(self.actions)
             )
-            # normalize by initial freestream wind
+            # normalize by the freestream measured with these powers
             normalized_powers = (
-                powers * 1e3 / (self.state()["freewind_measurements"][0] ** 3)
+                powers * 1e3 / self.mdp.freestream_speed(next_state) ** 3
             )
             load_penalty = 0
             if loads is not None:

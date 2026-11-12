@@ -61,7 +61,7 @@ REAL(4), PARAMETER           :: PC_KI         =       0.008068634               
 REAL(4), PARAMETER           :: PC_KK         =       0.1099965                 ! Pitch angle where the the derivative of the aerodynamic power w.r.t. pitch has increased by a factor of two relative to the derivative at rated pitch (zero), rad.
 REAL(4), PARAMETER           :: PC_KP         =       0.01882681                ! Proportional gain for pitch controller at rated pitch (zero), sec.
 REAL(4), PARAMETER           :: PC_MaxPit     =       1.570796                  ! Maximum pitch setting in pitch controller, rad.
-REAL(4), PARAMETER           :: PC_MaxRat     =       0.01745329                ! Maximum pitch  rate (in absolute value) in pitch  controller, rad/s.
+REAL(4), PARAMETER           :: PC_MaxRat     =       0.1396263                 ! Maximum pitch  rate (in absolute value) in pitch  controller, rad/s. -- NREL 5MW blade pitch rate limit of 8 deg/s
 REAL(4)                      :: PC_MinPit     =       0.0                       ! Minimum pitch setting in pitch controller, rad.
 REAL(4), PARAMETER           :: PC_RefSpd     =     122.9096                    ! Desired (reference) HSS speed for pitch controller, rad/s.
 REAL(4), SAVE                :: PitCom    (3)                                   ! Commanded pitch of each blade the last time the controller was called, rad.
@@ -423,7 +423,7 @@ IF ( ( iStatus >= 0 ) .AND. ( aviFAIL >= 0 ) )  THEN  ! Only compute control cal
 
        ! Compute the generator torque, which depends on which region we are in:
 
-          IF (   GenSpeedF >= VS_RtGnSp )  THEN ! We are in region 3 - power is constant ! .OR. (  PitCom(1) >= VS_Rgn3MP )
+          IF ( ( GenSpeedF >= VS_RtGnSp ) .OR. ( ( .NOT. PitchExternalCommand ) .AND. ( PitCom(1) >= VS_Rgn3MP ) ) )  THEN ! We are in region 3 - power is constant; native pitch of at least VS_Rgn3MP keeps it through brief speed dips, while an external pitch command, which may pitch in region 2, uses speed alone
              GenTrq = VS_RtPwr/GenSpeedF
           ELSEIF ( GenSpeedF <= VS_CtInSp )  THEN                                    ! We are in region 1 - torque is zero
              GenTrq = 0.0
@@ -529,6 +529,18 @@ IF ( ( iStatus >= 0 ) .AND. ( aviFAIL >= 0 ) )  THEN  ! Only compute control cal
                  LastFiltPitCom(K) = (1.0 - Alpha)*PitchRef + Alpha*LastFiltPitCom(K)
                  PitCom(K) = LastFiltPitCom(K)
 
+                ENDDO
+
+          ELSE ! Native collective pitch control: slew each blade's command from its previous command using the pitch rate and angle limits
+               ! NOTE: The rate limit acts on the previous command, not on the measured pitch. The measured pitch
+               !       passed by the glue code is extrapolated from earlier commands, so limiting against it
+               !       feeds the extrapolation back into the command and diverges while the limit is saturated.
+
+                DO K = 1,NumBl
+                 PitRate(K) = ( PitComT - PitCom(K) )/ElapTime                  ! Pitch rate of blade K (unsaturated)
+                 PitRate(K) = MIN( MAX( PitRate(K), -PC_MaxRat ), PC_MaxRat )   ! Saturate the pitch rate of blade K using its maximum absolute value
+                 PitCom (K) = PitCom(K) + PitRate(K)*ElapTime                   ! Saturate the overall command of blade K using the pitch rate limit
+                 PitCom (K) = MIN( MAX( PitCom(K), PC_MinPit ), PC_MaxPit )     ! Saturate the overall command using the pitch angle limits
                 ENDDO
 
             ENDIF

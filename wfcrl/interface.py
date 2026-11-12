@@ -26,7 +26,10 @@ except ImportError:
     # The FLORIS backend works without it.
     MPI = None
 
-from wfcrl.environments import FarmCase
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:  # Runtime import would cycle through wfcrl.environments.registration.
+    from wfcrl.environments import FarmCase
 from wfcrl.simul_utils import (
     FASTInputFile,
     create_dll,
@@ -469,27 +472,37 @@ def _bts_wind_statistics(path, hub_height):
             "ti_definition": "100 * temporal population std(u) / mean(u), separately at each y; no spatial pooling"}
 
 
+WINDOWS_FASTFARM_DEFAULT = "simulators/fastfarm/bin/FAST.Farm_x64_OMP_2023.exe"
+
+
+def default_fastfarm_executable(system_type, environ=os.environ, python_executable=sys.executable,
+                                which=shutil.which, isfile=os.path.isfile):
+    """Return the first existing FAST.Farm executable for this platform.
+
+    ``WFCRL_FASTFARM_EXECUTABLE`` takes precedence on every platform. Conda
+    environments expose the binary beside Python, which stays reliable when
+    mpiexec launches an absolute Python path without the caller's PATH. Never
+    pass a placeholder name to MPI.Spawn, which reports an opaque MPI_ERR_UNKNOWN.
+    Windows keeps the working-directory-relative release location as its
+    fallback, so a missing executable is still reported against that path.
+    """
+    names = (["FAST.Farm_x64_OMP_2023.exe", "FAST.Farm_x64_OMP.exe", "FAST.Farm_x64.exe", "FAST.Farm.exe"]
+             if system_type == "windows" else ["FAST.Farm", "FAST.Farm_x64_OMP_2023"])
+    folder = os.path.dirname(python_executable)
+    candidates = [environ.get("WFCRL_FASTFARM_EXECUTABLE")]
+    candidates += [os.path.join(folder, name) for name in names]
+    if system_type == "windows":
+        candidates += [WINDOWS_FASTFARM_DEFAULT, os.path.join(folder, "Library", "bin", names[-1])]
+    else:
+        candidates.append("simulators/fastfarm/bin/FAST.Farm")
+    candidates += [which(name) for name in names]
+    found = next((p for p in candidates if p and isfile(p)), None)
+    return found or (WINDOWS_FASTFARM_DEFAULT if system_type == "windows" else None)
+
+
 class FastFarmInterface(MPI_Interface):
     system_type = platform.system().lower()
-    if system_type == "windows":
-        default_exe_path = "simulators/fastfarm/bin/FAST.Farm_x64_OMP_2023.exe"
-    else:
-        # FAST.Farm is not distributed as a portable Python dependency.  On
-        # Unix, use an explicitly configured native executable (or one found
-        # on PATH); never pass the placeholder ``FAST.Farm`` to MPI.Spawn,
-        # which otherwise reports an opaque MPI_ERR_UNKNOWN.
-        _candidates = [
-            os.environ.get("WFCRL_FASTFARM_EXECUTABLE"),
-            # conda environments expose the native binary beside Python. This
-            # remains reliable when mpiexec launches an absolute Python path
-            # without inheriting the caller's PATH.
-            os.path.join(os.path.dirname(sys.executable), "FAST.Farm"),
-            os.path.join(os.path.dirname(sys.executable), "FAST.Farm_x64_OMP_2023"),
-            "simulators/fastfarm/bin/FAST.Farm",
-            shutil.which("FAST.Farm"),
-            shutil.which("FAST.Farm_x64_OMP_2023"),
-        ]
-        default_exe_path = next((p for p in _candidates if p and os.path.isfile(p)), None)
+    default_exe_path = default_fastfarm_executable(system_type)
     # `wind_measurements` is not read from the simulator
     # but computed by the interface
     measure_map = {
@@ -556,7 +569,7 @@ class FastFarmInterface(MPI_Interface):
     @classmethod
     def from_case(
         cls,
-        case: FarmCase,
+        case: "FarmCase",
         fast_farm_executable: str = default_exe_path,
         buffer_size: int = 50_000,
         log_file: str = None,
@@ -1040,7 +1053,7 @@ class FlorisInterface(BaseInterface):
     @classmethod
     def from_case(
         cls,
-        case: FarmCase,
+        case: "FarmCase",
         log_file: str = None,
         output_dir: str = None,
     ):

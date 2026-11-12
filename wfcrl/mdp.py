@@ -317,3 +317,12 @@ class WindFarmMDP:
             if control in self._actuation_accumulator:
                 self._actuation_accumulator[control] += np.abs(command_joint_action)
         return next_state
+
+    def freestream_speed(self, state: Dict) -> float:
+        """Freestream speed of ``state``, clipped to the state-space bounds.
+
+        Rewards normalize powers by the freestream of the state returned with
+        them, so both come from the same simulator exchange.
+        """
+        space = self.state_space["freewind_measurements"]
+        return float(np.clip(np.ravel(state["freewind_measurements"])[0], space.low[0], space.high[0]))
