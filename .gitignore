@@ -15,3 +15,4 @@ WFCRL.egg-info/*
 kernel-wfcrl/*
 __simul__/*
 .DS_Store
+wfcrl/simulators/fastfarm/src/*/build*/
