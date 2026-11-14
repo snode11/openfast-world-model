@@ -131,7 +131,7 @@ def _beamdyn_inputs(primary, primary_path, ed, farm, root, read, cache, apply):
     changes[bd_path]['OutList'] = list(bd['OutList']) + [name for name in outputs if name.upper() not in existing]
     return changes, staged, checks
 
-def configure_physics(farm_path, options=None, *, apply=False):
+def configure_physics(farm_path, options=None, *, substructure=None, apply=False):
     """Validate before writes; report actual parameters and hashes of referenced inputs.
 
     False options preserve template bytes. Enabled options patch generated inputs
@@ -139,6 +139,9 @@ def configure_physics(farm_path, options=None, *, apply=False):
     """
     from .simul_utils import FASTInputFile
     options = normalize_physics(options)
+    from .fastfarm_substructure import normalize_substructure, validate_combination, plan_turbine
+    substructure = normalize_substructure(substructure)
+    validate_combination(substructure, options)
     farm_path = Path(farm_path).resolve()
     root = farm_path.parent.parent
     cache = {}
@@ -152,15 +155,31 @@ def configure_physics(farm_path, options=None, *, apply=False):
     pending = {}
     turbines = []
     staged = {}
-    for row in farm['WindTurbines']:
+    offshore_paths = set()
+    if substructure is not None:
+        from .fastfarm_direction import direction_state
+        validate_combination(substructure, options, direction=direction_state(farm_path, farm)['transform']['direction_deg'])
+        if apply:
+            pending[farm_path] = dict(Mod_WaveField=2)
+        elif int(farm['Mod_WaveField']) != 2:
+            raise ValueError("OC3 requires Mod_WaveField=2")
+    for index, row in enumerate(farm['WindTurbines'], 1):
         primary_path = _reference(farm_path.parent, row[3], root)
         primary = read(primary_path)
-        ed_path = _reference(primary_path.parent, primary['EDFile'], root)
-        ad_path = _reference(primary_path.parent, primary['AeroFile'], root)
+        if substructure is None and (int(primary["CompHydro"]) or int(primary["CompSub"])):
+            raise ValueError("An offshore case requires its explicit substructure configuration")
+        changes, checks = {}, {}
+        if substructure is not None:
+            ed_path, ad_path, changes, marine_staged, checks['substructure'], paths = plan_turbine(
+                index, primary, primary_path, farm, root, substructure, options, read, cache, apply)
+            staged.update(marine_staged)
+            offshore_paths.update(paths)
+        else:
+            ed_path = _reference(primary_path.parent, primary['EDFile'], root)
+            ad_path = _reference(primary_path.parent, primary['AeroFile'], root)
         ed, ad = read(ed_path), read(ad_path)
         if any(options.values()) and (int(primary['CompElast']) not in ((1, 2) if options['blade_torsion'] else (1,)) or int(primary['CompAero']) != 2):
             raise ValueError("Opt-in physics requires supported ElastoDyn/BeamDyn and AeroDyn v15 (CompAero=2)")
-        checks = {}
         if options['dynamic_stall']:
             checks['airfoils'] = _ua_inputs(ad, ad_path, root, read)
         if options['tower_shadow']:
@@ -172,7 +191,6 @@ def configure_physics(farm_path, options=None, *, apply=False):
                     coefficients = [float(tower[f'Tw{axis}M{mode}Sh({power})']) for power in range(2, 7)]
                     if not all(map(math.isfinite, coefficients)) or not any(coefficients):
                         raise ValueError("Tower bending requires finite, nonzero mode shapes")
-        changes = {}
         if options['blade_torsion']:
             bd_changes, bd_staged, checks['beamdyn'] = _beamdyn_inputs(
                 primary, primary_path, ed, farm, root, read, cache, apply)
@@ -181,7 +199,7 @@ def configure_physics(farm_path, options=None, *, apply=False):
         if options['tower_flex']:
             changes[ed_path] = {key: True for key in TOWER_DOFS}
         if options['dynamic_stall'] or options['tower_shadow']:
-            changes[ad_path] = {}
+            changes.setdefault(ad_path, {})
             if options['dynamic_stall']:
                 changes[ad_path]['AFAeroMod'] = 2
             if options['tower_shadow']:
@@ -194,24 +212,38 @@ def configure_physics(farm_path, options=None, *, apply=False):
         turbines.append(dict(primary=str(primary_path.relative_to(root)), checks=checks,
                              elastodyn=ed, aerodyn=ad, primary_input=primary))
     for path, content in staged.items():
+        path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(content)
     for path, updates in pending.items():
         data = read(path)
         if any(not np.array_equal(data[key], value) for key, value in updates.items()):
             for key, value in updates.items():
                 data[key] = value
-            data.write(str(path))
+            if substructure is not None and path.name.endswith('_HydroDyn.dat'):
+                from .fastfarm_substructure import write_wave_fields
+                write_wave_fields(path, updates)
+            else:
+                data.write(str(path))
     for turbine in turbines:
         ed, ad = turbine.pop('elastodyn'), turbine.pop('aerodyn')
         primary = turbine.pop('primary_input')
         turbine['actual'] = {**{key: bool(ed[key]) for key in TOWER_DOFS},
                              **{key: int(ad[key]) for key in ('AFAeroMod', 'UAMod', 'TwrPotent', 'TwrShadow')},
                              'TwrAero': bool(ad['TwrAero'])}
+        if substructure is not None:
+            from .fastfarm_substructure import PLATFORM_DOFS
+            turbine['actual'].update({key: bool(ed[key]) for key in PLATFORM_DOFS})
+            turbine['actual'].update({key: primary[key] for key in ('CompHydro', 'CompSub', 'CompMooring', 'WtrDpth', 'WtrDens', 'DT')})
+            turbine['actual'].update(TowerBsHt=float(ed['TowerBsHt']), PtfmRefzt=float(ed['PtfmRefzt']))
         if options['blade_torsion']:
             turbine['actual'].update(CompElast=int(primary['CompElast']), DT=float(primary['DT']))
     inputs = {str(path.relative_to(root)): hashlib.sha256(path.read_bytes()).hexdigest()
-              for path in sorted(cache)}
+              for path in sorted(set(cache) | offshore_paths)}
     record = dict(schema='fastfarm-physics.v1', requested=options, turbines=turbines, inputs_sha256=inputs)
+    if substructure is not None:
+        record['substructure'] = dict(requested=substructure, Mod_WaveField=int(farm['Mod_WaveField']),
+                                      hydrodynamics='configured', controller='project DISCON',
+                                      wave_field='phase_adjusted_shared_realization')
     record['identity'] = hashlib.sha256(json.dumps(record, sort_keys=True, separators=(',', ':')).encode('utf-8')).hexdigest()
     return record
 

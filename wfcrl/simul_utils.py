@@ -119,6 +119,9 @@ def create_dll(fstf_file):
 def create_ff_case(case: Dict, output_dir=None):
     from .fastfarm_physics import normalize_physics, configure_physics, write_physics_record
     physics = normalize_physics(case.get("physics"))
+    from .fastfarm_substructure import normalize_substructure, validate_combination
+    substructure = normalize_substructure(case.get("substructure"))
+    validate_combination(substructure, physics, direction=case.get("direction", 270.))
     from .fastfarm_direction import normalize_direction, prepare_direction, write_direction
     direction = normalize_direction(case.get("direction", 270.))
     assert case["num_turbines"] == len(case["xcoords"])
@@ -289,8 +292,8 @@ def create_ff_case(case: Dict, output_dir=None):
     if direction != 270.:
         direction_farm, direction_identity = prepare_direction(outputFSTF, direction)
         write_direction(outputFSTF, direction_farm, direction_identity)
-    if any(physics.values()):
-        record = configure_physics(outputFSTF, physics, apply=True)
+    if any(physics.values()) or substructure is not None:
+        record = configure_physics(outputFSTF, physics, substructure=substructure, apply=True)
         write_physics_record(outputFSTF, record)
     return outputFSTF
 
