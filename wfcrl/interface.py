@@ -739,9 +739,16 @@ class FastFarmInterface(MPI_Interface):
                 reject("wind_speed", "Caller speed does not match the speed forwarded by the environment")
             selected = requested.get("wind_time_series")
             if selected is not None:
-                original = Path(selected)
-                if not original.is_absolute():
-                    original = Path(__file__).parent / "simulators/fastfarm/inputs/template/FarmInputs" / original
+                try:
+                    from wfrl.inflow import resolve_bts
+                except ImportError:
+                    resolve_bts = None
+                if resolve_bts is not None:
+                    original = Path(resolve_bts(selected))
+                else:
+                    original = Path(selected)
+                    if not original.is_absolute():
+                        original = Path(__file__).parent / "simulators/fastfarm/inputs/template/FarmInputs" / original
                 selected_identity = _wind_file_identity(original)
                 record["selected_wind_file"] = selected_identity
                 if wind_type != 3 or selected_identity["sha256"] != loaded["wind_file"]["sha256"]:

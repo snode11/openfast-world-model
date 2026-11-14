@@ -117,6 +117,8 @@ def create_dll(fstf_file):
 
 
 def create_ff_case(case: Dict, output_dir=None):
+    from .fastfarm_physics import normalize_physics, configure_physics, write_physics_record
+    physics = normalize_physics(case.get("physics"))
     assert case["num_turbines"] == len(case["xcoords"])
     xcoords = case["xcoords"]
     ycoords = case["ycoords"]
@@ -172,11 +174,16 @@ def create_ff_case(case: Dict, output_dir=None):
     if case["wind_time_series"] is not None:
         # # If TurbSim is used, retrieve wind info from `.bts` file
         inflow["WindType"] = 3
-        inflow["FileName_BTS"] = f'"{case["wind_time_series"]}"'
-        # TurbSim .bts file to be used in FAST.Farm simulation, needs to exist.
+        # Resolve the selected file before copying it into the case.
         BTS_filename = os.path.join(
             f"{template_dir}FarmInputs/", case["wind_time_series"]
         )
+        if not os.path.isfile(BTS_filename):
+            from wfrl.inflow import resolve_bts
+            BTS_filename = resolve_bts(
+                case["wind_time_series"], template_directory=f"{template_dir}FarmInputs/"
+            )
+        inflow["FileName_BTS"] = f'"{os.path.basename(BTS_filename)}"'
         # --- Get box extents
         FFTS = fastFarmTurbSimExtent(
             BTS_filename,
@@ -243,7 +250,9 @@ def create_ff_case(case: Dict, output_dir=None):
     shutil.copytree(
         f"{template_dir}5MW_Baseline/", f"{output_dir}5MW_Baseline/", dirs_exist_ok=True
     )
-    for file in glob.glob(f"{template_dir}FarmInputs/*.bts"):
+    bts_files = (glob.glob(f"{template_dir}FarmInputs/*.bts")
+                 if case["wind_time_series"] is None else [BTS_filename])
+    for file in bts_files:
         shutil.copy2(file, f"{output_dir}FarmInputs/")
     for file in glob.glob(f"{template_dir}FarmInputs/*.dat"):
         shutil.copy2(file, f"{output_dir}FarmInputs/")
@@ -273,6 +282,9 @@ def create_ff_case(case: Dict, output_dir=None):
     out_fstf["DT_Low"] = dt
     out_fstf["WrDisDT"] = out_fstf["DT_Low"]
     out_fstf.write(outputFSTF)
+    if any(physics.values()):
+        record = configure_physics(outputFSTF, physics, apply=True)
+        write_physics_record(outputFSTF, record)
     return outputFSTF
 
 
