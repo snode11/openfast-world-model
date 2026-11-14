@@ -5,6 +5,7 @@ import os
 import tempfile
 import uuid
 from numbers import Real
+from wfcrl.fastfarm_direction import normalize_direction, direction_state, prepare_direction, write_direction
 from pathlib import Path
 import platform
 import random
@@ -329,6 +330,8 @@ class MPI_Interface(BaseInterface):
         # format wind directions - keep wind direction positive
         directions = measures[:, self.measure_map["wind_direction"]].flatten()
         directions = (np.degrees(directions) - 90) % 360
+        if getattr(self, "_active_direction_deg", 270.) != 270.:
+            directions = (directions + self._active_direction_deg - 270.) % 360
         measures[:, self.measure_map["wind_direction"]] = directions
 
         # retrieve wind speeds and power outputs
@@ -350,13 +353,11 @@ class MPI_Interface(BaseInterface):
         return powers.astype(np.float32), np.array([wspeed, wdir], dtype=np.float32)
 
 
-# The supported FAST.Farm path uses one aligned InflowWind instance (Mod_AmbWind=2).
-# Layout and wind grids remain in the same right-handed farm frame: +X downstream,
-# +Y transverse, +Z up. PropagationDir=VFlowAng=0; no layout or vector rotation.
-# Nacelle yaw commands are OpenFAST yaw angles in degrees, converted to radians
-# without a north-bearing offset. They are not relative wind-direction requests.
-# DISCON sends yaw error + nacelle angle in radians; the public wind-direction
-# channel is (degrees(raw) - 90) % 360, so aligned inflow is labelled 270 degrees.
+# The solver uses aligned +X inflow. Episode direction rotates the flat layout;
+# public positions remain in the original east/north/up scene frame.
+# Yaw commands/feedback remain OpenFAST angles in the wind-aligned solver frame.
+# The world yaw for display adds 270 - episode_direction; turbulent fluctuations
+# retain the established DISCON direction conversion with an episode offset.
 WIND_COORDINATES = {
     "frame": "FAST.Farm global Cartesian; metres; +X downstream, +Y transverse, +Z up",
     "layout_transform": "identity",
@@ -364,10 +365,11 @@ WIND_COORDINATES = {
     "propagation_dir_deg": 0.0,
     "vertical_flow_angle_deg": 0.0,
     "aligned_public_wind_direction_deg": 270.0,
-    "nacelle_yaw": "OpenFAST yaw; degrees about +Z; 0 aligned with +X; not wind-relative",
+    "nacelle_yaw": "OpenFAST yaw in the wind-aligned solver frame; degrees about +Z; 0 aligned with +X",
     "yaw_command_to_solver": "radians(command_deg); no bearing offset",
     "wind_direction_from_solver": "(degrees(yaw_error_rad + nacelle_yaw_rad) - 90) % 360",
-    "rotation_supported": False,
+    "rotation_supported": True,
+    "direction_change": "episode boundary only; flat terrain",
 }
 
 
@@ -530,6 +532,12 @@ class FastFarmInterface(MPI_Interface):
         self._simul_file = fstf_file
         self._inflow_file = get_inflow_file_path(fstf_file)
         self._num_resets = 0
+        self._direction_state = None
+        self._default_direction = 270.
+        if Path(fstf_file).with_suffix(".direction.json").exists():
+            self._direction_state = direction_state(fstf_file, FASTInputFile(fstf_file))
+            self._default_direction = self._direction_state["transform"]["direction_deg"]
+        self._active_direction_deg = self._default_direction
 
         super().__init__(
             default_avg_window=default_avg_window,
@@ -700,30 +708,37 @@ class FastFarmInterface(MPI_Interface):
             if wind_type not in (1, 3):
                 reject("WindType", "Only steady wind (1) and a selected BTS (3) are supported")
             if float(settings["PropagationDir"]) != 0. or float(settings["VFlowAng"]) != 0.:
-                reject("coordinates", "Only PropagationDir=0 and VFlowAng=0; no coordinate rotation is implemented")
+                reject("coordinates", "Only PropagationDir=0 and VFlowAng=0; direction uses layout rotation")
             for key in requested:
                 if key not in {"wind_speed", "wind_direction", "wind_time_series"}:
                     reject(key, "Unsupported physical parameter; no input generation or mutation is implemented")
-            aligned_direction = WIND_COORDINATES["aligned_public_wind_direction_deg"]
-            directions = [value for value in (requested.get("wind_direction"), wind_direction)
-                          if value is not None]
-            if directions:
-                matches_fixed = all(
-                    not isinstance(value, (bool, np.bool_)) and isinstance(value, Real)
-                    and np.isfinite(value)
-                    and abs((float(value) - aligned_direction + 180.) % 360. - 180.) <= 1e-8
-                    for value in directions)
-                if matches_fixed:
-                    application["wind_direction"] = {
-                        "status": "MATCHES_FIXED_COORDINATES", "value": aligned_direction,
-                        "reason": "Matches the fixed aligned coordinate convention; no rotation is performed; "
-                                  "not a prescribed turbulent direction"}
-                else:
-                    reject("wind_direction", "Only the fixed aligned direction "
-                           f"({aligned_direction:g} degrees modulo 360) is supported; no rotation is implemented")
-            else:
-                application["wind_direction"] = {"status": "input_file", "value": aligned_direction,
-                                                  "reason": "Fixed aligned coordinate convention, not a prescribed turbulent direction"}
+            self._pending_direction = None
+            try:
+                directions = [normalize_direction(value) for value in
+                              (requested.get("wind_direction"), wind_direction) if value is not None]
+                if len(directions) == 2 and abs((directions[0]-directions[1]+180.) % 360.-180.) > 1e-8:
+                    raise ValueError("Caller direction does not match the direction forwarded by the environment")
+                if requested.get("wind_direction") is not None and wind_direction is None:
+                    raise ValueError("Caller direction was not forwarded by the environment")
+                target = directions[-1] if directions else self._default_direction
+                if target != 270. or self._active_direction_deg != 270.:
+                    self._pending_direction = prepare_direction(
+                        self._simul_file, target, speed=wind_speed, state=self._direction_state)
+                    transform = self._pending_direction[1]["transform"]
+                    record["coordinates"].update(
+                        layout_transform="rotation_and_translation" if target != 270. else "identity",
+                        wind_vector_transform="solver_to_world_rotation" if target != 270. else "identity",
+                        transform=copy.deepcopy(transform))
+                application["wind_direction"] = {
+                    "status": "pending" if self._pending_direction else (
+                        "MATCHES_FIXED_COORDINATES" if directions else "input_file"),
+                    "value": target,
+                    "source": "reset_request" if directions else "case_direction",
+                    "reason": "Flat-layout rotation; BTS local fluctuations retained" if target != 270. else
+                              "Matches the fixed aligned coordinate convention; no rotation is performed; "
+                              "not a prescribed turbulent direction"}
+            except (OSError, KeyError, TypeError, ValueError) as exc:
+                reject("wind_direction", str(exc))
             if wind_speed is not None:
                 if (isinstance(wind_speed, (bool, np.bool_)) or not isinstance(wind_speed, Real)
                         or not np.isfinite(wind_speed) or wind_speed <= 0):
@@ -867,7 +882,7 @@ class FastFarmInterface(MPI_Interface):
         downstream = {t["id"]: reports[t["id"]] for t in turbines if t["position_m"][0] > first_x}
         record["statistics"]["downstream_wake_affected"] = {
             "status": "sampled" if downstream else "not_applicable", "per_turbine": downstream,
-            "selection": "x > minimum turbine x in fixed frame; potential wake exposure, not an isolated wake deficit",
+            "selection": "solver x > minimum solver turbine x; potential wake exposure, not an isolated wake deficit",
             "ti_definition": "hub-speed temporal TI includes turbulence, gusts, wakes and transients"}
         self._save_wind_record()
 
@@ -881,6 +896,10 @@ class FastFarmInterface(MPI_Interface):
         """Record the warmup boundary without discarding its received samples."""
         self.wind_record["sampling"]["control_start_sample_index"] = self.wind_record["sampling"]["sample_count"]
         self._save_wind_record()
+
+    def update_wind(self, wind_speed=None, wind_direction=None):
+        """Wind input and direction are immutable within a running episode."""
+        raise NotImplementedError("FAST.Farm wind changes require an episode reset; mid-run changes are unsupported")
 
     def _resolve_fastfarm_executable(self):
         exe = self._path_to_fastfarm_exe
@@ -915,6 +934,10 @@ class FastFarmInterface(MPI_Interface):
         ``not_applied`` reason. Only WindType=1 accepts a positive wind_speed.
         WindType=3 uses the resolved BTS, never the inactive HWindSpeed value.
         """
+        if (getattr(self, "wind_record", {}).get("status") == "running"
+                and normalize_direction(self._default_direction if wind_direction is None else wind_direction)
+                    != self._active_direction_deg):
+            raise RuntimeError("Cannot change wind direction during an episode; finish/close it before reset")
         context = self._prepare_wind_record(wind_speed, wind_direction, wind_parameters)
         record = self.wind_record
         try:
@@ -927,24 +950,49 @@ class FastFarmInterface(MPI_Interface):
             self._save_wind_record()
             raise
         original_inflow = Path(self._inflow_file).read_bytes()
+        farm_path = Path(self._simul_file)
+        sidecar = farm_path.with_suffix(".direction.json")
+        original_farm = farm_path.read_bytes()
+        original_sidecar = sidecar.read_bytes() if sidecar.exists() else None
+        original_state, original_direction = self._direction_state, self._active_direction_deg
         record = self.wind_record
         try:
             self._load_wind_statistics(context)
             if wind_speed is not None:
                 write_inflow_info(self._inflow_file, float(wind_speed))
+            if self._pending_direction is not None:
+                direction_farm, direction_identity = self._pending_direction
+                write_direction(farm_path, direction_farm, direction_identity)
+                self._direction_state = direction_identity
+            self._active_direction_deg = record["application"]["wind_direction"]["value"]
             simul_file = reset_simul_file(self._simul_file, self._num_resets)
+            if self._direction_state is not None and simul_file != self._simul_file:
+                shutil.copy2(sidecar, Path(simul_file).with_suffix(".direction.json"))
             loaded = self._inspect_wind_inputs(simul_file)
             if loaded["wind_file"] != record["loaded_inputs"]["wind_file"]:
                 raise ValueError("Wind file identity changed during preparation")
             if wind_speed is not None and float(loaded["settings"]["HWindSpeed"]) != float(wind_speed):
                 raise ValueError("HWindSpeed readback does not match requested speed")
             record["loaded_inputs"] = loaded
+            if self._pending_direction is not None:
+                expected = self._direction_state["transform"]["solver_positions_m"]
+                actual = [t["position_m"] for t in loaded["turbines"]]
+                if not np.allclose(actual, expected, atol=1e-3, rtol=0):
+                    raise ValueError("Rotated layout readback does not match requested direction")
+                record["application"]["wind_direction"]["status"] = "applied"
+                record["loaded_inputs"]["direction_identity"] = _wind_file_identity(sidecar)
             if wind_speed is not None:
                 record["application"]["wind_speed"]["status"] = "applied"
             record["verification"]["input_application"] = "read_back; selected BTS hash checked when supplied"
             record["status"] = "prepared"
             self._save_wind_record()
         except (OSError, KeyError, TypeError, ValueError) as exc:
+            farm_path.write_bytes(original_farm)
+            if original_sidecar is None:
+                sidecar.unlink(missing_ok=True)
+            else:
+                sidecar.write_bytes(original_sidecar)
+            self._direction_state, self._active_direction_deg = original_state, original_direction
             if Path(self._inflow_file).read_bytes() != original_inflow:
                 Path(self._inflow_file).write_bytes(original_inflow)
             record["application"]["loaded_inputs"] = {"status": "not_applied", "reason": str(exc)}

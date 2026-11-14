@@ -119,6 +119,8 @@ def create_dll(fstf_file):
 def create_ff_case(case: Dict, output_dir=None):
     from .fastfarm_physics import normalize_physics, configure_physics, write_physics_record
     physics = normalize_physics(case.get("physics"))
+    from .fastfarm_direction import normalize_direction, prepare_direction, write_direction
+    direction = normalize_direction(case.get("direction", 270.))
     assert case["num_turbines"] == len(case["xcoords"])
     xcoords = case["xcoords"]
     ycoords = case["ycoords"]
@@ -248,7 +250,9 @@ def create_ff_case(case: Dict, output_dir=None):
 
     # Copy all other files
     shutil.copytree(
-        f"{template_dir}5MW_Baseline/", f"{output_dir}5MW_Baseline/", dirs_exist_ok=True
+        f"{template_dir}5MW_Baseline/", f"{output_dir}5MW_Baseline/", dirs_exist_ok=True,
+        ignore=shutil.ignore_patterns("NRELOffshrBsline5MW_BeamDyn*.dat")
+        if not physics["blade_torsion"] else None
     )
     bts_files = (glob.glob(f"{template_dir}FarmInputs/*.bts")
                  if case["wind_time_series"] is None else [BTS_filename])
@@ -282,6 +286,9 @@ def create_ff_case(case: Dict, output_dir=None):
     out_fstf["DT_Low"] = dt
     out_fstf["WrDisDT"] = out_fstf["DT_Low"]
     out_fstf.write(outputFSTF)
+    if direction != 270.:
+        direction_farm, direction_identity = prepare_direction(outputFSTF, direction)
+        write_direction(outputFSTF, direction_farm, direction_identity)
     if any(physics.values()):
         record = configure_physics(outputFSTF, physics, apply=True)
         write_physics_record(outputFSTF, record)

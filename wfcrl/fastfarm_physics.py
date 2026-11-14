@@ -6,7 +6,11 @@ from pathlib import Path
 
 import numpy as np
 
-PHYSICS_KEYS = ("tower_flex", "dynamic_stall", "tower_shadow")
+PHYSICS_KEYS = ("tower_flex", "dynamic_stall", "tower_shadow", "blade_torsion")
+BEAMDYN_FILES = ("NRELOffshrBsline5MW_BeamDyn.dat", "NRELOffshrBsline5MW_BeamDyn_Blade.dat")
+BEAMDYN_NODES = (1, 10, 19, 28, 37, 49)
+BEAMDYN_DT = 0.00125  # Below the official 0.0015 s and divides the 0.1 s farm high step.
+BEAMDYN_BLADE_SHA256 = "b6031e7e0ebc1b31d905454f0c1aa1af8edd01e2f7882c60047a19bdbdb44138"
 TOWER_DOFS = ("TwFADOF1", "TwFADOF2", "TwSSDOF1", "TwSSDOF2")
 UA_FIELDS = (
     "alpha0 alpha1 alpha2 eta_e C_nalpha T_f0 T_V0 T_p T_VL b1 b2 b5 "
@@ -82,6 +86,51 @@ def _tower_nodes(ad, ed):
     return dict(count=len(table), elevation_m=[float(table[0, 0]), float(table[-1, 0])])
 
 
+def _beamdyn_inputs(primary, primary_path, ed, farm, root, read, cache, apply):
+    """Support the verified straight NREL 5MW model, including its reference twist."""
+    from .simul_utils import FASTInputFile
+    template = Path(__file__).parent / "simulators/fastfarm/inputs/template/5MW_Baseline"
+    if hashlib.sha256((template / BEAMDYN_FILES[0]).read_bytes()).hexdigest() != '59935bb4b29a8789dad8fb5f1284af98ca14570a19b4c86b20b326ebb6ca847d':
+        raise ValueError("BeamDyn reference geometry differs from the verified input")
+    target = root / '5MW_Baseline'
+    staged = {}
+    for name in BEAMDYN_FILES:
+        path = target / name
+        if not path.is_file():
+            if not apply:
+                raise ValueError(f"Missing BeamDyn input: {path}")
+            staged[path] = (template / name).read_bytes()
+            cache[path] = FASTInputFile(str(template / name))
+    bd_path, blade_path = (target / name for name in BEAMDYN_FILES)
+    bd, blade = read(bd_path), read(blade_path)
+    raw = staged.get(blade_path)
+    if raw is None:
+        raw = blade_path.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != BEAMDYN_BLADE_SHA256:
+        raise ValueError("blade_torsion requires the verified NREL 5MW BeamDyn sectional properties")
+    reference = FASTInputFile(str(template / BEAMDYN_FILES[0]))
+    for key in reference.keys():
+        if key not in ('-', 'OutFmt', 'NNodeOuts', 'OutNd', 'OutList') and not np.array_equal(bd[key], reference[key]):
+            raise ValueError(f"Unsupported BeamDyn geometry/integration setting: {key}")
+    if (float(ed['TipRad']) != 63. or float(ed['HubRad']) != 1.5 or int(ed['NumBl']) != 3):
+        raise ValueError("blade_torsion requires the NREL 5MW three-blade 61.5 m geometry")
+    for interval in (float(farm['DT_High']), float(farm['DT_Low'])):
+        if not math.isclose(interval / BEAMDYN_DT, round(interval / BEAMDYN_DT), abs_tol=1e-6):
+            raise ValueError("BeamDyn DT=0.00125 s must divide both FAST.Farm coupling intervals")
+    # Six property stations on the trapezoidal output mesh include root and tip.
+    spans = np.asarray(blade['BeamProperties']['span'])[np.asarray(BEAMDYN_NODES) - 1]
+    checks = dict(nodes=list(BEAMDYN_NODES), span_fraction=spans.tolist(),
+                  radius_from_root_m=(spans * 61.5).tolist(), dt_seconds=BEAMDYN_DT,
+                  model='OpenFAST/r-test v3.5.3 NREL 5MW straight blade')
+    changes = {primary_path: dict(CompElast=2, DT=BEAMDYN_DT,
+                                 **{f'BDBldFile({b})': f'"../5MW_Baseline/{BEAMDYN_FILES[0]}"' for b in (1, 2, 3)}),
+               bd_path: dict(NNodeOuts=len(BEAMDYN_NODES), OutNd=list(BEAMDYN_NODES),
+                             OutFmt='"ES17.9E3"')}
+    outputs = [f'N{g}RD{axis}r' for g in range(1, len(BEAMDYN_NODES) + 1) for axis in 'xyz']
+    existing = {word.strip('"').upper() for line in bd['OutList'] for word in line.replace(',', ' ').split()}
+    changes[bd_path]['OutList'] = list(bd['OutList']) + [name for name in outputs if name.upper() not in existing]
+    return changes, staged, checks
+
 def configure_physics(farm_path, options=None, *, apply=False):
     """Validate before writes; report actual parameters and hashes of referenced inputs.
 
@@ -102,14 +151,15 @@ def configure_physics(farm_path, options=None, *, apply=False):
     farm = read(farm_path)
     pending = {}
     turbines = []
+    staged = {}
     for row in farm['WindTurbines']:
         primary_path = _reference(farm_path.parent, row[3], root)
         primary = read(primary_path)
         ed_path = _reference(primary_path.parent, primary['EDFile'], root)
         ad_path = _reference(primary_path.parent, primary['AeroFile'], root)
         ed, ad = read(ed_path), read(ad_path)
-        if any(options.values()) and (int(primary['CompElast']) != 1 or int(primary['CompAero']) != 2):
-            raise ValueError("Opt-in physics requires ElastoDyn (CompElast=1) and AeroDyn v15 (CompAero=2)")
+        if any(options.values()) and (int(primary['CompElast']) not in ((1, 2) if options['blade_torsion'] else (1,)) or int(primary['CompAero']) != 2):
+            raise ValueError("Opt-in physics requires supported ElastoDyn/BeamDyn and AeroDyn v15 (CompAero=2)")
         checks = {}
         if options['dynamic_stall']:
             checks['airfoils'] = _ua_inputs(ad, ad_path, root, read)
@@ -123,6 +173,11 @@ def configure_physics(farm_path, options=None, *, apply=False):
                     if not all(map(math.isfinite, coefficients)) or not any(coefficients):
                         raise ValueError("Tower bending requires finite, nonzero mode shapes")
         changes = {}
+        if options['blade_torsion']:
+            bd_changes, bd_staged, checks['beamdyn'] = _beamdyn_inputs(
+                primary, primary_path, ed, farm, root, read, cache, apply)
+            changes.update(bd_changes)
+            staged.update(bd_staged)
         if options['tower_flex']:
             changes[ed_path] = {key: True for key in TOWER_DOFS}
         if options['dynamic_stall'] or options['tower_shadow']:
@@ -134,21 +189,26 @@ def configure_physics(farm_path, options=None, *, apply=False):
         for path, updates in changes.items():
             if apply:
                 pending.setdefault(path, {}).update(updates)
-            elif any(read(path)[key] != value for key, value in updates.items()):
+            elif any(not np.array_equal(read(path)[key], value) for key, value in updates.items()):
                 raise ValueError(f"Requested physics does not match generated input: {path.name}")
         turbines.append(dict(primary=str(primary_path.relative_to(root)), checks=checks,
-                             elastodyn=ed, aerodyn=ad))
+                             elastodyn=ed, aerodyn=ad, primary_input=primary))
+    for path, content in staged.items():
+        path.write_bytes(content)
     for path, updates in pending.items():
         data = read(path)
-        if any(data[key] != value for key, value in updates.items()):
+        if any(not np.array_equal(data[key], value) for key, value in updates.items()):
             for key, value in updates.items():
                 data[key] = value
             data.write(str(path))
     for turbine in turbines:
         ed, ad = turbine.pop('elastodyn'), turbine.pop('aerodyn')
+        primary = turbine.pop('primary_input')
         turbine['actual'] = {**{key: bool(ed[key]) for key in TOWER_DOFS},
                              **{key: int(ad[key]) for key in ('AFAeroMod', 'UAMod', 'TwrPotent', 'TwrShadow')},
                              'TwrAero': bool(ad['TwrAero'])}
+        if options['blade_torsion']:
+            turbine['actual'].update(CompElast=int(primary['CompElast']), DT=float(primary['DT']))
     inputs = {str(path.relative_to(root)): hashlib.sha256(path.read_bytes()).hexdigest()
               for path in sorted(cache)}
     record = dict(schema='fastfarm-physics.v1', requested=options, turbines=turbines, inputs_sha256=inputs)
