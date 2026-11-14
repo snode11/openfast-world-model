@@ -9,9 +9,19 @@ import numpy as np
 PHYSICS_KEYS = ("tower_flex", "dynamic_stall", "tower_shadow", "blade_torsion")
 BEAMDYN_FILES = ("NRELOffshrBsline5MW_BeamDyn.dat", "NRELOffshrBsline5MW_BeamDyn_Blade.dat")
 BEAMDYN_NODES = (1, 10, 19, 28, 37, 49)
-BEAMDYN_DT = 0.00125  # Below the official 0.0015 s and divides the 0.1 s farm high step.
+BEAMDYN_PROFILE_FILE = Path(__file__).parent / "simulators/fastfarm/inputs/template/BeamDyn_profiles.json"
+_BEAMDYN_PROFILE_BYTES = BEAMDYN_PROFILE_FILE.read_bytes()
+_BEAMDYN_PROFILES = json.loads(_BEAMDYN_PROFILE_BYTES)
+BEAMDYN_PROFILE_SHA256 = hashlib.sha256(_BEAMDYN_PROFILE_BYTES).hexdigest()
+BEAMDYN_REFERENCE_DT = _BEAMDYN_PROFILES["profiles"]["reference"]["DT"]
+BEAMDYN_DT = _BEAMDYN_PROFILES["profiles"]["fast"]["DT"]
+BEAMDYN_FIDELITY_KEY = "blade_torsion_fidelity"
+BEAMDYN_FIDELITIES = ("reference", "fast")
 BEAMDYN_BLADE_SHA256 = "b6031e7e0ebc1b31d905454f0c1aa1af8edd01e2f7882c60047a19bdbdb44138"
 TOWER_DOFS = ("TwFADOF1", "TwFADOF2", "TwSSDOF1", "TwSSDOF2")
+UA_PARAMETER_KEY = "dynamic_stall_parameters"
+UA_PARAMETER_SETS = ("official", "polar_consistent")
+UA_BUNDLE = Path(__file__).parent / "simulators/fastfarm/inputs/polar_consistent/Airfoils"
 UA_FIELDS = (
     "alpha0 alpha1 alpha2 eta_e C_nalpha T_f0 T_V0 T_p T_VL b1 b2 b5 "
     "A1 A2 A5 S1 S2 S3 S4 Cn1 Cn2 St_sh Cd0 Cm0 k0 k1 k2 k3 k1_hat "
@@ -23,11 +33,26 @@ UA_DEFAULTS = set("eta_e T_f0 T_V0 T_p T_VL b1 b2 b5 A1 A2 A5 St_sh x_cp_bar UAC
 def normalize_physics(options=None):
     if options is None:
         options = {}
-    if not isinstance(options, dict) or set(options) - set(PHYSICS_KEYS):
-        raise ValueError("physics must contain only " + ", ".join(PHYSICS_KEYS))
-    if any(type(value) is not bool for value in options.values()):
+    if not isinstance(options, dict) or set(options) - set(PHYSICS_KEYS) - {UA_PARAMETER_KEY, BEAMDYN_FIDELITY_KEY}:
+        raise ValueError("physics must contain only " + ", ".join((*PHYSICS_KEYS, UA_PARAMETER_KEY, BEAMDYN_FIDELITY_KEY)))
+    if any(type(value) is not bool for key, value in options.items() if key in PHYSICS_KEYS):
         raise ValueError("physics options must be boolean true/false")
-    return {key: options.get(key, False) for key in PHYSICS_KEYS}
+    selection = options.get(UA_PARAMETER_KEY, "official")
+    if not isinstance(selection, str) or selection not in UA_PARAMETER_SETS:
+        raise ValueError("physics.dynamic_stall_parameters must be official or polar_consistent")
+    result = {key: options.get(key, False) for key in PHYSICS_KEYS}
+    if selection != "official":
+        if not result['dynamic_stall']:
+            raise ValueError("polar_consistent requires dynamic_stall=True")
+        result[UA_PARAMETER_KEY] = selection
+    fidelity = options.get(BEAMDYN_FIDELITY_KEY, "fast")
+    if not isinstance(fidelity, str) or fidelity not in BEAMDYN_FIDELITIES:
+        raise ValueError("physics.blade_torsion_fidelity must be reference or fast")
+    if fidelity != "fast":
+        if not result['blade_torsion']:
+            raise ValueError("reference fidelity requires blade_torsion=True")
+        result[BEAMDYN_FIDELITY_KEY] = fidelity
+    return result
 
 
 def _reference(parent, value, root):
@@ -37,12 +62,46 @@ def _reference(parent, value, root):
     return path
 
 
-def _ua_inputs(ad, ad_path, root, read):
+def _polar_consistent_airfoils(ad, ad_path, root, cache, staged, apply):
+    """Stage a verified derived bundle without adding files to default cases."""
+    from .simul_utils import FASTInputFile
+    manifest_raw = (UA_BUNDLE / 'manifest.json').read_bytes()
+    manifest = json.loads(manifest_raw)
+    if manifest.get('schema') != 'polar-consistent-ua.v1':
+        raise ValueError("Unsupported polar-consistent UA manifest")
+    names = []
+    for value in ad['AFNames']:
+        current = _reference(ad_path.parent, value, root)
+        original_name = current.name.replace('_polar_consistent.dat', '.dat')
+        entry = manifest['files'].get(original_name)
+        if entry is None:
+            raise ValueError(f"Unsupported polar-consistent airfoil: {current.name}")
+        original = current.with_name(original_name)
+        if hashlib.sha256(original.read_bytes()).hexdigest() != entry['input_sha256']:
+            raise ValueError(f"Official polar input hash mismatch: {original.name}")
+        source = UA_BUNDLE / original_name
+        content = source.read_bytes()
+        if hashlib.sha256(content).hexdigest() != entry['output_sha256']:
+            raise ValueError(f"Derived UA bundle hash mismatch: {source.name}")
+        target = current.with_name(original.stem + '_polar_consistent.dat')
+        if target.is_file():
+            if hashlib.sha256(target.read_bytes()).hexdigest() != entry['output_sha256']:
+                raise ValueError(f"Derived case airfoil hash mismatch: {target.name}")
+        elif apply:
+            staged[target] = content
+            cache[target] = FASTInputFile(str(source))
+        else:
+            raise ValueError(f"Missing polar-consistent case airfoil: {target.name}")
+        names.append('"' + str(target.relative_to(ad_path.parent)) + '"')
+    return names, hashlib.sha256(manifest_raw).hexdigest()
+
+
+def _ua_inputs(ad, ad_path, root, read, names=None):
     if int(ad['UAMod']) != 3 or ad['FLookup'] is not True:
         raise ValueError("dynamic_stall requires template UAMod=3 and FLookup=True")
     if ad['CavitCheck'] is not False:
         raise ValueError("dynamic_stall requires CavitCheck=False")
-    files = list(ad['AFNames'])
+    files = list(ad['AFNames'] if names is None else names)
     if len(files) != int(ad['NumAFfiles']) or not files:
         raise ValueError("AeroDyn AFNames must match NumAFfiles")
     result = []
@@ -86,9 +145,10 @@ def _tower_nodes(ad, ed):
     return dict(count=len(table), elevation_m=[float(table[0, 0]), float(table[-1, 0])])
 
 
-def _beamdyn_inputs(primary, primary_path, ed, farm, root, read, cache, apply):
+def _beamdyn_inputs(primary, primary_path, ed, farm, root, read, cache, apply, fidelity):
     """Support the verified straight NREL 5MW model, including its reference twist."""
     from .simul_utils import FASTInputFile
+    dt = BEAMDYN_REFERENCE_DT if fidelity == "reference" else BEAMDYN_DT
     template = Path(__file__).parent / "simulators/fastfarm/inputs/template/5MW_Baseline"
     if hashlib.sha256((template / BEAMDYN_FILES[0]).read_bytes()).hexdigest() != '59935bb4b29a8789dad8fb5f1284af98ca14570a19b4c86b20b326ebb6ca847d':
         raise ValueError("BeamDyn reference geometry differs from the verified input")
@@ -115,14 +175,15 @@ def _beamdyn_inputs(primary, primary_path, ed, farm, root, read, cache, apply):
     if (float(ed['TipRad']) != 63. or float(ed['HubRad']) != 1.5 or int(ed['NumBl']) != 3):
         raise ValueError("blade_torsion requires the NREL 5MW three-blade 61.5 m geometry")
     for interval in (float(farm['DT_High']), float(farm['DT_Low'])):
-        if not math.isclose(interval / BEAMDYN_DT, round(interval / BEAMDYN_DT), abs_tol=1e-6):
-            raise ValueError("BeamDyn DT=0.00125 s must divide both FAST.Farm coupling intervals")
+        if not math.isclose(interval / dt, round(interval / dt), abs_tol=1e-6):
+            raise ValueError(f"BeamDyn DT={dt:g} s must divide both FAST.Farm coupling intervals")
     # Six property stations on the trapezoidal output mesh include root and tip.
     spans = np.asarray(blade['BeamProperties']['span'])[np.asarray(BEAMDYN_NODES) - 1]
     checks = dict(nodes=list(BEAMDYN_NODES), span_fraction=spans.tolist(),
-                  radius_from_root_m=(spans * 61.5).tolist(), dt_seconds=BEAMDYN_DT,
+                  radius_from_root_m=(spans * 61.5).tolist(), dt_seconds=dt, fidelity=fidelity,
+                  profile_definition_sha256=BEAMDYN_PROFILE_SHA256,
                   model='OpenFAST/r-test v3.5.3 NREL 5MW straight blade')
-    changes = {primary_path: dict(CompElast=2, DT=BEAMDYN_DT,
+    changes = {primary_path: dict(CompElast=2, DT=dt,
                                  **{f'BDBldFile({b})': f'"../5MW_Baseline/{BEAMDYN_FILES[0]}"' for b in (1, 2, 3)}),
                bd_path: dict(NNodeOuts=len(BEAMDYN_NODES), OutNd=list(BEAMDYN_NODES),
                              OutFmt='"ES17.9E3"')}
@@ -181,7 +242,15 @@ def configure_physics(farm_path, options=None, *, substructure=None, apply=False
         if any(options.values()) and (int(primary['CompElast']) not in ((1, 2) if options['blade_torsion'] else (1,)) or int(primary['CompAero']) != 2):
             raise ValueError("Opt-in physics requires supported ElastoDyn/BeamDyn and AeroDyn v15 (CompAero=2)")
         if options['dynamic_stall']:
-            checks['airfoils'] = _ua_inputs(ad, ad_path, root, read)
+            selected_names = None
+            if options.get(UA_PARAMETER_KEY) == 'polar_consistent':
+                selected_names, bundle_hash = _polar_consistent_airfoils(
+                    ad, ad_path, root, cache, staged, apply)
+                changes.setdefault(ad_path, {})['AFNames'] = selected_names
+                checks['ua_parameter_set'] = dict(name='polar_consistent', manifest_sha256=bundle_hash)
+            elif any('_polar_consistent.dat' in str(name) for name in ad['AFNames']):
+                raise ValueError("Derived airfoils require explicit polar_consistent physics identity")
+            checks['airfoils'] = _ua_inputs(ad, ad_path, root, read, selected_names)
         if options['tower_shadow']:
             checks['tower_nodes'] = _tower_nodes(ad, ed)
         if options['tower_flex']:
@@ -193,7 +262,8 @@ def configure_physics(farm_path, options=None, *, substructure=None, apply=False
                         raise ValueError("Tower bending requires finite, nonzero mode shapes")
         if options['blade_torsion']:
             bd_changes, bd_staged, checks['beamdyn'] = _beamdyn_inputs(
-                primary, primary_path, ed, farm, root, read, cache, apply)
+                primary, primary_path, ed, farm, root, read, cache, apply,
+                options.get(BEAMDYN_FIDELITY_KEY, "fast"))
             changes.update(bd_changes)
             staged.update(bd_staged)
         if options['tower_flex']:

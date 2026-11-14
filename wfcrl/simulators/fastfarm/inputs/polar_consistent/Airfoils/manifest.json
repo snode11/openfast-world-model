@@ -1,0 +1,377 @@
+{
+  "derivation_script": "scripts/experiments/derive_polar_consistent_ua.py",
+  "derivation_script_sha256": "08de63a128eafdd18e90346d44549526a8d567fcd639973088189fbb33fff71c",
+  "files": {
+    "Cylinder1.dat": {
+      "input_sha256": "ebaabc1d2befd769cde8cb28a75be0d2b73585f2a27960a3dc34cfbd05f60a2c",
+      "nonlifting_section": true,
+      "official_parameters": {
+        "C_nalpha": 0.0,
+        "Cd0": 0.5,
+        "Cm0": 0.0,
+        "Cn1": 0.0,
+        "Cn2": 0.0,
+        "alpha0": 0.0,
+        "alpha1": 0.0,
+        "alpha2": 0.0
+      },
+      "output_sha256": "ebaabc1d2befd769cde8cb28a75be0d2b73585f2a27960a3dc34cfbd05f60a2c",
+      "parameters": {
+        "C_nalpha": 0.0,
+        "Cd0": 0.5,
+        "Cm0": 0.0,
+        "Cn1": 0.0,
+        "Cn2": 0.0,
+        "alpha0": 0.0,
+        "alpha1": 0.0,
+        "alpha2": 0.0
+      }
+    },
+    "Cylinder2.dat": {
+      "input_sha256": "4be751a2b80057410c15ba2bc3ed799642dcd5cf12b544345aa61bc6777a1f64",
+      "nonlifting_section": true,
+      "official_parameters": {
+        "C_nalpha": 0.0,
+        "Cd0": 0.35,
+        "Cm0": 0.0,
+        "Cn1": 0.0,
+        "Cn2": 0.0,
+        "alpha0": 0.0,
+        "alpha1": 0.0,
+        "alpha2": 0.0
+      },
+      "output_sha256": "4be751a2b80057410c15ba2bc3ed799642dcd5cf12b544345aa61bc6777a1f64",
+      "parameters": {
+        "C_nalpha": 0.0,
+        "Cd0": 0.35,
+        "Cm0": 0.0,
+        "Cn1": 0.0,
+        "Cn2": 0.0,
+        "alpha0": 0.0,
+        "alpha1": 0.0,
+        "alpha2": 0.0
+      }
+    },
+    "DU21_A17.dat": {
+      "anchor_deg": -3.1500000000000004,
+      "attached_region_deg": [
+        -9.05,
+        2.75
+      ],
+      "cn_offset": 0.09084187062643412,
+      "diagnostic_fit_deg": [
+        -2.0,
+        5.0
+      ],
+      "diagnostic_fit_slope_per_rad": 6.834872406137292,
+      "f_at_stall": [
+        0.7000000000000004,
+        0.7000000000000001
+      ],
+      "input_sha256": "2ad661a5f04e87285b8c7f79e9e0b67765ce0f876a9597f604935eb6c47fa2f6",
+      "maximum_cl_slope_per_rad": 8.964017117369323,
+      "maximum_slope_midpoint_deg": -9.05,
+      "nonlifting_section": false,
+      "official_parameters": {
+        "C_nalpha": 6.2047,
+        "Cd0": 0.006,
+        "Cm0": -0.121,
+        "Cn1": 1.4144,
+        "Cn2": -0.5324,
+        "alpha0": -4.2,
+        "alpha1": 8.0,
+        "alpha2": -8.0
+      },
+      "output_sha256": "207c2eee432a5e42e42f65ee5941df2ad3973edc47594b9fe40ae84da3b83c65",
+      "parameters": {
+        "C_nalpha": 8.233049672312,
+        "Cd0": 0.0057,
+        "Cm0": -0.12148177319587629,
+        "Cn1": 1.3862673281773195,
+        "Cn2": -0.9344240741439038,
+        "alpha0": -3.9521649484536088,
+        "alpha1": 9.210425806718401,
+        "alpha2": -11.964423428433854
+      },
+      "polar_zero_lift_deg": -4.125,
+      "slope_kernel_half_width_deg": 2.0,
+      "slope_search_deg": [
+        -20.0,
+        20.0
+      ],
+      "zero_lift_bracket_deg": [
+        -4.5,
+        -4.0
+      ]
+    },
+    "DU25_A17.dat": {
+      "anchor_deg": -2.1050000000000004,
+      "attached_region_deg": [
+        -7.960000000000001,
+        3.75
+      ],
+      "cn_offset": 0.15017964458526561,
+      "diagnostic_fit_deg": [
+        -2.0,
+        5.0
+      ],
+      "diagnostic_fit_slope_per_rad": 7.273860725848444,
+      "f_at_stall": [
+        0.7000000000000001,
+        0.6999999999999996
+      ],
+      "input_sha256": "52fcce2a8fd1159f38cdd1a8bfd365f79e3060e66ea91d5ab8fbce1f16ec20a7",
+      "maximum_cl_slope_per_rad": 7.976471265546756,
+      "maximum_slope_midpoint_deg": -6.9350000000000005,
+      "nonlifting_section": false,
+      "official_parameters": {
+        "C_nalpha": 6.4462,
+        "Cd0": 0.006,
+        "Cm0": -0.12,
+        "Cn1": 1.4336,
+        "Cn2": -0.6873,
+        "alpha0": -3.2,
+        "alpha1": 8.5,
+        "alpha2": -8.5
+      },
+      "output_sha256": "4333bc263870eff4c7d5ffa0d12b9dee1c771d1952603efd5b59c447fa7d98d1",
+      "parameters": {
+        "C_nalpha": 7.772286489314747,
+        "Cd0": 0.0065,
+        "Cm0": -0.11949431774647887,
+        "Cn1": 1.4163986269365416,
+        "Cn2": -0.9250481755420895,
+        "alpha0": -3.3055830985915495,
+        "alpha1": 9.719320193278051,
+        "alpha2": -11.771209272421707
+      },
+      "polar_zero_lift_deg": -3.3656716417910446,
+      "slope_kernel_half_width_deg": 2.0,
+      "slope_search_deg": [
+        -20.0,
+        20.0
+      ],
+      "zero_lift_bracket_deg": [
+        -3.5,
+        -3.0
+      ]
+    },
+    "DU30_A17.dat": {
+      "anchor_deg": -0.07000000000000028,
+      "attached_region_deg": [
+        -6.390000000000001,
+        6.25
+      ],
+      "cn_offset": 0.2604501305860078,
+      "diagnostic_fit_deg": [
+        -2.0,
+        5.0
+      ],
+      "diagnostic_fit_slope_per_rad": 7.565249465298816,
+      "f_at_stall": [
+        0.7000000000000001,
+        0.7000000000000001
+      ],
+      "input_sha256": "e9d0f18b62a5361c0d45e401d4d22fd5d02f34dc2243a96a7b0f5e2a4b24c163",
+      "maximum_cl_slope_per_rad": 8.479775367936185,
+      "maximum_slope_midpoint_deg": -5.75,
+      "nonlifting_section": false,
+      "official_parameters": {
+        "C_nalpha": 7.3326,
+        "Cd0": 0.008,
+        "Cm0": -0.09,
+        "Cn1": 1.449,
+        "Cn2": -0.6138,
+        "alpha0": -2.2,
+        "alpha1": 9.0,
+        "alpha2": -9.0
+      },
+      "output_sha256": "e8245d03b7167bd60a7c00c277c0940a14fce88004a8e6fdbb6f013589db1835",
+      "parameters": {
+        "C_nalpha": 7.921196743481749,
+        "Cd0": 0.0087,
+        "Cm0": -0.09714662162162162,
+        "Cn1": 1.5037044458785822,
+        "Cn2": -0.7659517712192617,
+        "alpha0": -1.9506756756756751,
+        "alpha1": 11.424094258338258,
+        "alpha2": -9.093400367537086
+      },
+      "polar_zero_lift_deg": -2.125,
+      "slope_kernel_half_width_deg": 2.0,
+      "slope_search_deg": [
+        -20.0,
+        20.0
+      ],
+      "zero_lift_bracket_deg": [
+        -2.5,
+        -2.0
+      ]
+    },
+    "DU35_A17.dat": {
+      "anchor_deg": 1.5,
+      "attached_region_deg": [
+        -2.75,
+        5.75
+      ],
+      "cn_offset": 0.38370547042645653,
+      "diagnostic_fit_deg": [
+        -2.0,
+        5.0
+      ],
+      "diagnostic_fit_slope_per_rad": 7.884051747678651,
+      "f_at_stall": [
+        0.7000000000000001,
+        0.7000000000000001
+      ],
+      "input_sha256": "701cff83e01a187209ff788a3fc4bfb9b8592546462a5aec2f0df54701d05763",
+      "maximum_cl_slope_per_rad": 8.823550045014676,
+      "maximum_slope_midpoint_deg": -1.75,
+      "nonlifting_section": false,
+      "official_parameters": {
+        "C_nalpha": 7.1838,
+        "Cd0": 0.012,
+        "Cm0": -0.07,
+        "Cn1": 1.6717,
+        "Cn2": -0.3075,
+        "alpha0": -1.2,
+        "alpha1": 11.5,
+        "alpha2": -11.5
+      },
+      "output_sha256": "8b690d467a0120a1f7ee42e3203802066208c235d272fbe81dad9205e0d78e30",
+      "parameters": {
+        "C_nalpha": 8.222741954574955,
+        "Cd0": 0.0094,
+        "Cm0": -0.0770103896103896,
+        "Cn1": 1.6580712769061206,
+        "Cn2": -0.3594460379680209,
+        "alpha0": -1.1233766233766245,
+        "alpha1": 12.887367899041433,
+        "alpha2": -4.665395454696119
+      },
+      "polar_zero_lift_deg": -1.3661971830985915,
+      "slope_kernel_half_width_deg": 2.0,
+      "slope_search_deg": [
+        -20.0,
+        20.0
+      ],
+      "zero_lift_bracket_deg": [
+        -1.5,
+        -1.0
+      ]
+    },
+    "DU40_A17.dat": {
+      "anchor_deg": 1.0,
+      "attached_region_deg": [
+        -0.25,
+        2.25
+      ],
+      "cn_offset": 0.2918338293305883,
+      "diagnostic_fit_deg": [
+        -2.0,
+        5.0
+      ],
+      "diagnostic_fit_slope_per_rad": 7.538614206127709,
+      "f_at_stall": [
+        0.6999999999999996,
+        0.7000000000000001
+      ],
+      "input_sha256": "002e2176cf03eda520b160d5a46ce0f5f42125f892c9d0e1fd3c40424d249324",
+      "maximum_cl_slope_per_rad": 9.052733163067005,
+      "maximum_slope_midpoint_deg": 1.25,
+      "nonlifting_section": false,
+      "official_parameters": {
+        "C_nalpha": 7.4888,
+        "Cd0": 0.03,
+        "Cm0": -0.05,
+        "Cn1": 1.3519,
+        "Cn2": -0.3226,
+        "alpha0": -3.2,
+        "alpha1": 9.0,
+        "alpha2": -9.0
+      },
+      "output_sha256": "5e0ce87a8ae914e598839ca205180aebd72e4c35d99c4c8638c7d1abb948e5cb",
+      "parameters": {
+        "C_nalpha": 8.645161012857534,
+        "Cd0": 0.0113,
+        "Cm0": -0.048510126582278476,
+        "Cn1": 1.339065487883482,
+        "Cn2": 0.01057153162933851,
+        "alpha0": -0.8481012658227851,
+        "alpha1": 9.807878184428091,
+        "alpha2": -1.3954648884068417
+      },
+      "polar_zero_lift_deg": -3.075,
+      "slope_kernel_half_width_deg": 2.0,
+      "slope_search_deg": [
+        -20.0,
+        20.0
+      ],
+      "zero_lift_bracket_deg": [
+        -3.5,
+        -3.0
+      ]
+    },
+    "NACA64_A17.dat": {
+      "anchor_deg": -0.5,
+      "attached_region_deg": [
+        -5.5,
+        4.5
+      ],
+      "cn_offset": 0.3723855535653447,
+      "diagnostic_fit_deg": [
+        -2.0,
+        5.0
+      ],
+      "diagnostic_fit_slope_per_rad": 6.506210400658231,
+      "f_at_stall": [
+        0.7000000000000001,
+        0.7000000000000004
+      ],
+      "input_sha256": "acfbf90a0aa479f560911d89b31ec20d02284496a74ecfc9b8ad0534c5d472b9",
+      "maximum_cl_slope_per_rad": 7.677634454753032,
+      "maximum_slope_midpoint_deg": -4.5,
+      "nonlifting_section": false,
+      "official_parameters": {
+        "C_nalpha": 6.0031,
+        "Cd0": 0.0065,
+        "Cm0": -0.088,
+        "Cn1": 1.4073,
+        "Cn2": -0.7945,
+        "alpha0": -4.432,
+        "alpha1": 9.0,
+        "alpha2": -9.0
+      },
+      "output_sha256": "d78c004c3f03086c68262049e3130ae16120abba061f3086e99fe7cef6c1d9e3",
+      "parameters": {
+        "C_nalpha": 6.997020723423046,
+        "Cd0": 0.0052,
+        "Cm0": -0.0895955223880597,
+        "Cn1": 1.3475911758942116,
+        "Cn2": -1.0876936544567175,
+        "alpha0": -3.373134328358209,
+        "alpha1": 9.682064550623938,
+        "alpha2": -15.767864270439375
+      },
+      "polar_zero_lift_deg": -3.8380952380952382,
+      "slope_kernel_half_width_deg": 2.0,
+      "slope_search_deg": [
+        -20.0,
+        20.0
+      ],
+      "zero_lift_bracket_deg": [
+        -4.0,
+        -3.0
+      ]
+    }
+  },
+  "official_revision": "OpenFAST/r-test 548bf2143633a7066f4582167fdf4180951fd7f6",
+  "references": [
+    "https://openfast.readthedocs.io/en/v3.5.3/source/user/aerodyn/theory_ua.html#calculating-default-airfoil-coefficients",
+    "https://github.com/OpenFAST/openfast/blob/v3.5.3/modules/aerodyn/src/AirfoilInfo.f90",
+    "https://github.com/OpenFAST/openfast/blob/v3.5.3/modules/aerodyn/src/UnsteadyAero.f90"
+  ],
+  "schema": "polar-consistent-ua.v1",
+  "source": "template/5MW_Baseline/Airfoils",
+  "unchanged": "Steady polar tables, coordinates, time constants and all other UA inputs"
+}

@@ -1,0 +1,27 @@
+{
+  "schema": "wfrl-beamdyn-time-profiles.v1",
+  "default": "fast",
+  "model": "NREL 5MW straight blade, OpenFAST r-test v3.5.3",
+  "sources": {
+    "primary": "https://raw.githubusercontent.com/OpenFAST/r-test/v3.5.3/glue-codes/openfast/5MW_Land_BD_DLL_WTurb/5MW_Land_BD_DLL_WTurb.fst",
+    "beamdyn": "https://raw.githubusercontent.com/OpenFAST/r-test/v3.5.3/glue-codes/openfast/5MW_Baseline/NRELOffshrBsline5MW_BeamDyn.dat"
+  },
+  "derivation": "Only the generated OpenFAST primary DT is selected here. BeamDyn geometry, sectional properties, integration parameters and outputs retain the verified reference definition. DTBeam remains DEFAULT.",
+  "alignment_intervals_seconds": {
+    "DT_High": 0.1,
+    "DT_Low": 3.0,
+    "DT_Out": 0.25
+  },
+  "profiles": {
+    "reference": {
+      "DT": 0.00125,
+      "high_interval_substeps": 80,
+      "output_interval_substeps": 200
+    },
+    "fast": {
+      "DT": 0.002173913043478261,
+      "high_interval_substeps": 46,
+      "output_interval_substeps": 115
+    }
+  }
+}
