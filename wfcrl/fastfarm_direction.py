@@ -89,19 +89,23 @@ def prepare_direction(path, direction, *, speed=None, state=None):
         ed = FASTInputFile(str(path.parent / turbine["EDFile"].strip('"')))
         diameter, hub = 2 * float(ed["TipRad"]), float(ed["TowerHt"])
         x, y = points[:, 0], points[:, 1]
-        options = dict(Cmeander=1.9, chord_max=5, extent_X=1.2, extent_YZ=1.3)
+        # Same box construction as create_ff_case, so a rotated layout differs from
+        # the 270 deg case only by turbine positions, not by grid resolution.
+        options = dict(Cmeander=1.9, chord_max=5, extent_X=1.2, extent_YZ=1.2)
         if int(inflow["WindType"]) == 3:
             bts = str(path.parent / inflow["FileName_BTS"].strip('"'))
             extent = fastFarmTurbSimExtent(bts, hub, diameter, x, y, meanUAtHubHeight=True, **options)
         else:
+            from .simul_utils import TEMPLATE_DIR
             mean = float(inflow["HWindSpeed"] if speed is None else speed)
-            ref = state["reference_geometry"]
-            dy, dz = float(ref["dY_Low"]), float(ref["dZ_Low"])
-            width = max(dy * (ref["NY_Low"] - 1), float(np.ptp(y)) + 2.4 * diameter + 4 * dy)
-            ny = max(3, int(np.ceil(width / dy)))
-            nz = ref["NZ_Low"] - 1
+            template = FASTInputFile(str(Path(TEMPLATE_DIR.format("fastfarm")) / "FarmInputs" / "Case.fstf"))
+            dy, dz = float(template["dY_Low"]), float(template["dZ_Low"])
+            ny = max(int(np.ceil((float(np.ptp(y)) + 2.4 * diameter + 4 * dy) / dy)),
+                     int(template["NY_Low"]) - 1)
+            nz = int(template["NZ_Low"]) - 1
+            width = dy * ny
             extent = fastFarmBoxExtent(np.linspace(-width/2, width/2, ny),
-                np.linspace(0, dz*nz, nz), np.arange(0, 200, ref["DT_High"]),
+                np.linspace(0, dz*nz, nz), np.arange(0, 200, float(template["DT_High"]) / 10),
                 mean, hub, diameter, x, y, **options)
         # Validate the actual gridded high domains, including the toolbox's floor rounding.
         coverage = {}

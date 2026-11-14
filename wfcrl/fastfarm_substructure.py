@@ -43,7 +43,8 @@ def validate_combination(substructure, physics, *, direction=270.):
         raise ValueError('OC3 monopile requires physics.tower_flex=true for the reference offshore tower')
     if physics.get('blade_torsion'):
         raise ValueError('OC3 monopile with blade_torsion has not been validated; this combination is unsupported')
-    if direction != 270.:
+    from .fastfarm_direction import normalize_direction
+    if normalize_direction(direction) != 270.:
         raise ValueError('OC3 monopile currently requires inflow.direction=270; wave direction uses the farm X-Y frame')
 
 
