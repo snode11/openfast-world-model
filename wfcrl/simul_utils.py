@@ -289,8 +289,8 @@ def create_ff_case(case: Dict, output_dir=None):
     out_fstf["DT_Low"] = dt
     out_fstf["WrDisDT"] = out_fstf["DT_Low"]
     out_fstf.write(outputFSTF)
-    if direction != 270.:
-        direction_farm, direction_identity = prepare_direction(outputFSTF, direction)
+    if direction != 270. or substructure is not None:
+        direction_farm, direction_identity = prepare_direction(outputFSTF, direction, preserve_origin=substructure is not None)
         write_direction(outputFSTF, direction_farm, direction_identity)
     if any(physics.values()) or substructure is not None:
         record = configure_physics(outputFSTF, physics, substructure=substructure, apply=True)

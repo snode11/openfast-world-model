@@ -41,11 +41,34 @@ def validate_combination(substructure, physics, *, direction=270.):
         return
     if not physics.get('tower_flex'):
         raise ValueError('OC3 monopile requires physics.tower_flex=true for the reference offshore tower')
-    if physics.get('blade_torsion'):
-        raise ValueError('OC3 monopile with blade_torsion has not been validated; this combination is unsupported')
     from .fastfarm_direction import normalize_direction
-    if normalize_direction(direction) != 270.:
-        raise ValueError('OC3 monopile currently requires inflow.direction=270; wave direction uses the farm X-Y frame')
+    normalize_direction(direction)
+
+
+def solver_wave_direction(site_direction, rotation):
+    angle = (site_direction + rotation) % 360.
+    return angle - 360. if angle > 180. else angle
+
+
+def wave_rotation_inputs(farm_path):
+    """Read and verify the active fixed-bottom model before an episode rotates its coordinate frame."""
+    from .simul_utils import FASTInputFile
+    from .fastfarm_physics import configure_physics
+    path = Path(farm_path).resolve()
+    farm = FASTInputFile(str(path))
+    primaries = [path.parent / row[3].strip('"') for row in farm['WindTurbines']]
+    primary = FASTInputFile(str(primaries[0]))
+    if not int(primary['CompHydro']):
+        return None
+    record_path = path.with_suffix('.physics.json')
+    record = json.loads(record_path.read_text(encoding='utf-8'))
+    sea = record['substructure']['requested']
+    configure_physics(path, record['requested'], substructure=sea)
+    files = []
+    for fst_path in primaries:
+        data = FASTInputFile(str(fst_path))
+        files.append((fst_path.parent / data['HydroFile'].strip('"')).resolve())
+    return record['requested'], sea, files
 
 
 def reference_manifest():
@@ -57,7 +80,7 @@ def reference_manifest():
     return manifest
 
 
-def plan_turbine(index, primary, primary_path, farm, root, config, physics, read, cache, apply):
+def plan_turbine(index, primary, primary_path, farm, root, config, physics, read, cache, apply, rotation_deg):
     """Stage a complete reference structure; no disk writes until all turbines validate."""
     from .simul_utils import FASTInputFile
     manifest = reference_manifest()
@@ -123,13 +146,15 @@ def plan_turbine(index, primary, primary_path, farm, root, config, physics, read
                             for key, path in (('EDFile', ed_path), ('AeroFile', ad_path),
                                               ('HydroFile', hd_path), ('SubFile', sd_path))})
     changes[primary_path] = primary_updates
+    wave_solver_deg = solver_wave_direction(config['direction_deg'], rotation_deg)
     changes[hd_path] = dict(WaveHs=config['hs_m'], WaveTp=config['tp_s'],
-                            WaveDir=config['direction_deg'], **{'WaveSeed(1)': config['seed']})
+                            WaveDir=wave_solver_deg, **{'WaveSeed(1)': config['seed']})
     # The scene physics switches own these aerodynamic choices; marine geometry is from r-test.
     changes[ad_path] = dict(AFAeroMod=2 if physics['dynamic_stall'] else 1,
                             TwrPotent=int(physics['tower_shadow']), TwrShadow=int(physics['tower_shadow']), TwrAero=False)
     checks = dict(model=MODEL, reference_commit=manifest['commit'], water_depth_m=20.,
                   wave_field='phase_adjusted_shared_realization', wave_seed=config['seed'],
+                  wave_site_deg=config['direction_deg'], wave_solver_deg=wave_solver_deg,
                   platform_reference_height_m=10., mudline_joint_height_m=-20.0001,
                   reference_inputs_sha256={item['file']: item['stored_sha256'] for item in manifest['files']})
     return ed_path, ad_path, changes, staged, checks, list(paths.values())

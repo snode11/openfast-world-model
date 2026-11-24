@@ -16,7 +16,10 @@ BEAMDYN_PROFILE_SHA256 = hashlib.sha256(_BEAMDYN_PROFILE_BYTES).hexdigest()
 BEAMDYN_REFERENCE_DT = _BEAMDYN_PROFILES["profiles"]["reference"]["DT"]
 BEAMDYN_DT = _BEAMDYN_PROFILES["profiles"]["fast"]["DT"]
 BEAMDYN_FIDELITY_KEY = "blade_torsion_fidelity"
-BEAMDYN_FIDELITIES = ("reference", "fast")
+_COMPACT_PROFILE_BYTES = BEAMDYN_PROFILE_FILE.with_name('BeamDyn_compact24.json').read_bytes()
+_COMPACT_PROFILE = json.loads(_COMPACT_PROFILE_BYTES)
+_COMPACT_PROFILE_SHA256 = hashlib.sha256(_COMPACT_PROFILE_BYTES).hexdigest()
+BEAMDYN_FIDELITIES = (*_BEAMDYN_PROFILES['profiles'], 'compact24')
 BEAMDYN_BLADE_SHA256 = "b6031e7e0ebc1b31d905454f0c1aa1af8edd01e2f7882c60047a19bdbdb44138"
 TOWER_DOFS = ("TwFADOF1", "TwFADOF2", "TwSSDOF1", "TwSSDOF2")
 UA_PARAMETER_KEY = "dynamic_stall_parameters"
@@ -47,10 +50,10 @@ def normalize_physics(options=None):
         result[UA_PARAMETER_KEY] = selection
     fidelity = options.get(BEAMDYN_FIDELITY_KEY, "fast")
     if not isinstance(fidelity, str) or fidelity not in BEAMDYN_FIDELITIES:
-        raise ValueError("physics.blade_torsion_fidelity must be reference or fast")
+        raise ValueError("physics.blade_torsion_fidelity must be reference, fast or compact24")
     if fidelity != "fast":
         if not result['blade_torsion']:
-            raise ValueError("reference fidelity requires blade_torsion=True")
+            raise ValueError(f"{fidelity} fidelity requires blade_torsion=True")
         result[BEAMDYN_FIDELITY_KEY] = fidelity
     return result
 
@@ -148,7 +151,8 @@ def _tower_nodes(ad, ed):
 def _beamdyn_inputs(primary, primary_path, ed, farm, root, read, cache, apply, fidelity):
     """Support the verified straight NREL 5MW model, including its reference twist."""
     from .simul_utils import FASTInputFile
-    dt = BEAMDYN_REFERENCE_DT if fidelity == "reference" else BEAMDYN_DT
+    profile = _COMPACT_PROFILE if fidelity == 'compact24' else _BEAMDYN_PROFILES['profiles'][fidelity]
+    dt = profile["DT"]
     template = Path(__file__).parent / "simulators/fastfarm/inputs/template/5MW_Baseline"
     if hashlib.sha256((template / BEAMDYN_FILES[0]).read_bytes()).hexdigest() != '59935bb4b29a8789dad8fb5f1284af98ca14570a19b4c86b20b326ebb6ca847d':
         raise ValueError("BeamDyn reference geometry differs from the verified input")
@@ -179,14 +183,50 @@ def _beamdyn_inputs(primary, primary_path, ed, farm, root, read, cache, apply, f
             raise ValueError(f"BeamDyn DT={dt:g} s must divide both FAST.Farm coupling intervals")
     # Six property stations on the trapezoidal output mesh include root and tip.
     spans = np.asarray(blade['BeamProperties']['span'])[np.asarray(BEAMDYN_NODES) - 1]
-    checks = dict(nodes=list(BEAMDYN_NODES), span_fraction=spans.tolist(),
+    nodes = list(BEAMDYN_NODES)
+    blade_name = BEAMDYN_FILES[1]
+    if fidelity == 'compact24':
+        keep = profile['reference_stations']
+        nodes = [keep.index(gauge) + 1 for gauge in BEAMDYN_NODES]
+        blade_name = 'NRELOffshrBsline5MW_BeamDyn_Blade24.dat'
+        section_path = target / blade_name
+        if section_path.exists():
+            section_bytes = section_path.read_bytes()
+        elif apply:
+            subset = FASTInputFile(str(template / BEAMDYN_FILES[1]))
+            subset['BeamProperties'] = {key: data[np.asarray(keep)-1] for key, data in subset['BeamProperties'].items()}
+            subset['station_total'] = len(keep)
+            section_bytes = subset.toString().encode('utf-8')
+            staged[section_path] = section_bytes
+            cache[section_path] = subset
+        else:
+            raise ValueError('Missing compact24 BeamDyn material table')
+        if hashlib.sha256(section_bytes).hexdigest() != profile['section_sha256']:
+            raise ValueError('Unexpected compact24 sectional stiffness or mass')
+        if section_path.exists():
+            read(section_path)
+        bd_path = target / 'NRELOffshrBsline5MW_BeamDyn24.dat'
+        if bd_path.exists():
+            bd = read(bd_path)
+            for key in reference.keys():
+                if key not in ('-', 'OutFmt', 'NNodeOuts', 'OutNd', 'OutList', 'BldFile') and not np.array_equal(bd[key], reference[key]):
+                    raise ValueError(f'Unsupported compact24 integration setting: {key}')
+        elif apply:
+            staged[bd_path] = (template / BEAMDYN_FILES[0]).read_bytes()
+            bd = FASTInputFile(str(template / BEAMDYN_FILES[0]))
+            cache[bd_path] = bd
+        else:
+            raise ValueError('Missing compact24 BeamDyn geometry')
+    checks = dict(nodes=nodes, span_fraction=spans.tolist(),
                   radius_from_root_m=(spans * 61.5).tolist(), dt_seconds=dt, fidelity=fidelity,
-                  profile_definition_sha256=BEAMDYN_PROFILE_SHA256,
+                  profile_definition_sha256=_COMPACT_PROFILE_SHA256 if fidelity == 'compact24' else BEAMDYN_PROFILE_SHA256,
                   model='OpenFAST/r-test v3.5.3 NREL 5MW straight blade')
     changes = {primary_path: dict(CompElast=2, DT=dt,
-                                 **{f'BDBldFile({b})': f'"../5MW_Baseline/{BEAMDYN_FILES[0]}"' for b in (1, 2, 3)}),
-               bd_path: dict(NNodeOuts=len(BEAMDYN_NODES), OutNd=list(BEAMDYN_NODES),
+                                 **{f'BDBldFile({b})': f'"../5MW_Baseline/{bd_path.name}"' for b in (1, 2, 3)}),
+               bd_path: dict(NNodeOuts=len(nodes), OutNd=nodes,
                              OutFmt='"ES17.9E3"')}
+    if fidelity == 'compact24':
+        changes[bd_path]['BldFile'] = f'"{blade_name}"'
     outputs = [f'N{g}RD{axis}r' for g in range(1, len(BEAMDYN_NODES) + 1) for axis in 'xyz']
     existing = {word.strip('"').upper() for line in bd['OutList'] for word in line.replace(',', ' ').split()}
     changes[bd_path]['OutList'] = list(bd['OutList']) + [name for name in outputs if name.upper() not in existing]
@@ -219,7 +259,10 @@ def configure_physics(farm_path, options=None, *, substructure=None, apply=False
     offshore_paths = set()
     if substructure is not None:
         from .fastfarm_direction import direction_state
-        validate_combination(substructure, options, direction=direction_state(farm_path, farm)['transform']['direction_deg'])
+        direction = direction_state(farm_path, farm)['transform']
+        validate_combination(substructure, options, direction=direction['direction_deg'])
+        if not np.allclose(direction['translation_m'], 0., rtol=0., atol=1.e-8):
+            raise ValueError('OC3 wave phases require a fixed site origin when rotating the farm')
         if apply:
             pending[farm_path] = dict(Mod_WaveField=2)
         elif int(farm['Mod_WaveField']) != 2:
@@ -232,7 +275,8 @@ def configure_physics(farm_path, options=None, *, substructure=None, apply=False
         changes, checks = {}, {}
         if substructure is not None:
             ed_path, ad_path, changes, marine_staged, checks['substructure'], paths = plan_turbine(
-                index, primary, primary_path, farm, root, substructure, options, read, cache, apply)
+                index, primary, primary_path, farm, root, substructure, options, read, cache, apply,
+                direction['rotation_deg'])
             staged.update(marine_staged)
             offshore_paths.update(paths)
         else:
@@ -264,7 +308,8 @@ def configure_physics(farm_path, options=None, *, substructure=None, apply=False
             bd_changes, bd_staged, checks['beamdyn'] = _beamdyn_inputs(
                 primary, primary_path, ed, farm, root, read, cache, apply,
                 options.get(BEAMDYN_FIDELITY_KEY, "fast"))
-            changes.update(bd_changes)
+            for path, fields in bd_changes.items():
+                changes.setdefault(path, {}).update(fields)
             staged.update(bd_staged)
         if options['tower_flex']:
             changes[ed_path] = {key: True for key in TOWER_DOFS}

@@ -532,6 +532,8 @@ class FastFarmInterface(MPI_Interface):
         self._simul_file = fstf_file
         self._inflow_file = get_inflow_file_path(fstf_file)
         self._num_resets = 0
+        self._live_wind_enabled = False
+        self._live_wind = None
         self._direction_state = None
         self._default_direction = 270.
         if Path(fstf_file).with_suffix(".direction.json").exists():
@@ -588,12 +590,9 @@ class FastFarmInterface(MPI_Interface):
             name += f"__{case.num_turbines}T_{time.time()}"
             output_dir = f"__simul__/fastfarm/{name}/"
 
-        fstf_file = create_ff_case(
-            case.dict(),
-            output_dir=output_dir,
-        )
-
-        return cls(
+        parameters = case.dict()
+        fstf_file = create_ff_case(parameters, output_dir=output_dir)
+        interface = cls(
             num_turbines=case.num_turbines,
             fstf_file=fstf_file,
             default_avg_window=case.avg_window,
@@ -602,6 +601,9 @@ class FastFarmInterface(MPI_Interface):
             max_iter=case.max_iter,
             fast_farm_executable=fast_farm_executable,
         )
+        if 'live_wind_bearing' in parameters:
+            interface.enable_live_wind(parameters['live_wind_bearing'])
+        return interface
 
     def set_wind_request_context(self, requested, *, record_dir=None, background_bts=None,
                                  bts_role="unspecified", hub_height=90.0, episode_duration_s=None):
@@ -703,7 +705,9 @@ class FastFarmInterface(MPI_Interface):
             record["loaded_inputs"] = loaded
             settings = loaded["settings"]
             wind_type = int(settings["WindType"])
-            if int(loaded["farm_settings"]["Mod_AmbWind"]) != 2:
+            live = getattr(self, '_live_wind_enabled', False)
+            if int(loaded['farm_settings']['Mod_AmbWind']) != 2 and not (live and self._live_wind is not None
+                    and int(loaded['farm_settings']['Mod_AmbWind']) == 1):
                 reject("Mod_AmbWind", "Only mode 2 input provenance is supported; mode 3 synchronization is unverified")
             if wind_type not in (1, 3):
                 reject("WindType", "Only steady wind (1) and a selected BTS (3) are supported")
@@ -713,6 +717,7 @@ class FastFarmInterface(MPI_Interface):
                 if key not in {"wind_speed", "wind_direction", "wind_time_series"}:
                     reject(key, "Unsupported physical parameter; no input generation or mutation is implemented")
             self._pending_direction = None
+            self._pending_marine = None
             try:
                 directions = [normalize_direction(value) for value in
                               (requested.get("wind_direction"), wind_direction) if value is not None]
@@ -720,10 +725,14 @@ class FastFarmInterface(MPI_Interface):
                     raise ValueError("Caller direction does not match the direction forwarded by the environment")
                 if requested.get("wind_direction") is not None and wind_direction is None:
                     raise ValueError("Caller direction was not forwarded by the environment")
-                target = directions[-1] if directions else self._default_direction
-                if target != 270. or self._active_direction_deg != 270.:
+                target = directions[-1] if directions else getattr(self, '_live_default_bearing', self._default_direction)
+                if not live and (target != 270. or self._active_direction_deg != 270.):
+                    if target != self._active_direction_deg:
+                        from .fastfarm_substructure import wave_rotation_inputs
+                        self._pending_marine = wave_rotation_inputs(self._simul_file)
                     self._pending_direction = prepare_direction(
-                        self._simul_file, target, speed=wind_speed, state=self._direction_state)
+                        self._simul_file, target, speed=wind_speed, state=self._direction_state,
+                        preserve_origin=True if self._pending_marine else None)
                     transform = self._pending_direction[1]["transform"]
                     record["coordinates"].update(
                         layout_transform="rotation_and_translation" if target != 270. else "identity",
@@ -737,6 +746,8 @@ class FastFarmInterface(MPI_Interface):
                     "reason": "Flat-layout rotation; BTS local fluctuations retained" if target != 270. else
                               "Matches the fixed aligned coordinate convention; no rotation is performed; "
                               "not a prescribed turbulent direction"}
+                if live:
+                    application['wind_direction'] = dict(status='pending', value=target, source='live VTK fixed-site field')
             except (OSError, KeyError, TypeError, ValueError) as exc:
                 reject("wind_direction", str(exc))
             if wind_speed is not None:
@@ -878,6 +889,14 @@ class FastFarmInterface(MPI_Interface):
         record["statistics"]["turbine_hub"] = {"status": "sampled", "per_turbine": reports,
             "quantity": "DISCON hub speed; not background longitudinal u or a rotor-area average",
             "ti_definition": "100 * temporal population std(hub speed) / mean(hub speed); includes wakes/transients"}
+        if 'live_wind' in record:
+            index = sampling['sample_count']
+            record['application']['wind_direction'].update(value=self._live_wind.headings[index],
+                    effective_native_time_s=index*self._live_wind.dt)
+            record['statistics']['downstream_wake_affected'] = dict(status='unavailable',
+                reason='A changing bearing requires time-dependent wake attribution; turbine hub samples are retained')
+            self._save_wind_record()
+            return
         first_x = min(t["position_m"][0] for t in turbines)
         downstream = {t["id"]: reports[t["id"]] for t in turbines if t["position_m"][0] > first_x}
         record["statistics"]["downstream_wake_affected"] = {
@@ -892,14 +911,58 @@ class FastFarmInterface(MPI_Interface):
             self.wind_record["status"] = "completed"
             self._save_wind_record()
 
+    def enable_live_wind(self, initial_bearing=None, *, keep_frames=False):
+        """Use clocked VTK fields for a horizontal, steady-profile, fixed-site episode."""
+        if getattr(self, 'wind_record', {}).get('status') == 'running':
+            raise RuntimeError('Enable live wind before starting the episode')
+        farm = FASTInputFile(str(self._simul_file))
+        wind = FASTInputFile(str(self._inflow_file))
+        if (int(farm['Mod_AmbWind']) != 2 or int(wind['WindType']) != 1
+                or float(wind['VFlowAng']) != 0. or float(wind['PropagationDir']) != 0.):
+            raise ValueError('Live wind requires an aligned horizontal steady input in a fixed site frame')
+        primary = FASTInputFile(str(Path(self._simul_file).parent / farm['WindTurbines'][0, 3].strip('"')))
+        if int(primary['CompHydro']) or int(primary['CompSub']):
+            raise ValueError('Live wind requires an onshore case')
+        self._live_default_bearing = normalize_direction(self._default_direction if initial_bearing is None else initial_bearing)
+        from threading import RLock
+        if type(keep_frames) is not bool:
+            raise ValueError('keep_frames must be boolean')
+        self._live_keep_frames = keep_frames
+        self._live_wind_lock = RLock()
+        self._live_wind_enabled = True
+
+    def set_wind_direction(self, bearing, *, transition_s=0.):
+        """Queue a site bearing at the next unpublished AWAE timestamp, between MPI exchanges."""
+        if not getattr(self, '_live_wind', None):
+            raise RuntimeError('A running live-wind episode is required')
+        with self._live_wind_lock:
+            if self.wind_record['status'] != 'running':
+                raise RuntimeError('A running live-wind episode is required')
+            receipt = self._live_wind.command(bearing, transition_s)
+            receipt['after_exchange'] = self._num_iter
+            self.wind_record['live_wind']['commands'].append(receipt.copy())
+            self._save_wind_record()
+            return receipt
+
+    def update_command(self, yaw=None, pitch=None, torque=None):
+        if getattr(self, '_live_wind', None) is not None:
+            with self._live_wind_lock:
+                # Only completed MPI exchanges advance the safe retirement boundary.
+                self._live_wind.retire_consumed(self._num_iter)
+                self._live_wind.publish(self._num_iter + 2)
+                return super().update_command(yaw=yaw, pitch=pitch, torque=torque)
+        return super().update_command(yaw=yaw, pitch=pitch, torque=torque)
+
     def mark_wind_control_start(self):
         """Record the warmup boundary without discarding its received samples."""
         self.wind_record["sampling"]["control_start_sample_index"] = self.wind_record["sampling"]["sample_count"]
         self._save_wind_record()
 
-    def update_wind(self, wind_speed=None, wind_direction=None):
-        """Wind input and direction are immutable within a running episode."""
-        raise NotImplementedError("FAST.Farm wind changes require an episode reset; mid-run changes are unsupported")
+    def update_wind(self, wind_speed=None, wind_direction=None, *, transition_s=0.):
+        """Forward direction-only requests to a live episode's ambient field."""
+        if getattr(self, '_live_wind_enabled', False) and wind_speed is None and wind_direction is not None:
+            return self.set_wind_direction(wind_direction, transition_s=transition_s)
+        raise NotImplementedError("This mid-run wind change requires an episode reset or an enabled live direction source")
 
     def _resolve_fastfarm_executable(self):
         exe = self._path_to_fastfarm_exe
@@ -934,6 +997,8 @@ class FastFarmInterface(MPI_Interface):
         ``not_applied`` reason. Only WindType=1 accepts a positive wind_speed.
         WindType=3 uses the resolved BTS, never the inactive HWindSpeed value.
         """
+        if getattr(self, '_live_wind_enabled', False) and getattr(self, 'wind_record', {}).get('status') == 'running':
+            raise RuntimeError('Use set_wind_direction between exchanges in a running live-wind episode')
         if (getattr(self, "wind_record", {}).get("status") == "running"
                 and normalize_direction(self._default_direction if wind_direction is None else wind_direction)
                     != self._active_direction_deg):
@@ -955,6 +1020,8 @@ class FastFarmInterface(MPI_Interface):
         original_farm = farm_path.read_bytes()
         original_sidecar = sidecar.read_bytes() if sidecar.exists() else None
         original_state, original_direction = self._direction_state, self._active_direction_deg
+        previous_live = getattr(self, '_live_wind', None)
+        marine_backup = {}
         record = self.wind_record
         try:
             self._load_wind_statistics(context)
@@ -964,7 +1031,35 @@ class FastFarmInterface(MPI_Interface):
                 direction_farm, direction_identity = self._pending_direction
                 write_direction(farm_path, direction_farm, direction_identity)
                 self._direction_state = direction_identity
-            self._active_direction_deg = record["application"]["wind_direction"]["value"]
+                if self._pending_marine:
+                    from .fastfarm_physics import configure_physics, write_physics_record
+                    from .fastfarm_substructure import solver_wave_direction, write_wave_fields
+                    physics, sea, hydros = self._pending_marine
+                    marine_backup = {p: p.read_bytes() for p in [*hydros, farm_path.with_suffix('.physics.json')]}
+                    wave_angle = solver_wave_direction(sea['direction_deg'], direction_identity['transform']['rotation_deg'])
+                    for hydro in hydros:
+                        write_wave_fields(hydro, {'WaveDir': wave_angle})
+                    write_physics_record(farm_path, configure_physics(farm_path, physics, substructure=sea))
+            target = record["application"]["wind_direction"]["value"]
+            if getattr(self, '_live_wind_enabled', False):
+                from .fastfarm_live_wind import LiveWind
+                farm = FASTInputFile(str(farm_path))
+                wind = FASTInputFile(str(self._inflow_file))
+                self._live_wind = LiveWind(farm_path, farm, wind, wind['HWindSpeed'], target,
+                                           self._default_direction, keep_frames=self._live_keep_frames)
+                farm['Mod_AmbWind'] = 1
+                farm['ChkWndFiles'] = False
+                farm['WindFilePath'] = '"' + self._live_wind.directory.name + '"'
+                farm['DT_Low-VTK'], farm['DT_High-VTK'] = self._live_wind.dt, self._live_wind.high_dt
+                farm.write(str(farm_path))
+                record['live_wind'] = self._live_wind.describe()
+                record['live_wind']['commands'] = []
+                record['coordinates']['frame'] = 'Fixed episode Cartesian; world axes east, north, up'
+                if self._direction_state is not None:
+                    record['coordinates'].update(layout_transform='fixed_episode', wind_vector_transform='solver_to_world_rotation',
+                                                 transform=copy.deepcopy(self._direction_state['transform']))
+                record['application']['wind_direction']['status'] = 'applied'
+            self._active_direction_deg = self._default_direction if getattr(self, '_live_wind_enabled', False) else target
             simul_file = reset_simul_file(self._simul_file, self._num_resets)
             if self._direction_state is not None and simul_file != self._simul_file:
                 shutil.copy2(sidecar, Path(simul_file).with_suffix(".direction.json"))
@@ -983,16 +1078,27 @@ class FastFarmInterface(MPI_Interface):
                 record["loaded_inputs"]["direction_identity"] = _wind_file_identity(sidecar)
             if wind_speed is not None:
                 record["application"]["wind_speed"]["status"] = "applied"
-            record["verification"]["input_application"] = "read_back; selected BTS hash checked when supplied"
+            if getattr(self, '_live_wind_enabled', False):
+                if (int(loaded['farm_settings']['Mod_AmbWind']) != 1 or
+                        FASTInputFile(str(simul_file))['WindFilePath'].strip('"') != self._live_wind.directory.name):
+                    raise ValueError('Live VTK source readback differs from the prepared episode')
+                record['verification']['input_application'] = 'fixed-site VTK source and clocks read back'
+            else:
+                record['verification']['input_application'] = 'read_back; selected BTS hash checked when supplied'
             record["status"] = "prepared"
             self._save_wind_record()
         except (OSError, KeyError, TypeError, ValueError) as exc:
             farm_path.write_bytes(original_farm)
+            for path, content in marine_backup.items():
+                path.write_bytes(content)
             if original_sidecar is None:
                 sidecar.unlink(missing_ok=True)
             else:
                 sidecar.write_bytes(original_sidecar)
             self._direction_state, self._active_direction_deg = original_state, original_direction
+            if getattr(self, '_live_wind', None) is not previous_live:
+                shutil.rmtree(self._live_wind.directory)
+                self._live_wind = previous_live
             if Path(self._inflow_file).read_bytes() != original_inflow:
                 Path(self._inflow_file).write_bytes(original_inflow)
             record["application"]["loaded_inputs"] = {"status": "not_applied", "reason": str(exc)}
@@ -1006,9 +1112,17 @@ class FastFarmInterface(MPI_Interface):
         self._wind_directions = np.zeros((self.num_turbines, 3))
         print("Spawning process", self._path_to_fastfarm_exe, simul_file)
         try:
-            spawn_comm = MPI.COMM_SELF.Spawn(
-                self._path_to_fastfarm_exe, args=[simul_file], maxprocs=1
-            )
+            if getattr(self, '_live_wind_enabled', False):
+                # The v3.5.3 ASCII VTK reader shares Fortran unit allocation across turbine threads.
+                info = MPI.Info.Create()
+                try:
+                    info.Set('env', 'OMP_NUM_THREADS=1')
+                    spawn_comm = MPI.COMM_SELF.Spawn(self._path_to_fastfarm_exe, args=[simul_file],
+                                                     maxprocs=1, info=info)
+                finally:
+                    info.Free()
+            else:
+                spawn_comm = MPI.COMM_SELF.Spawn(self._path_to_fastfarm_exe, args=[simul_file], maxprocs=1)
             self.set_comm(spawn_comm)
             self._num_resets += 1
             super().init()

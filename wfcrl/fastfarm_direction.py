@@ -21,8 +21,8 @@ def normalize_direction(value):
     return direction
 
 
-def rotate_layout(positions, direction):
-    """Rotate about the bounding-box centre, then centre Y and retain minimum X."""
+def rotate_layout(positions, direction, *, preserve_origin=False):
+    """Rotate into wind axes, preserving the wave origin or centering the onshore domain."""
     points = np.asarray(positions, dtype=float)
     if points.ndim != 2 or points.shape[1] != 3 or not len(points) or not np.isfinite(points).all():
         raise ValueError("Layout must contain finite XYZ positions")
@@ -31,7 +31,9 @@ def rotate_layout(positions, direction):
     matrix = np.array([[np.cos(angle), -np.sin(angle)], [np.sin(angle), np.cos(angle)]])
     offset = np.zeros(2)
     result = points.copy()
-    if direction != 270.:
+    if direction != 270. and preserve_origin:
+        result[:, :2] = points[:, :2] @ matrix.T
+    elif direction != 270.:
         center = (points[:, :2].min(axis=0) + points[:, :2].max(axis=0)) / 2
         rotated = (points[:, :2] - center) @ matrix.T
         anchor = np.array([points[:, 0].min() - rotated[:, 0].min(),
@@ -62,14 +64,17 @@ def direction_state(path, farm):
                 reference_turbines=farm["WindTurbines"].tolist())
 
 
-def prepare_direction(path, direction, *, speed=None, state=None):
+def prepare_direction(path, direction, *, speed=None, state=None, preserve_origin=None):
     """Prepare only layout/grid fields; never mutate inputs or resample BTS velocities."""
     from .simul_utils import FASTInputFile, get_inflow_file_path, fastFarmBoxExtent, fastFarmTurbSimExtent
     path = Path(path)
     farm = FASTInputFile(str(path))
     state = copy.deepcopy(state or direction_state(path, farm))
     direction = normalize_direction(direction)
-    points, transform = rotate_layout(state["transform"]["world_positions_m"], direction)
+    if preserve_origin is not None:
+        state["preserve_wave_origin"] = bool(preserve_origin)
+    points, transform = rotate_layout(state["transform"]["world_positions_m"], direction,
+                                      preserve_origin=state.get("preserve_wave_origin", False))
     if direction == 270.:
         for key, value in state["reference_geometry"].items():
             farm[key] = value
