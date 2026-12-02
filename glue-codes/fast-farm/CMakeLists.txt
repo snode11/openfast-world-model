@@ -20,6 +20,8 @@ if (GENERATE_TYPES)
 endif()
 
 add_executable(FAST.Farm
+  src/FAST_Farm_WorldModel.f90
+  src/FAST_Farm_WorldModel_IO.f90
   src/FAST_Farm_IO.f90
   src/FAST_Farm_IO_Params.f90
   src/FAST_Farm_Subs.f90
@@ -30,6 +32,14 @@ add_executable(FAST.Farm
 ) 
 target_link_libraries(FAST.Farm openfastlib_static wdlib awaelib)
 set_property(TARGET FAST.Farm PROPERTY LINKER_LANGUAGE Fortran)
+
+if (APPLE AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(arm64|aarch64)$" AND CMAKE_Fortran_COMPILER_ID STREQUAL "GNU")
+  option(FASTFARM_CONSERVATIVE_GNU_ARM64 "Use conservative optimization for native FAST.Farm coupling on Apple silicon" OFF)
+  if (FASTFARM_CONSERVATIVE_GNU_ARM64)
+    set_property(SOURCE src/FAST_Farm_Types.f90 src/FAST_Farm_Subs.f90 src/FAST_Farm.f90
+                 APPEND PROPERTY COMPILE_OPTIONS -O0 -fno-schedule-insns -fno-schedule-insns2)
+  endif()
+endif()
 
 string(TOUPPER ${CMAKE_Fortran_COMPILER_ID} _compiler_id)
 string(TOUPPER ${CMAKE_BUILD_TYPE} _build_type)

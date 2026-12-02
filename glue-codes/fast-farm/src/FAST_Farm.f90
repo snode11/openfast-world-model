@@ -26,6 +26,7 @@
 PROGRAM FAST_Farm
 
    USE FAST_Farm_Subs
+   USE FAST_Farm_WorldModel_IO, ONLY: world_model_cli
 
    IMPLICIT NONE
 
@@ -64,6 +65,14 @@ type(All_FastFarm_Data)               :: farm
 !     End
    
 
+   IF (COMMAND_ARGUMENT_COUNT() > 0) THEN
+      CALL GET_COMMAND_ARGUMENT(1, FlagArg)
+      IF (FlagArg == '--world-model') THEN
+         CALL world_model_cli()
+         STOP
+      END IF
+   END IF
+
       ! Init NWTC_Library, display copyright and version information:
    CALL NWTC_Init() ! open console for writing
    ProgName = Farm_Ver%Name
@@ -80,6 +89,7 @@ type(All_FastFarm_Data)               :: farm
    if (ErrStat/=0) then
       call ProgAbort('', TrapErrors=.FALSE., TimeWait=3._ReKi )
    else if ( len( trim(FlagArg) ) > 0 ) then ! Any other flag (-v,-h) end normally
+      if (trim(FlagArg) == 'H') call WrScr('    FAST.Farm --world-model help    Differentiable blade model commands')
       call NormStop()
    endif
 

@@ -1,0 +1,404 @@
+{
+  "software": {
+    "python": "3.11.16",
+    "numpy": "1.26.4",
+    "scipy": "1.17.1"
+  },
+  "archived_comparison_sha256": "9e59da9a37b901871695b3f60493b9b945f41b1274d40ca2d334991da787c08c",
+  "fitted_model_blas_threads": 1,
+  "timing_units": "seconds; real is elapsed, user and sys are process-tree CPU from /usr/bin/time -p",
+  "timed_commands": {
+    "wind_s958237421": {
+      "command": "(cd \"$g/installed-box\" && \"$ts\" seed958237421.inp)",
+      "status": "passed",
+      "real": 106.68,
+      "user": 104.72,
+      "sys": 0.5
+    },
+    "wind_s6001": {
+      "command": "(cd \"$g/installed-box\" && \"$ts\" seed6001.inp)",
+      "status": "passed",
+      "real": 106.11,
+      "user": 104.89,
+      "sys": 0.47
+    },
+    "wind_s12001": {
+      "command": "(cd \"$g/installed-box\" && \"$ts\" seed12001.inp)",
+      "status": "passed",
+      "real": 172.84,
+      "user": 171.1,
+      "sys": 0.78
+    },
+    "wind_s1548630719": {
+      "command": "(cd \"$g/installed-box\" && \"$ts\" seed1548630719.inp)",
+      "status": "passed",
+      "real": 194.76,
+      "user": 192.55,
+      "sys": 0.88
+    },
+    "native_training": {
+      "command": "\"$py\" -B generate_heldout.py \"$g/baseline-inputs\" \"$native\" \"$ts\" \"$g/training\" --wind-boxes \"$g/installed-box\" --seeds 6001 12001 --wind-speeds 6 12 --calibration-pairs --jobs 1",
+      "status": "passed",
+      "real": 174.58,
+      "user": 294.81,
+      "sys": 33.33
+    },
+    "native_heldout": {
+      "command": "\"$py\" -B generate_heldout.py \"$g/baseline-inputs\" \"$native\" \"$ts\" \"$g/heldout\" --wind-boxes \"$g/installed-box\" --seeds 958237421 1548630719 --wind-speeds 5 14 --rpm-drivers --jobs 1",
+      "status": "passed",
+      "real": 234.6,
+      "user": 395.48,
+      "sys": 44.25
+    },
+    "rotor_comparison": {
+      "command": "\"$py\" -B evaluate_extrapolation.py \"$fast\" \"$g/heldout\" --rotor-comparison \"$g/training\" \"$g/evidence\"",
+      "status": "passed",
+      "real": 12.55,
+      "user": 11.19,
+      "sys": 1.02
+    },
+    "default_evaluation": {
+      "command": "\"$py\" -B evaluate_extrapolation.py \"$fast\" \"$g/heldout\"",
+      "status": "passed",
+      "real": 8.09,
+      "user": 6.91,
+      "sys": 0.92
+    },
+    "default_fit": {
+      "command": "\"$py\" -B calibrate.py \"$g/reference/calibration.json\" \"$fast\" \"$g/legacy.wm\"",
+      "status": "passed",
+      "real": 34.03,
+      "user": 322.91,
+      "sys": 104.23
+    },
+    "original_suite": {
+      "command": "\"$py\" -B test_world_model.py \"$fast\"",
+      "status": "passed",
+      "real": 2.75,
+      "user": 1.64,
+      "sys": 0.79
+    },
+    "extended_suite": {
+      "command": "\"$py\" -B test_world_model.py \"$fast\"",
+      "status": "passed",
+      "real": 1.98,
+      "user": 1.42,
+      "sys": 0.46
+    },
+    "frozen_examples": {
+      "command": "\"$py\" -B verify_example.py \"$fast\"",
+      "status": "passed",
+      "real": 1.03,
+      "user": 0.89,
+      "sys": 0.11
+    },
+    "trace_and_cli_audit": {
+      "command": "recompute all four metrics from each NPZ and run nrel5mw_drivers.py on both native target trajectories in fixed, angle and rpm-only modes",
+      "status": "passed",
+      "real": 2.13,
+      "user": 1.61,
+      "sys": 0.41
+    },
+    "local_turbsim_build": {
+      "command": "cmake with BUILD_FASTFARM=OFF; cmake --build $g/ts-build --target turbsim --parallel 3",
+      "status": "passed",
+      "real": 14.92,
+      "user": 15.55,
+      "sys": 1.36
+    },
+    "local_turbsim_training": {
+      "command": "\"$py\" -B generate_heldout.py \"$g/baseline-inputs\" \"$native\" \"$g/ts-build/modules/turbsim/turbsim\" \"$g/training\" --seeds 6001 12001 --wind-speeds 6 12 --calibration-pairs --jobs 1",
+      "status": "stopped during wind generation",
+      "real": 1277.31,
+      "user": 1245.26,
+      "sys": 8.69
+    },
+    "local_turbsim_heldout": {
+      "command": "\"$py\" -B generate_heldout.py \"$g/baseline-inputs\" \"$native\" \"$g/ts-build/modules/turbsim/turbsim\" \"$g/heldout\" --seeds 958237421 1548630719 --wind-speeds 5 14 --rotor-diagnostics --jobs 1",
+      "status": "stopped during wind generation",
+      "real": 1358.79,
+      "user": 1325.21,
+      "sys": 9.17
+    },
+    "local_turbsim_s12001": {
+      "command": "(cd \"$g/box-check\" && \"$g/ts-build/modules/turbsim/turbsim\" seed12001.inp)",
+      "status": "stopped during wind generation",
+      "real": 553.08,
+      "user": 546.89,
+      "sys": 2.16
+    },
+    "local_turbsim_s1548630719": {
+      "command": "(cd \"$g/box-check\" && \"$g/ts-build/modules/turbsim/turbsim\" seed1548630719.inp)",
+      "status": "stopped during wind generation",
+      "real": 553.08,
+      "user": 546.21,
+      "sys": 2.16
+    }
+  },
+  "measured_work_window_s": 1828.7942759990692,
+  "timed_cpu_s": 5500.93,
+  "heldout_winds_and_native_cpu_s": 738.38,
+  "heldout_wind_inputs_match_archive": {
+    "s958237421": true,
+    "s1548630719": true
+  },
+  "longest_timed_command_s": 1358.79,
+  "source_sha256": {
+    "calibrate.py": "0fe6172972b9e70450c64301213ff2160efda8bb54e9e4594717cd3ad680b548",
+    "nrel5mw_drivers.py": "cb5e20504c25b72ccafb52bce4d7c8b7081e38c643ee91593fe5cd97e18b6041",
+    "generate_heldout.py": "0c8a1d59e452ec6b826b7abd636488a1afc78a8adf8de873718cafb84477e444",
+    "evaluate_extrapolation.py": "ebe37bb69bf23037eedf8ed2ebf5b04bb0255b3d1b6cbebcabcd94534edba385",
+    "evaluate_stiffness.py": "042bcd730cd8070ce382ae9ca5549da981ae80c938c9adde780365193b28df54",
+    "test_world_model.py": "c44b1e7ce170feb719009f287b1fe8af5cc92dd8d26b2996186b335a16159772"
+  },
+  "protected_sha256": {
+    "glue-codes/fast-farm/world_model/uncertainty.py": "502c3a107f9be03f4f732448cfa711c7a450d61f9e6d07cb8a91a18ff2f13abd",
+    "glue-codes/fast-farm/world_model/examples/nrel5mw/blade1.wm": "218bbb475df7944ac4a067178c51d46e1ad5c28b8eebc63127800574d60f45c4",
+    "glue-codes/fast-farm/world_model/examples/nrel5mw/reference-data.zip": "17ae01dbb9cd04849a32f66f5c39104561ecaa0c444c32eaa5ead40a9d8cd67d",
+    "glue-codes/fast-farm/src/FAST_Farm_IO.f90": "82c9ed68871e5c8954fbc9bf5b726a3c059c6047d8256d1df178fc86fb81309e",
+    "glue-codes/fast-farm/src/FAST_Farm.f90": "a5e6835cbe9ead952055337ca0d876d82b0e5cab1afe18d76339499dc46f54ad",
+    "glue-codes/fast-farm/src/FAST_Farm_WorldModel_IO.f90": "3e8333a44d8275d9471230914e6d4b7739812caaadea0448193f60196fbba20d",
+    "glue-codes/fast-farm/src/FAST_Farm_Types.f90": "137c4c81527bd6f172c2d6d53e782ed017725501b286b1e09a2eff5b8af52546",
+    "glue-codes/fast-farm/src/FASTWrapper_Types.f90": "23078f11a256fb00061ccb59adaf7ae03285d53beaa12734f6a5f336e0d4a7c8",
+    "glue-codes/fast-farm/src/FAST_Farm_Subs.f90": "818697ac317147f2d30366a11a50d5d4433e021bd72aa5e2ae31db46b33eeb3e",
+    "glue-codes/fast-farm/src/FASTWrapper.f90": "4201810934d603b471d03fdc277fec268f6ba8a981c5cddb7fdc4f948ac906a1",
+    "glue-codes/fast-farm/src/FAST_Farm_IO_Params.f90": "b157538a00c6ee07d486c075254b10742c9f3417f1fd7bccf9f4a49d464ed355",
+    "glue-codes/fast-farm/src/FAST_Farm_WorldModel.f90": "e80a1cc6dff23ffb0e3c083dd0800dde92d48f1a73865c3fb0503e239ea850df",
+    "install/bin/FAST.Farm": "7b0e2fd5bdfed646598d9c510dce386043d2872e16508b225413c84f284ac48d"
+  },
+  "default_fit_sha256": "218bbb475df7944ac4a067178c51d46e1ad5c28b8eebc63127800574d60f45c4",
+  "original_test_functions_with_identical_syntax_trees": [
+    "check_interval",
+    "check_synthetic_observations",
+    "check_material_isolation",
+    "check"
+  ],
+  "test_stdout": "Passed JVPs, gradient-supervised calibration, adjoint inner product, restart, history initialization, inversion, stiffness intervals, material isolation, rotor scheduling and invalid-input checks.",
+  "example_stdout": "seed  tip_NRMSE  moment_NRMSE  tip_J_err  moment_J_err  absolute_h  differential_h\n  91    2.2959%    2.4835%    6.2468%   24.4986%    2.0000%    1.4331%\n 137    1.9717%    2.2558%    4.0068%   12.8807%    2.0000%    1.4478%\nFixed-control softening: native -1.5000%, model -1.4579%, native residual 2.8239%",
+  "wind_input_sha256": {
+    "seed12001.inp": "aa1171a750fdcd254533556ed992dbbd7851b13772695dfabbcb760f03c876a2",
+    "seed1548630719.inp": "aa48a95234496565599021b34b24318ea1b2a31d50f7f56c5365d8dd45e548fd",
+    "seed6001.inp": "fbe6c18d7643e4923452c95f2cbf676f43e52f2acf962e8015ac2309bf913bd2",
+    "seed958237421.inp": "ae5b3a9becefeeede29dd46278783e61373143761e32c09007d38081469fb795"
+  },
+  "audit": {
+    "percent_from_npz": {
+      "s958237421": {
+        "frozen_fixed": [
+          8.508613168323725,
+          9.035717610030895,
+          10.934402111449307,
+          90.69681935862567
+        ],
+        "frozen_azimuth": [
+          8.413117060886478,
+          8.952804472229195,
+          9.508940407383355,
+          86.95617486338958
+        ],
+        "matched_fixed": [
+          7.418947880160674,
+          7.447556541477763,
+          18.04094800015479,
+          58.83048908344652
+        ],
+        "matched_azimuth": [
+          6.0263857705216894,
+          6.265193950669539,
+          12.162759269349355,
+          55.45512948012926
+        ],
+        "matched_rpm": [
+          5.156867821019404,
+          5.442558877141749,
+          11.96121638894974,
+          55.56494249507031
+        ],
+        "matched_rpm_integrated": [
+          5.156867815043432,
+          5.442558871427904,
+          11.961260537830759,
+          55.56514422155471
+        ]
+      },
+      "s1548630719": {
+        "frozen_fixed": [
+          37.16038904037245,
+          37.52095672906833,
+          49.78105311903782,
+          95.5635358130842
+        ],
+        "frozen_azimuth": [
+          36.71611890081202,
+          37.051359253101204,
+          47.798794288086846,
+          95.04793608489872
+        ],
+        "matched_fixed": [
+          20.394693843311266,
+          20.34497912610617,
+          20.454732431816563,
+          42.55794942986584
+        ],
+        "matched_azimuth": [
+          19.405096261162864,
+          19.79052288322077,
+          17.4915457542254,
+          40.652015848307634
+        ],
+        "matched_rpm": [
+          17.953340777844176,
+          18.426095365259833,
+          17.752805481442664,
+          40.838184035348505
+        ],
+        "matched_rpm_integrated": [
+          17.953354089603565,
+          18.426108695946148,
+          17.75276982497359,
+          40.836685230938045
+        ]
+      }
+    },
+    "comparison_to_archive": {
+      "s958237421": {
+        "compared_cases": [
+          "healthy",
+          "plus1",
+          "minus1",
+          "plus1_5"
+        ],
+        "equal_old_extracted_hashes": {
+          "native_sha256": 0,
+          "drivers_sha256": 0,
+          "rotor_sha256": 0
+        },
+        "archived_fixed_percent": [
+          8.508633514079996,
+          9.035737878974711,
+          10.939843841114207,
+          90.70284886150858
+        ],
+        "fixed_minus_archived_percentage_points": [
+          -2.0345756265860437e-05,
+          -2.0268943813628315e-05,
+          -0.005441729664901196,
+          -0.006029502882920479
+        ]
+      },
+      "s1548630719": {
+        "compared_cases": [
+          "healthy",
+          "plus1",
+          "minus1",
+          "plus1_5"
+        ],
+        "equal_old_extracted_hashes": {
+          "native_sha256": 0,
+          "drivers_sha256": 0,
+          "rotor_sha256": 0
+        },
+        "archived_fixed_percent": [
+          37.160352924536646,
+          37.52092316906872,
+          49.78386220493935,
+          95.55527945000163
+        ],
+        "fixed_minus_archived_percentage_points": [
+          3.611583581086819e-05,
+          3.3559999601529e-05,
+          -0.0028090859015339475,
+          0.008256363082570495
+        ]
+      }
+    },
+    "driver_entry_points": {
+      "s958237421": {
+        "fixed": {
+          "max_absolute_column_differences": [
+            0.0,
+            1.0036416142611415e-13,
+            1.0036416142611415e-13,
+            1.0036416142611415e-13,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "sha256": "fe2d0d6a025a2f98727d189d81b05de5cc085358e3b7aebd5521db2aa1c03c76"
+        },
+        "rpm": {
+          "max_absolute_column_differences": [
+            0.0,
+            1.0036416142611415e-13,
+            1.0036416142611415e-13,
+            1.0036416142611415e-13,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "sha256": "930d4598e281d21a7964b7994faa45d60b20be70cbe6e52e29346c799d619cd4"
+        },
+        "angle": {
+          "max_absolute_column_differences": [
+            0.0,
+            9.947598300641403e-14,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            4.973799150320701e-13
+          ],
+          "sha256": "2f4d5559c454837e9971020cb38636ad138d5d0fb286aeb2774afb61a6adda00"
+        }
+      },
+      "s1548630719": {
+        "fixed": {
+          "max_absolute_column_differences": [
+            0.0,
+            1.000088900582341e-12,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "sha256": "e7bc65ba4184d9bdfa6d59371550dc2025e5b00cec34ffd55ece8c7de005a85c"
+        },
+        "rpm": {
+          "max_absolute_column_differences": [
+            0.0,
+            1.000088900582341e-12,
+            1.000088900582341e-12,
+            1.000088900582341e-12,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "sha256": "84518953f7b16218619a55cc08d3eae34588b207a0d58c3502a29c234a703137"
+        },
+        "angle": {
+          "max_absolute_column_differences": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            4.973799150320701e-12
+          ],
+          "sha256": "d64f4961ae514930c7f66e8b03633e69668b463602fa4fda8d184226bf440fc7"
+        }
+      }
+    }
+  }
+}
