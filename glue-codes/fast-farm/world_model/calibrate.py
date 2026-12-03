@@ -1,6 +1,7 @@
 """Fit FAST.Farm's modal output maps to native responses and paired stiffness perturbations."""
 
 import argparse
+from contextlib import suppress
 from pathlib import Path
 import json
 import os
@@ -180,13 +181,12 @@ def fit(
     return scales, w.T, wh[:nb].T, wh[nb:].T
 
 
-def calibrate(spec_path, executable, output, lambda_j=0.0, *, rotor_schedule=None):
+def prepare_cases(spec_path, executable, *, rotor_schedule=None):
+    """Load the calibration specification and align each basis with its native outputs."""
     root = spec_path.resolve().parent
     spec = json.loads(spec_path.read_text(encoding="utf-8"))
     if rotor_schedule is not None:
         spec = rotor_spec(spec, rotor_schedule)
-    if output.exists():
-        raise FileExistsError(output)
     if not spec["outputs"] or len({x["name"] for x in spec["outputs"]}) != len(
         spec["outputs"]
     ):
@@ -232,17 +232,22 @@ def calibrate(spec_path, executable, output, lambda_j=0.0, *, rotor_schedule=Non
                     f"{name}: drivers and native truth must share the same time grid"
                 )
             cases[name] = (h, truth[:, 0], matrix[:, 1:], truth[:, 1:], case["group"])
-        scales, w, wd, wh = fit(
-            cases,
-            spec["pairs"],
-            spec["ridge_response"],
-            spec["ridge_tangent"],
-            1 + 2 * len(spec["inputs"]),
-            spec.get("stiffness_input_penalty", 1.0),
-            lambda_j=lambda_j,
-            modes=spec["modes"],
-            dt=spec["dt"],
-        )
+    return spec, cases
+
+
+def fit_and_write(spec, cases, output, lambda_j=0.0):
+    """Fit one weight from prepared trajectories and publish a complete model."""
+    scales, w, wd, wh = fit(
+        cases,
+        spec["pairs"],
+        spec["ridge_response"],
+        spec["ridge_tangent"],
+        1 + 2 * len(spec["inputs"]),
+        spec.get("stiffness_input_penalty", 1.0),
+        lambda_j=lambda_j,
+        modes=spec["modes"],
+        dt=spec["dt"],
+    )
     if not all(np.isfinite(a).all() for a in (scales, w, wd, wh)):
         raise ValueError("nonfinite calibrated weights")
     # Link only a complete model into place, without replacing another calibration.
@@ -259,27 +264,106 @@ def calibrate(spec_path, executable, output, lambda_j=0.0, *, rotor_schedule=Non
             temp.unlink(missing_ok=True)
 
 
-if __name__ == "__main__":
+def require_new_output(output):
+    if os.path.lexists(output):
+        raise FileExistsError(output)
+
+
+def calibrate(spec_path, executable, output, lambda_j=0.0, *, rotor_schedule=None):
+    require_new_output(output)
+    spec, cases = prepare_cases(spec_path, executable, rotor_schedule=rotor_schedule)
+    fit_and_write(spec, cases, output, lambda_j)
+
+
+def write_sweep(spec, cases, directory, outputs):
+    """Fit every weight before linking the models into the destination directory."""
+    parent = directory if directory.is_dir() else directory.parent
+    with tempfile.TemporaryDirectory(dir=parent, prefix=".fastfarm-sweep-") as staging:
+        staging = Path(staging)
+        for output, weight in outputs.items():
+            fit_and_write(spec, cases, staging / output.name, weight)
+
+        try:
+            directory.mkdir()
+        except FileExistsError:
+            if not directory.is_dir():
+                raise
+            created_directory = False
+        else:
+            created_directory = True
+        published = []
+        try:
+            for output in outputs:
+                os.link(staging / output.name, output)
+                published.append(output)
+        except BaseException:
+            for output in published:
+                with suppress(FileNotFoundError):
+                    if os.path.samestat(output.lstat(), (staging / output.name).stat()):
+                        output.unlink()
+            if created_directory:
+                # A concurrent writer may have populated this directory.
+                with suppress(OSError):
+                    directory.rmdir()
+            raise
+
+
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("spec", type=Path)
     parser.add_argument("fastfarm", type=Path)
-    parser.add_argument("output", type=Path)
     parser.add_argument(
+        "output",
+        type=Path,
+        help="model file for one weight, or a directory for multiple weights "
+        "(created if absent). Model names include the weight, e.g. lambda-0.0.wm "
+        "and lambda-0.1.wm. All targets must be unused before preparation.",
+    )
+    weight_option = parser.add_argument(
         "--lambda-j",
         type=float,
-        default=0.0,
-        help="additional weight for healthy-point directional derivatives (default: 0)",
+        action="extend",
+        nargs=1,
+        metavar="WEIGHT [WEIGHT ...]",
+        help="one or more distinct finite, nonnegative weights for healthy-point "
+        "directional derivatives (default: 0). A sweep such as --lambda-j 0 0.1 "
+        "prepares the trajectories once.",
     )
     parser.add_argument(
         "--rotor-schedule",
         choices=("azimuth", "rpm"),
         help="use each case's rotor table for sector wind; rpm also fits speed-squared forcing",
     )
-    args = parser.parse_args()
-    calibrate(
-        args.spec,
-        args.fastfarm.resolve(strict=True),
-        args.output,
-        args.lambda_j,
-        rotor_schedule=args.rotor_schedule,
+    # Reserve the three positional paths even when they follow --lambda-j.
+    # A greedy nargs="+" would consume those paths as additional weights.
+    args, remaining = parser.parse_known_args(argv)
+    if remaining:
+        weight_option.nargs = 1 + len(remaining)
+        weight_option.metavar = "WEIGHT"
+        args = parser.parse_args(argv)
+
+    weights = args.lambda_j or [0.0]
+    if len(weights) == 1:
+        outputs = {args.output: weights[0]}
+    else:
+        if os.path.lexists(args.output) and not args.output.is_dir():
+            raise FileExistsError(args.output)
+        outputs = {
+            args.output / f"lambda-{weight or 0.0}.wm": weight for weight in weights
+        }
+    for output in outputs:
+        require_new_output(output)
+    if len(outputs) != len(weights):
+        raise ValueError("lambda_j values must be distinct")
+
+    spec, cases = prepare_cases(
+        args.spec, args.fastfarm.resolve(strict=True), rotor_schedule=args.rotor_schedule
     )
+    if len(weights) == 1:
+        fit_and_write(spec, cases, args.output, weights[0])
+    else:
+        write_sweep(spec, cases, args.output, outputs)
+
+
+if __name__ == "__main__":
+    main()

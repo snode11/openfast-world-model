@@ -65,11 +65,17 @@ python "$wm/calibrate.py" "$work/calibration.json" "$fast" "$work/fitted.wm"
 
 `calibrate.py --lambda-j λ` 还可约束模型在同组健康轨迹处的切线。刚度方向取 1，驱动方向取 `(u₊ − u₋)/(2δ)`，包括反馈转矩。程序对健康点的离散中点积分和读出求导，在割线目标与原系数惩罚之外叠加 `λ × mean_pair(mean_time(‖J_model − J_FF‖²))`。两项数据损失均按扰动对等权，每对内部按时刻等权，覆盖清单的所有输出列。示例每组含一对扰动。健康读出、模态、时间步和输入惩罚共用原清单。正权重要求每对扰动能匹配同组、同时间轴的唯一健康轨迹。默认值 0 仅使用割线目标和原系数惩罚。
 
+省略 `--lambda-j` 或只给一个值时，`output` 是模型文件名。给多个不同的非负有限权重时，`output` 是输出目录，可使用已有目录，也可在已有父目录下创建新目录。每条轨迹只运行一次 `basis`、读取一次原生真值并核对时间轴。各权重共用这些数据，分别拟合并写出 `lambda-<权重>.wm`。文件名使用 Python 浮点数的字符串形式，零写作 `0.0`。程序在读取标定清单前检查所有目标文件名。任一目标已存在即报 `FileExistsError`，全部权重拟合成功后才写入目标文件。
+
 ```bash
-# 复算正权重对照模型，输出使用新路径
+# 单个权重写入指定文件
 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 \
   python "$wm/calibrate.py" "$work/calibration.json" "$fast" "$work/lambda-0.1.wm" --lambda-j 0.1
-python "$wm/evaluate_stiffness.py" "$fast" "$work/lambda-0.1.wm" "$work/test/s91"
+
+# 共用训练轨迹，生成 lambda-0.0.wm、lambda-0.1.wm 和 lambda-1.0.wm
+OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 \
+  python "$wm/calibrate.py" "$work/calibration.json" "$fast" "$work/sweep" --lambda-j 0 0.1 1
+python "$wm/evaluate_stiffness.py" "$fast" "$work/sweep/lambda-0.1.wm" "$work/test/s91"
 ```
 
 权重选择使用六组训练轨迹拟合，用 s91 的 +1.5% 预测和 ±1% 梯度筛选。以下数值为 0–10 s 的 s91 结果，权重 0 为随附模型。正权重以两路预测 NRMSE ≤10%、叶尖梯度误差 ≤20% 为筛选条件，取弯矩梯度误差最小者。
@@ -252,7 +258,9 @@ wm="$PWD/glue-codes/fast-farm/world_model"
 fast="$PWD/install/bin/FAST.Farm"
 model="$wm/examples/nrel5mw/blade1.wm"
 python "$wm/uncertainty.py" infer "$fast" "$model" drivers.tsv observed.tsv
-python "$wm/uncertainty.py" infer-delta "$fast" "$model" drivers.tsv observed-delta.tsv
+python "$wm/uncertainty.py" infer-delta "$fast" "$model" drivers.tsv observed-delta.tsv \
+    --profile 9 --reference-drivers healthy-drivers.tsv
+python "$wm/uncertainty.py" batch "$fast" "$model" cases.json --profile 9
 python "$wm/uncertainty.py" synthetic "$fast" "$model" --seed 20261130 --trials 256
 python "$wm/uncertainty.py" native "$fast" "$model" --heldout "${TMPDIR%/}/wfrl-fd-heldout"
 ```
@@ -266,6 +274,29 @@ model = WorldModel(fastfarm_path, model_path)
 training = TrainingData.load(model)
 result = infer_interval(model, training, "infer-delta", drivers_path, observations_path)
 ```
+
+### 损失剖面与参照驱动
+
+`--profile N`（Python 参数 `profile`）默认取 0，关闭剖面并沿用原有输出。取整数 N ≥ 2 时，在模型刚度上下界之间取含两端的 N 个等距点，加入估计点，按刚度排序并去重。`loss_profile.h` 和 `loss_profile.loss` 一一对应。损失是全部有效观测的归一化残差平方均值，按观测列名选取模型响应和对应的通道极差。差分模式按 Fortran 的运算顺序，先用预测减去观测差值，再减去相同待测驱动与初态下的零刚度变化预测。
+
+输出剖面前，脚本在估计点核对 `|loss − final_loss| ≤ 1e-28 + 1e-10 × |final_loss|`，超出容差即报错。相对项容纳双精度平方和的累加次序差异，绝对项容纳近零残差的舍入误差（归一化 RMS 为 1e-14 时，平方损失为 1e-28）。反演未收敛时没有可核对的估计点，结果中不含剖面。
+
+`grid_min_h` 给出等距网格上的最低损失位置，`profile_min_h` 给出包含估计点后的最低损失位置，并列时均取最小刚度。`monotone_toward` 按包含估计点的全部相邻区间计算。向下界或上界移动时，若损失始终不增且至少一次下降，分别返回 `"lower"` 或 `"upper"`；曲线有起伏或完全平坦时返回 `null`。
+
+`--reference-drivers PATH`（Python 参数 `reference_drivers`）接收健康参照驱动 TSV。两张驱动表须有相同输入列名，时间轴逐行对齐（绝对容差 1e-9 秒）。`reference_driver_differences` 按列名给出全时窗的 RMS 差 `rms` 和最大绝对差 `max_abs`，单位与对应输入列相同。省略选项时结果中没有该字段。参照驱动仅用于计算差异，差分反演的两个模型分支都使用待测驱动。剖面形状与驱动差异均为诊断量，目前没有基于这些量的可信度阈值或自动拒报规则。
+
+### 批量区间
+
+`batch` 接收 JSON 数组，例如以下 `cases.json`。相对输入路径以清单所在目录为基准。每项可选 `start_h`、`initial_state`、`reference_drivers`、`profile` 和 `id`。清单项中的 `profile` 优先于命令行的 `--profile`。各项共享同一个模型和一次加载的训练数据；清单含 `infer-delta` 时加载配对训练数据，仅含 `infer` 时只加载健康训练数据。`--reference` 可指定共同的训练参考包。
+
+```json
+[
+  {"id": "absolute", "mode": "infer", "drivers": "drivers.tsv", "observations": "observed.tsv"},
+  {"id": "paired", "mode": "infer-delta", "drivers": "drivers.tsv", "observations": "observed-delta.tsv", "reference_drivers": "healthy-drivers.tsv"}
+]
+```
+
+标准输出是按清单顺序排列的 JSON 数组，每项与相同参数的单次调用具有相同的结果字段和值。`id` 用于定位个案错误。
 
 ### 标准差与边界
 

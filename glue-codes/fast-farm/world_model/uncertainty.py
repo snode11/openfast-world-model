@@ -359,12 +359,76 @@ class TrainingData:
         return gains[:, rows[:, None], cols], sensitivities[:, rows[:, None], cols]
 
 
+def _driver_differences(drivers, reference_drivers):
+    names, measured = _read_table(Path(drivers))
+    ref_names, reference = _read_table(Path(reference_drivers))
+    _same_times(measured[:, 0], reference[:, 0])
+    if set(names) != set(ref_names):
+        raise ValueError("reference driver columns must match measured driver columns")
+    delta = measured[:, 1:] - reference[:, [1 + ref_names.index(name) for name in names]]
+    if not np.isfinite(delta).all():
+        raise ValueError("driver differences must be finite")
+    return {
+        name: {
+            "rms": float(np.sqrt(np.mean(column**2))),
+            "max_abs": float(np.max(abs(column))),
+        }
+        for name, column in zip(names, delta.T)
+    }
+
+
+def _loss_profile(bounds, count, h, final_loss, fitted, predict, observed, scales, healthy):
+    valid = np.isfinite(observed)
+
+    def loss(prediction):
+        # Match the subtraction order in the Fortran estimate/objective.
+        residual = prediction - observed
+        if healthy is not None:
+            residual -= healthy
+        value = float(np.mean(((residual / scales)[valid]) ** 2))
+        if not np.isfinite(value):
+            raise ValueError("nonfinite profile loss")
+        return value
+
+    at_estimate = loss(fitted)
+    if not np.isclose(at_estimate, final_loss, rtol=1e-10, atol=1e-28):
+        raise ValueError(f"profile loss {at_estimate} differs from Fortran final_loss {final_loss}")
+
+    grid = np.linspace(*bounds, count)
+    points = np.union1d(grid, [h])
+    losses = np.array([at_estimate if x == h else loss(predict(x)) for x in points])
+    changes = np.diff(losses)
+    direction = None
+    if np.all(changes <= 0) and np.any(changes < 0):
+        direction = "upper"
+    elif np.all(changes >= 0) and np.any(changes > 0):
+        direction = "lower"
+    grid_losses = losses[np.searchsorted(points, grid)]
+    return {
+        "loss_profile": {"h": points.tolist(), "loss": losses.tolist()},
+        "grid_min_h": float(grid[np.argmin(grid_losses)]),
+        "profile_min_h": float(points[np.argmin(losses)]),
+        "monotone_toward": direction,
+    }
+
+
 def infer_interval(
-    model, training, mode, drivers, observations, *, start_h=0.0, initial_state=None
+    model, training, mode, drivers, observations, *, start_h=0.0, initial_state=None,
+    profile=0, reference_drivers=None,
 ):
     """Run the bounded Fortran inversion, then evaluate its local interval."""
     if mode not in MODES:
         raise ValueError("expected infer or infer-delta")
+    if (
+        isinstance(profile, bool) or not isinstance(profile, (int, np.integer))
+        or profile < 0 or profile == 1
+    ):
+        raise ValueError("profile must be zero or an integer of at least two")
+    diagnostics = {}
+    if reference_drivers is not None:
+        diagnostics["reference_driver_differences"] = _driver_differences(
+            drivers, reference_drivers
+        )
     names, observed = _read_table(Path(observations))
     if mode == "infer":
         train = training.window(observed[:, 0], names)
@@ -383,16 +447,32 @@ def infer_interval(
                 "truncated95",
             ),
             None,
-        ) | {"status": "did_not_converge"}
+        ) | {"status": "did_not_converge", **diagnostics}
     h, initial_loss, final_loss, rms_j, n_obs, at_bound = fit[0]
     cols = np.array([model.labels.index(name) for name in names])
     rollout = model.run("rollout", h, drivers, *state)
     _same_times(rollout[:, 0], observed[:, 0])
-    prediction = rollout[:, 1 + cols]
-    train_j = None
+    fitted = rollout[:, 1 + cols]
+    prediction = fitted
+    healthy = train_j = None
     if mode == "infer-delta":
-        prediction = prediction - model.run("rollout", 0, drivers, *state)[:, 1 + cols]
+        healthy = model.run("rollout", 0, drivers, *state)[:, 1 + cols]
+        prediction = fitted - healthy
         train, train_j = training.paired_window(observed[:, 0], names, h)
+    if profile:
+        def predict(point):
+            if point == 0 and healthy is not None:
+                return healthy
+            sample = model.run("rollout", point, drivers, *state)
+            _same_times(sample[:, 0], observed[:, 0])
+            return sample[:, 1 + cols]
+
+        diagnostics.update(
+            _loss_profile(
+                model.bounds, profile, h, final_loss, fitted, predict,
+                observed[:, 1:], model.scales[cols], healthy,
+            )
+        )
     result = laplace_interval(
         h,
         observed[:, 1:] - prediction,
@@ -414,6 +494,7 @@ def infer_interval(
         "initial_loss": initial_loss,
         "final_loss": final_loss,
         "rms_sensitivity": rms_j,
+        **diagnostics,
     }
 
 
@@ -621,21 +702,57 @@ def native_coverage(model, training, archive=EXAMPLE, heldout=None):
     return {"model": model.path.name, "time_points": len(time), "cases": cases}
 
 
+def _batch(model, archive, manifest, profile):
+    items = json.loads(manifest.read_text())
+    if not isinstance(items, list):
+        raise ValueError("batch manifest must be a JSON list")
+    cases = []
+    for index, item in enumerate(items):
+        if not isinstance(item, dict) or item.get("mode") not in MODES:
+            raise ValueError(f"batch[{index}]: expected a case with mode infer or infer-delta")
+        options = item.copy()
+        label = f"batch[{index}]"
+        if "id" in options:
+            label += f" ({options.pop('id')})"
+        for key in ("drivers", "observations", "initial_state", "reference_drivers"):
+            if key in ("drivers", "observations") or options.get(key) is not None:
+                if not isinstance(options.get(key), str) or not options[key]:
+                    raise ValueError(f"{label}: expected a path for {key}")
+                options[key] = manifest.parent / options[key]
+        options.setdefault("profile", profile)
+        cases.append((label, options))
+
+    paired = any(options["mode"] == "infer-delta" for _, options in cases)
+    training = TrainingData.load(model, archive, paired=paired)
+    results = []
+    for label, options in cases:
+        try:
+            results.append(infer_interval(model, training, **options))
+        except (OSError, ValueError, TypeError, RuntimeError) as exc:
+            raise ValueError(f"{label}: {exc}") from exc
+    return results
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="mode", required=True)
-    for mode in (*MODES, "synthetic", "native"):
+    for mode in (*MODES, "batch", "synthetic", "native"):
         cmd = commands.add_parser(mode)
         cmd.add_argument("fastfarm", type=Path)
         cmd.add_argument("model", type=Path)
         cmd.add_argument("--reference", type=Path, default=EXAMPLE)
+        if mode in (*MODES, "batch"):
+            cmd.add_argument("--profile", type=int, default=0, help="loss grid points (0 or >=2)")
         if mode in MODES:
+            cmd.add_argument("--reference-drivers", type=Path, help="healthy reference driver TSV")
             cmd.add_argument("drivers", type=Path)
             cmd.add_argument(
                 "observations", type=Path, help="absolute or already differenced TSV"
             )
             cmd.add_argument("--start-h", type=float, default=0.0)
             cmd.add_argument("--initial-state", type=Path)
+        elif mode == "batch":
+            cmd.add_argument("manifest", type=Path, help="JSON list of interval cases")
         elif mode == "synthetic":
             cmd.add_argument("--trials", type=int, default=256, help="trials per mode")
             cmd.add_argument("--seed", type=int, default=20261130)
@@ -645,6 +762,10 @@ def main():
             )
     args = parser.parse_args()
     model = WorldModel(args.fastfarm, args.model)
+    if args.mode == "batch":
+        result = _batch(model, args.reference, args.manifest, args.profile)
+        print(json.dumps(result, allow_nan=False, indent=2))
+        return
     training = TrainingData.load(model, args.reference, paired=args.mode != "infer")
     if args.mode == "synthetic":
         result = synthetic_coverage(model, training, args.trials, args.seed)
@@ -659,6 +780,8 @@ def main():
             args.observations,
             start_h=args.start_h,
             initial_state=args.initial_state,
+            profile=args.profile,
+            reference_drivers=args.reference_drivers,
         )
     print(json.dumps(result, allow_nan=False, indent=2))
 

@@ -1,8 +1,12 @@
 """Exercise the compiled FAST.Farm command, initial-state restart and directional derivatives."""
 
 import argparse
+from contextlib import redirect_stdout
+from io import StringIO
 import json
+import os
 from pathlib import Path
+import runpy
 import subprocess
 import tempfile
 from types import SimpleNamespace
@@ -26,6 +30,7 @@ from nrel5mw_drivers import (
     sector_winds,
     write_drivers,
 )
+import uncertainty as interval_cli
 from uncertainty import (
     TrainingData,
     WorldModel,
@@ -148,6 +153,75 @@ def check_synthetic_observations():
         np.testing.assert_allclose(
             observations["infer-delta"], truth - healthy + h * endpoint[delta_ids, time]
         )
+
+
+def run_calibration_cli(*args):
+    script = str(Path(__file__).with_name("calibrate.py"))
+    with patch("sys.argv", [script, *map(str, args)]):
+        runpy.run_path(script, run_name="__main__")
+
+
+def check_calibration_sweep(spec_path, executable, single_positive):
+    directory = spec_path.parent / "sweep"
+    with patch("subprocess.run", wraps=subprocess.run) as runs:
+        run_calibration_cli(
+            spec_path, executable, directory,
+            "--lambda-j", "0", "0.1", "--rotor-schedule", "rpm",
+        )
+    stiffness = [
+        float(call.args[0][4])
+        for call in runs.call_args_list
+        if call.args[0][1:3] == ["--world-model", "basis"]
+    ]
+    assert sorted(stiffness) == [-0.02, 0.0, 0.02]
+
+    single_zero = spec_path.parent / "single-zero.wm"
+    calibrate(spec_path, executable, single_zero, rotor_schedule="rpm")
+    assert single_zero.read_bytes() != single_positive.read_bytes()
+    assert (directory / "lambda-0.0.wm").read_bytes() == single_zero.read_bytes()
+    assert (directory / "lambda-0.1.wm").read_bytes() == single_positive.read_bytes()
+
+    single_cli = spec_path.parent / "single-cli.wm"
+    run_calibration_cli(
+        "--lambda-j", "0.1", spec_path, executable, single_cli, "--rotor-schedule", "rpm"
+    )
+    assert single_cli.read_bytes() == single_positive.read_bytes()
+
+
+def check_calibration_preflight(executable):
+    with tempfile.TemporaryDirectory(prefix="wm-preflight-") as temp:
+        directory = Path(temp)
+        occupied = directory / "lambda-0.1.wm"
+        occupied.write_bytes(b"existing model")
+        missing_spec = directory / "missing.json"
+        with patch("subprocess.run", wraps=subprocess.run) as runs:
+            with np.testing.assert_raises(FileExistsError):
+                run_calibration_cli(
+                    missing_spec, directory / "missing-fastfarm", directory,
+                    "--lambda-j", "0", "0.1",
+                )
+            with np.testing.assert_raises(FileExistsError):
+                calibrate(missing_spec, executable, occupied)
+            runs.assert_not_called()
+        assert list(directory.iterdir()) == [occupied]
+        assert occupied.read_bytes() == b"existing model"
+
+
+def check_calibration_link_conflict(spec_path, executable):
+    directory = spec_path.parent / "link-conflict"
+    occupied = directory / "lambda-0.1.wm"
+    link = os.link
+
+    def competing_link(source, target):
+        if target == occupied:
+            occupied.write_bytes(b"concurrent model")
+        link(source, target)
+
+    with patch("os.link", side_effect=competing_link):
+        with np.testing.assert_raises(FileExistsError):
+            run_calibration_cli(spec_path, executable, directory, "--lambda-j", "0", "0.1")
+    assert list(directory.iterdir()) == [occupied]
+    assert occupied.read_bytes() == b"concurrent model"
 
 
 def check_rotor_schedules(executable):
@@ -290,6 +364,8 @@ def check_rotor_schedules(executable):
         control = root / "explicit.wm"
         calibrate(full, executable, control, lambda_j=0.1)
         assert fitted.read_bytes() == control.read_bytes()
+        check_calibration_sweep(original, executable, fitted)
+        check_calibration_link_conflict(original, executable)
         del spec["cases"][0]["rotor"]
         original.write_text(json.dumps(spec))
         with np.testing.assert_raises_regex(ValueError, "rotor table"):
@@ -392,6 +468,120 @@ def check_material_isolation():
             np.testing.assert_array_equal(
                 altered[offset + 7 : offset + 13], healthy[offset + 7 : offset + 13]
             )
+
+
+def check_profile(backend, training, driver, initial, table):
+    time = training.time
+    zero = backend.run("rollout", 0, driver, initial)[:, 2:0:-1]
+    for mode in ("infer", "infer-delta"):
+        truth = backend.run("rollout", 0.014, driver, initial)[:, 2:0:-1]
+        obs = truth.copy() if mode == "infer" else truth - zero
+        obs[:, 0] += 0.001 * np.sin(time)
+        obs[::4, 0] = np.nan
+        obs[::3, 1] = np.nan
+        measured = table("profile-obs", ["Moment", "Tip"], time, obs)
+        args = backend, training, mode, driver, measured
+        plain = infer_interval(*args, initial_state=initial)
+        with patch.object(backend, "run", wraps=backend.run) as runs:
+            assert infer_interval(*args, initial_state=initial, profile=0) == plain
+            assert runs.call_count == (3 if mode == "infer-delta" else 2)
+        result = infer_interval(*args, initial_state=initial, profile=5)
+        assert {k: v for k, v in result.items() if k in plain} == plain
+        assert set(result) - set(plain) == {
+            "loss_profile", "grid_min_h", "profile_min_h", "monotone_toward",
+        }
+        sample = result["loss_profile"]
+        grid = np.linspace(*backend.bounds, 5)
+        np.testing.assert_array_equal(sample["h"], sorted([*grid, plain["h"]]))
+        expected = []
+        for point in sample["h"]:
+            pred = backend.run("rollout", point, driver, initial)[:, 2:0:-1]
+            residual = pred - obs
+            if mode == "infer-delta":
+                residual -= zero
+            expected.append(np.nanmean((residual / backend.scales[::-1]) ** 2))
+        np.testing.assert_allclose(sample["loss"], expected, rtol=1e-13, atol=0)
+        grid_losses = [expected[sample["h"].index(x)] for x in grid]
+        assert result["grid_min_h"] == grid[np.argmin(grid_losses)]
+        assert result["profile_min_h"] == plain["h"]
+        assert result["monotone_toward"] is None
+
+    for invalid in (1, -1, True, 2.5):
+        with np.testing.assert_raises_regex(ValueError, "profile"):
+            infer_interval(*args, initial_state=initial, profile=invalid)
+
+    for side, bound in zip(("lower", "upper"), backend.bounds):
+        target = backend.run("rollout", bound, driver, initial)[:, 2:3]
+        measured = table("bound-obs", ["Moment"], time, target)
+        result = infer_interval(
+            backend, training, "infer", driver, measured, initial_state=initial,
+            start_h=bound, profile=5,
+        )
+        assert len(result["loss_profile"]["h"]) == 5
+        assert result["monotone_toward"] == side
+        assert result["grid_min_h"] == result["profile_min_h"] == bound
+
+
+def check_profile_loss_guard(backend, training, driver, initial, obs):
+    run = backend.run
+
+    def wrong_loss(mode, *args):
+        fit = run(mode, *args)
+        if mode == "infer":
+            fit[0, 2] += 1e-6
+        return fit
+
+    with patch.object(backend, "run", side_effect=wrong_loss):
+        with np.testing.assert_raises_regex(ValueError, "final_loss"):
+            infer_interval(backend, training, "infer", driver, obs, initial_state=initial, profile=3)
+
+
+def check_reference_drivers(backend, training, driver, initial, obs, table):
+    args = backend, training, "infer", driver, obs
+    assert "reference_driver_differences" not in infer_interval(*args, initial_state=initial)
+    drives = np.loadtxt(driver, skiprows=1)[:, 1:]
+    offsets = np.column_stack((training.time, 2 - training.time))
+    ref = table("reference", ["Pitch", "Wind"], training.time, (drives + offsets)[:, ::-1])
+    result = infer_interval(*args, initial_state=initial, reference_drivers=ref)
+    diffs = result["reference_driver_differences"]
+    assert set(diffs) == {"Pitch", "Wind"}
+    for values, name in zip(offsets.T, training.inputs):
+        np.testing.assert_allclose(
+            [diffs[name]["rms"], diffs[name]["max_abs"]],
+            [np.sqrt(np.mean(values**2)), np.max(abs(values))],
+        )
+    ref = table("bad-clock", training.inputs, training.time + 0.01, drives)
+    with np.testing.assert_raises_regex(ValueError, "clocks"):
+        infer_interval(*args, initial_state=initial, reference_drivers=ref)
+
+
+def check_interval_batch(backend, archive, driver, initial, observations):
+    def cli(mode, *args):
+        argv = ["uncertainty.py", mode, backend.binary, backend.path, *args, "--reference", archive]
+        with patch("sys.argv", list(map(str, argv))), redirect_stdout(StringIO()) as output:
+            interval_cli.main()
+        return json.loads(output.getvalue())
+
+    manifest = driver.parent / "batch.json"
+    items, singles = [], []
+    for mode, obs in observations.items():
+        item = dict(mode=mode, drivers=driver.name, observations=obs.name, initial_state=initial.name)
+        options = ["--initial-state", initial]
+        if mode == "infer":
+            item.update(id="absolute", start_h=0.005, reference_drivers=driver.name)
+            options.extend(["--start-h", "0.005", "--reference-drivers", driver])
+        else:
+            item["profile"] = 0
+        items.append(item)
+        singles.append(cli(mode, driver, obs, *options, "--profile", item.get("profile", 3)))
+        manifest.write_text(json.dumps(items))
+        with patch.object(TrainingData, "load", wraps=TrainingData.load) as loads, patch.object(
+            interval_cli, "WorldModel", wraps=WorldModel
+        ) as models:
+            assert cli("batch", manifest, "--profile", 3) == singles
+            models.assert_called_once()
+            loads.assert_called_once()
+            assert loads.call_args.kwargs["paired"] == (mode == "infer-delta")
 
 
 def check(executable):
@@ -691,6 +881,11 @@ def check(executable):
             np.testing.assert_allclose(uncertainty["h"], estimate, atol=1e-12)
             assert uncertainty["interval90"][0] < h < uncertainty["interval90"][1]
             assert uncertainty["model_sd_h"] > 0 and uncertainty["residual_sd_h"] < 1e-8
+        observations = {mode: d / (mode + "obs") for mode in ("infer", "infer-delta")}
+        check_profile(backend, training, driver, initial, table)
+        check_profile_loss_guard(backend, training, driver, initial, observations["infer"])
+        check_reference_drivers(backend, training, driver, initial, observations["infer"], table)
+        check_interval_batch(backend, archive, driver, initial, observations)
         run("rollout", 0.9, driver, "outside", ok=False)
         run(
             "rollout",
@@ -716,11 +911,13 @@ if __name__ == "__main__":
     executable = parser.parse_args().fastfarm.resolve(strict=True)
     check(executable)
     check_rotor_schedules(executable)
+    check_calibration_preflight(executable)
     check_interval()
     check_synthetic_observations()
     check_material_isolation()
     print(
         "Passed JVPs, gradient-supervised calibration, adjoint inner product, restart, "
-        "history initialization, inversion, stiffness intervals, material isolation, "
-        "rotor scheduling and invalid-input checks."
+        "history initialization, inversion, stiffness intervals, loss profiles, "
+        "reference driver differences, batch intervals, material isolation, "
+        "rotor scheduling, lambda sweeps and invalid-input checks."
     )
