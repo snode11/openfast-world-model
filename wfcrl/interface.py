@@ -587,7 +587,8 @@ class FastFarmInterface(MPI_Interface):
     ):
         if output_dir is None:
             name = f"{case.simulator}__{case.t_init + case.max_iter * case.dt}s"
-            name += f"__{case.num_turbines}T_{time.time()}"
+            uniq = f"{time.time()}_{os.getpid()}_{random.SystemRandom().randint(0, 1_000_000)}"
+            name += f"__{case.num_turbines}T_{uniq}"
             output_dir = f"__simul__/fastfarm/{name}/"
 
         parameters = case.dict()
@@ -907,6 +908,15 @@ class FastFarmInterface(MPI_Interface):
 
     def _finalize_mpi_comm(self):
         super()._finalize_mpi_comm()
+        restore = getattr(self, '_live_base_restore', None)
+        if restore is not None:
+            path, content = restore
+            try:
+                if path.read_bytes() != content:
+                    path.write_bytes(content)
+                self._live_base_restore = None
+            except OSError as exc:
+                print(f"Could not restore live wind base input {path}: {exc}", flush=True)
         if hasattr(self, "wind_record") and self.wind_record["status"] == "running":
             self.wind_record["status"] = "completed"
             self._save_wind_record()
@@ -1021,6 +1031,8 @@ class FastFarmInterface(MPI_Interface):
         original_sidecar = sidecar.read_bytes() if sidecar.exists() else None
         original_state, original_direction = self._direction_state, self._active_direction_deg
         previous_live = getattr(self, '_live_wind', None)
+        # A disconnected intercommunicator means no native solver still reads the previous VTK frames.
+        previous_solver_detached = not getattr(self, '_comm', None)
         marine_backup = {}
         record = self.wind_record
         try:
@@ -1108,6 +1120,16 @@ class FastFarmInterface(MPI_Interface):
             record["status"] = "rejected"
             self._save_wind_record()
             raise WindRequestError(record) from exc
+        if getattr(self, '_live_wind', None) is not previous_live:
+            # The base case keeps its mode-2 inputs once the native run has finished reading them.
+            self._live_base_restore = (farm_path, original_farm)
+            if previous_live is not None and previous_solver_detached and not previous_live.keep_frames:
+                try:
+                    shutil.rmtree(previous_live.directory)
+                except FileNotFoundError:
+                    pass
+                except OSError as exc:
+                    print(f"Could not remove previous live wind frames {previous_live.directory}: {exc}", flush=True)
         self._wind_moments = [_WindMoments() for _ in range(self.num_turbines)]
         self._wind_directions = np.zeros((self.num_turbines, 3))
         print("Spawning process", self._path_to_fastfarm_exe, simul_file)
