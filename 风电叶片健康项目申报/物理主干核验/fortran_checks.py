@@ -241,7 +241,10 @@ def shaft_properties(fst):
 
 
 def free_rotor_checks(backend, model, case, rows, turbine, rotor_inertia, shaft):
-    """Compare the coupled shaft to native motion and independent low-speed-side RK4 equations."""
+    """Compare the coupled shaft to native motion and independent low-speed-side RK4 equations.
+
+    The native low-speed shaft torque LSShftMxa checks Ks * twist + Cs * twist rate directly.
+    """
     n = len(rows)
     native = case.data["RotSpeed"][:n]
     np.testing.assert_array_equal(shaft, [turbine.shaft_stiffness, turbine.shaft_damping])
@@ -260,7 +263,9 @@ def free_rotor_checks(backend, model, case, rows, turbine, rotor_inertia, shaft)
     def run(u, steps):
         table = backend.table(u, DRIVERS[:u.shape[1]])
         y = backend.series("rollout", 0.0, table, substeps=steps)
-        return {k: y[:, backend.names.index(k)] for k in ("RotSpeed", "ShaftTwist_rad", "GenSpeed", "GenPwr")}
+        y = {k: y[:, backend.names.index(k)] for k in ("RotSpeed", "ShaftTwist_rad", "GenSpeed", "GenPwr")}
+        slip = (y["RotSpeed"] - y["GenSpeed"] / turbine.gear) * RPM
+        return y | {"LSShftMxa": (shaft[0] * y["ShaftTwist_rad"] + shaft[1] * slip) / 1e3}
 
     def generator_halving(coarse, fine):
         return {k: ratio(coarse[k], fine[k], case.data[k][:n]) for k in ("GenSpeed", "GenPwr")}
@@ -272,8 +277,11 @@ def free_rotor_checks(backend, model, case, rows, turbine, rotor_inertia, shaft)
         identity = turbine.efficiency * u[:, 3] * coarse["GenSpeed"] * RPM
         np.testing.assert_allclose(coarse["GenPwr"], identity, rtol=1e-13, atol=0)
         np.testing.assert_array_equal(unloaded, 0)
-        active = identity != 0
+        active, torque = identity != 0, case.data["LSShftMxa"][:n]
+        gap = misses(coarse["LSShftMxa"], torque)
         return dict(
+            shaft_torque_rmse_knm=gap,
+            shaft_torque_rmse_over_native_std={w: gap[w] / torque[span].std() for w, span in SPANS.items()},
             generator_speed_rmse_rpm=misses(coarse["GenSpeed"], case.data["GenSpeed"][:n]),
             power_rmse_kw=misses(coarse["GenPwr"], case.data["GenPwr"][:n]),
             power_identity_largest_relative_error=abs(coarse["GenPwr"][active] / identity[active] - 1).max(initial=0),
