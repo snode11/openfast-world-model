@@ -531,7 +531,8 @@ contains
       call open_read(path,u)
       call record(u,line)
       close(u)
-      is_physics=trim(line)=='FASTFARM_PHYSICS_1'
+      if (trim(line)=='FASTFARM_PHYSICS_1') call fail('unsupported FASTFARM_PHYSICS_1: rebuild model with shaft parameters')
+      is_physics=trim(line)=='FASTFARM_PHYSICS_2'
    end function
 
    ! Record holding a keyword and values.
@@ -581,7 +582,10 @@ contains
       m%substeps=int(count(1))
       call keyed(unit,'rotor',v)
       if (any(v<=0)) call fail('invalid rotor constants')
-      m%gear=v(1); m%efficiency=v(2); m%inertia=v(3)
+      m%gear=v(1); m%efficiency=v(2); m%rotor_inertia=v(3)
+      call keyed(unit,'shaft',v)
+      if (v(1)<=0 .or. v(2)<=0 .or. v(3)<0) call fail('invalid shaft constants')
+      m%generator_inertia=v(1); m%shaft_stiffness=v(2); m%shaft_damping=v(3)
       call keyed(unit,'attitude',v)
       m%tilt=v(1)*degree; m%cone=v(2)*degree; m%gravity=v(3)
       call keyed(unit,'start',v(:2))
@@ -598,6 +602,8 @@ contains
          case('velocity');     m%kind(i)=out_velocity
          case('azimuth');      m%kind(i)=out_azimuth
          case('speed');        m%kind(i)=out_speed
+         case('twist');        m%kind(i)=out_twist
+         case('gen_speed');    m%kind(i)=out_gen_speed
          case('power');        m%kind(i)=out_power
          case default;         call fail('unknown physics output kind: '//trim(parts(3)))
          end select
@@ -689,8 +695,8 @@ contains
       integer, intent(in) :: u
       type(RotorState), intent(in) :: x
       integer :: b
-      write(u,'(a)') 'FASTFARM_PHYSICS_STATE_1'
-      write(u,'(*(es24.16e3,1x))') x%psi,x%omega
+      write(u,'(a)') 'FASTFARM_PHYSICS_STATE_2'
+      write(u,'(*(es24.16e3,1x))') x%psi,x%omega,x%twist,x%gen_speed
       do b=1,nblade
          write(u,'(*(es24.16e3,1x))') x%q(:,b)
          write(u,'(*(es24.16e3,1x))') x%v(:,b)
@@ -701,13 +707,14 @@ contains
       character(*), intent(in) :: path
       type(RotorState), intent(out) :: x
       character(100) :: header
-      real(wp) :: rotor(2)
+      real(wp) :: rotor(4)
       integer :: u,b
       call open_read(path,u)
       call record(u,header)
-      if (header/='FASTFARM_PHYSICS_STATE_1') call fail('invalid initial state')
+      if (header=='FASTFARM_PHYSICS_STATE_1') call fail('unsupported FASTFARM_PHYSICS_STATE_1: missing shaft states')
+      if (header/='FASTFARM_PHYSICS_STATE_2') call fail('invalid initial state')
       call vector(u,rotor)
-      x%psi=rotor(1); x%omega=rotor(2)
+      x%psi=rotor(1); x%omega=rotor(2); x%twist=rotor(3); x%gen_speed=rotor(4)
       do b=1,nblade
          call vector(u,x%q(:,b))
          call vector(u,x%v(:,b))
@@ -739,6 +746,7 @@ contains
             endif
             if (p%static) call static_start(p%m,h,dh,b,db,last,dx)
          endif
+         if (.not.all(ieee_is_finite([last%twist,last%gen_speed,dx%twist,dx%gen_speed]))) call fail('nonfinite shaft state')
          call observe_rotor(p%m,b,db,last,dx,y(:,i),dy(:,i))
          x(i)=last
          a=b; da=db
@@ -796,9 +804,10 @@ contains
          gu(:,i)=gu(:,i)+full(:cols)
       end do
       if (.not.ieee_is_finite(gh) .or. .not.all(ieee_is_finite(gu))) call fail('nonfinite adjoint')
-      if (.not.all(ieee_is_finite([lambda%psi,lambda%omega,lambda%q,lambda%v]))) call fail('nonfinite state adjoint')
+      if (.not.all(ieee_is_finite([lambda%psi,lambda%omega,lambda%twist,lambda%gen_speed, &
+                                  lambda%q,lambda%v]))) call fail('nonfinite state adjoint')
       call open_new(path,out)
-      write(out,'(a)') 'FASTFARM_PHYSICS_ADJOINT_1'
+      write(out,'(a)') 'FASTFARM_PHYSICS_ADJOINT_2'
       write(out,'(a,1x,es24.16e3)') 'd_stiffness',gh
       write(out,'(i0)') n
       write(out,'(a)',advance='no') 'Time'

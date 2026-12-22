@@ -19,10 +19,11 @@ python -m zipfile -e "$wm/examples/nrel5mw/reference-data.zip" "$work"
 python "$wm/verify_example.py" "$fast"
 ```
 
-综合测试 `test_world_model.py` 覆盖经验模型和[给定载荷的物理模型](#给定载荷的物理模型)，须使用由当前源码构建的程序。`install/bin/FAST.Farm` 不含物理模型，不能通过该测试。
+综合测试 `test_world_model.py` 覆盖经验模型和[给定载荷的物理模型](#给定载荷的物理模型)，须使用由当前源码构建的程序。`install/bin/FAST.Farm` 不含物理模型，不能通过该测试。`--modal-reference` 可选，用参考程序对照 `blade1.wm` 在种子 137、+1.5% 驱动下七种命令的输出字节。
 
 ```bash
-python "$wm/test_world_model.py" path/to/built/FAST.Farm
+OMP_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 python -B "$wm/test_world_model.py" path/to/built/FAST.Farm \
+  --modal-reference install/bin/FAST.Farm
 ```
 
 示例预测文件的第一列是秒，随后是 13 列物理量和对应的 13 列 `d_` 刚度导数。传入的 `0.015` 表示选定截面刚度增加 1.5%。`d_` 表示对单位刚度变化率的导数，估计 1 个百分点的局部变化需乘 0.01。预测阶段只读初态和驱动序列。`blade1.wm` 的每条驱动包含三叶扇区来流（m/s）、三叶实际桨距（deg）和发电机转矩（kN·m）。外部控制计划可以直接提供这些列。闭环运行时，未来实际执行量需要由调用方的控制器提供。[转速排程模型的输入](#转速排程的驱动与标定)
@@ -382,13 +383,13 @@ E_g(s) = [y_native(s, u_s) − y_native(0, u_0)] − [ŷ(s, u_s) − ŷ(0, u_s)]
 
 ## 给定载荷的物理模型
 
-模型文件首行为 `FASTFARM_PHYSICS_1` 时，同一组命令改用转子与叶片的物理方程。每叶取挥舞 1–3 阶和摆振 1 阶，三叶通过转子加速度耦合，并计入重力、离心力、科氏力、叶片自重的几何刚度和变桨速率。参数全部来自 BeamDyn 矩阵和机组输入文件，没有拟合系数。[方程与核验结果](../../../风电叶片健康项目申报/可微世界模型_物理主干改造方案.md) · [Fortran 实现](../src/FAST_Farm_WorldModel_Physics.f90)
+模型文件首行为 `FASTFARM_PHYSICS_2` 时，同一组命令改用转子与叶片的物理方程。每叶取挥舞 1–3 阶和摆振 1 阶，三叶通过转子加速度耦合，并计入重力、离心力、科氏力、叶片自重的几何刚度和变桨速率。参数全部来自 BeamDyn 矩阵和机组输入文件，没有拟合系数。[方程与核验结果](../../../风电叶片健康项目申报/可微世界模型_物理主干改造方案.md) · [Fortran 实现](../src/FAST_Farm_WorldModel_Physics.f90)
 
 **当前限制：**
 
-- 气动载荷必须由驱动表给出，模型不能由来流预测载荷。气动模块、扭转和截面弯矩待实施，也没有随附的模型文件。
-- 给定原生载荷时，8 m/s 三个风种子中有一个的健康叶尖挥舞未达到 10% 门槛。叶尖摆振的刚度导数误差为 31%–38%，不能用于摆振刚度反演。
-- 传动链按刚性轴处理，自由转子的转速误差与原生转速波动相当。增加轴扭转角和发电机转速两个状态待实施。
+- 气动载荷必须由驱动表给出，模型不能由来流预测载荷。气动模块、叶片准静态扭转和截面弯矩待实施，也没有随附的模型文件。
+- 给定原生载荷和转速时，8 m/s 的种子 91 在 1–10 s 的健康叶尖挥舞误差为 15.5%，超过 10% 门槛。静力摆振导数误差为 17.3%（0.0106 mm），未通过 5% 门槛。叶尖摆振的刚度导数误差为 31%–38%，不能用于摆振刚度反演。
+- 给定转速时，发电机转速与功率在默认步长下未通过步长检验。三个种子在 1–10 s 的步长减半变化占原生误差的 25.7%–26.3%，要求小于 10%。自由转子的转速和功率通过该项检验。
 
 `build_physics.py` 读取机组的 `.fst` 输入和健康、±1% 刚度的 BeamDyn 矩阵，生成模型文件。截面数据重建的质量、刚度矩阵及刚度导数与 BeamDyn 矩阵相差超过 10⁻⁶ 时拒绝生成。`--stations` 选择 1 号叶片的输出节点，`--substeps` 为每个驱动区间的内部步数，默认 4。
 
@@ -396,6 +397,8 @@ E_g(s) = [y_native(s, u_s) − y_native(0, u_0)] − [ŷ(s, u_s) − ŷ(0, u_s)]
 matrices="$PWD/风电叶片健康项目申报/模态核验数据/停机模态复算.zip"
 python "$wm/build_physics.py" path/to/turbine.fst "$matrices" "$work/rotor.wm"
 ```
+
+传动链与叶片共用隐式中点步。`rotor` 行依次为齿轮比、发电机效率、三叶与轮毂的转动惯量。`shaft` 行依次为 ElastoDyn 的 `GenIner`（高速轴，kg·m²）、`DTTorSpr`（N·m/rad）、`DTTorDmp`（N·m·s/rad）。发电机惯量只进入发电机方程。
 
 驱动表的列依次如下，区间内线性变化：
 
@@ -407,18 +410,22 @@ python "$wm/build_physics.py" path/to/turbine.fst "$matrices" "$work/rotor.wm"
 | `AeroB1Mode1` 至 `AeroB3Mode4` | 各叶气动载荷在四个质量归一化模态上的投影，沿随桨距转动的叶根轴 |
 | `Azimuth_deg`、`RotSpeed_rpm` | 可选，须同时给出。给出时转子按表运动，省略时由转矩积分 |
 
-- **输出。** 1 号叶片所选节点和各叶叶尖的位移（m）、1 号叶片所选节点的速度（m/s）、方位角、转速和功率（kW）。速度相对于随转子转动、不随桨距转动的坐标，沿叶根轴投影。功率等于效率、齿轮比、发电机转矩与转子转速之积。
-- **初态。** 缺省为重力和离心力作用下的静力平衡，叶片相对静止，不含气动载荷。续算时使用 `state` 写出的 `FASTFARM_PHYSICS_STATE_1` 文件。给定转子运动时，首行方位角自动对齐到与状态文件相差不足半圈的值。
-- **求导与反演。** `tangent` 和 `adjoint` 覆盖刚度、全部驱动列和初态，伴随文件首行为 `FASTFARM_PHYSICS_ADJOINT_1`。`infer`、`infer-delta` 估计 1 号叶片的刚度。`basis` 只适用于经验模型。
+- **转速方式。** 自由转子由气动转矩、轴扭矩和叶片运动共同驱动。给定方位角和转速时，轴扭转角和发电机转速仍由模型积分，轴扭矩不改变给定的转子运动。两种方式都直接使用高速轴发电机转矩。
+- **输出。** 1 号叶片所选节点和其余两叶叶尖的位移（m）、1 号叶片所选节点的速度（m/s）、轴扭转角 `ShaftTwist_rad`（rad）、高速轴转速 `GenSpeed`（rpm）、方位角 `Azimuth`（°）、转子转速 `RotSpeed`（rpm）和功率 `GenPwr`（kW）。叶片速度相对于随转子转动、不随桨距转动的坐标，沿叶根轴投影。功率等于效率乘以 `GenTq_kNm` 和发电机角速度（rad/s）。
+- **初态。** 缺省为重力和离心力作用下的叶片静力平衡，叶片相对静止，不含气动载荷。轴扭转角为零，发电机转速为齿轮比乘以初始转子转速。给定转速时使用驱动表首行转速。
+- **续算。** `state` 写出 `FASTFARM_PHYSICS_STATE_2`，下一行为方位角（rad）、转子角速度（rad/s）、轴扭转角（rad）、发电机角速度（rad/s），随后每叶两行，依次为四个模态的位移和速度。给定转子运动时，首行方位角对齐到与保存值相差不足半圈的值，转速取表中值，传动链状态从文件恢复。第 1 版物理模型和状态文件缺少传动链数据，读入时明确报错，须重新生成。
+- **求导与反演。** `tangent` 和 `adjoint` 覆盖刚度、全部驱动列和初态。初态方向与状态格式相同。伴随文件首行为 `FASTFARM_PHYSICS_ADJOINT_2`，末尾按状态格式给出初态梯度。`infer`、`infer-delta` 估计 1 号叶片的刚度。`basis` 只适用于经验模型。
 
 ## 从源码构建
 
-从 OpenFAST v3.5.3 源码根目录启用 `BUILD_FASTFARM`。GNU 编译器需保持 IEEE NaN 检查有效，可使用下列配置。安装目录由 `CMAKE_INSTALL_PREFIX` 指定。本机使用 Apple silicon、GCC 16.2 和 Accelerate。复现该配置时在第一条命令前指定 `CC=gcc-16 CXX=g++-16 FC=gfortran`，并追加 `-DBLA_VENDOR=Apple -DFASTFARM_CONSERVATIVE_GNU_ARM64=ON`。该选项仅调整三处原生风场耦合代码的优化级别和指令调度。
+从 OpenFAST v3.5.3 源码根目录启用 `BUILD_FASTFARM`。GNU 编译器需保持 IEEE NaN 检查有效，可使用下列配置。安装目录由 `CMAKE_INSTALL_PREFIX` 指定。本机使用 Apple silicon、GCC 16.2 和 Accelerate。复现该配置时在 `cmake -S` 前指定 `CC=gcc-16 CXX=g++-16 FC=gfortran`，并追加 `-DBLA_VENDOR=Apple -DFASTFARM_CONSERVATIVE_GNU_ARM64=ON`。该选项仅调整三处原生风场耦合代码的优化级别和指令调度。
 
 ```bash
-cmake -S . -B build -DBUILD_FASTFARM=ON -DOPENMP=ON -DCMAKE_BUILD_TYPE=Release \
+build_root=$(mktemp -d)
+cmake -S . -B "$build_root/build" -DBUILD_FASTFARM=ON -DOPENMP=ON -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_SKIP_INSTALL_RPATH=ON \
-  -DCMAKE_Fortran_FLAGS_RELEASE="-O2 -fno-fast-math -DNDEBUG" -DCMAKE_INSTALL_PREFIX="$PWD/install"
-cmake --build build --target FAST.Farm --parallel
-cmake --install build/glue-codes/fast-farm
+  -DCMAKE_Fortran_FLAGS_RELEASE="-O2 -fno-fast-math -DNDEBUG" -DCMAKE_INSTALL_PREFIX="$build_root/install"
+cmake --build "$build_root/build" --target FAST.Farm --parallel
+cmake --install "$build_root/build/glue-codes/fast-farm"
+fast="$build_root/install/bin/FAST.Farm"
 ```

@@ -945,12 +945,16 @@ class PhysicsCase:
         self.kz = zone.T @ zone
         self.c0, self.cz = 0.004 * self.k0, 0.004 * self.kz
         self.rigid = np.cos(self.cone) ** 2 * self.mass @ self.radius**2
-        self.inertia = 3 * self.rigid + 6e6
+        self.rotor_inertia = 3 * self.rigid + 1e6
+        self.generator_inertia = 5e6 / self.gear**2
+        self.shaft_stiffness, self.shaft_damping = 8.67637e8, 6.215e6
 
     def model(self, folder, name, damping=1.0, gravity=None, speed=9.0, substeps=4, channels=None):
         values = dict(
             k0=self.k0, kz=self.kz, c0=damping * self.c0, cz=damping * self.cz, kt=self.kt, kw=self.kw,
-            arm=self.arm, part=self.part, pair=self.pair, inertia=self.inertia, gear=self.gear,
+            arm=self.arm, part=self.part, pair=self.pair, rotor_inertia=self.rotor_inertia, gear=self.gear,
+            generator_inertia=self.generator_inertia, shaft_stiffness=self.shaft_stiffness,
+            shaft_damping=damping * self.shaft_damping,
             efficiency=self.efficiency, tilt=np.rad2deg(self.tilt), cone=np.rad2deg(self.cone),
             gravity=self.gravity if gravity is None else gravity, azimuth=40.0, speed=speed,
             dt=self.dt, substeps=substeps, stiffness_range=(-0.05, 0.05),
@@ -964,12 +968,14 @@ class PhysicsCase:
         rows = [(f"B{b}{n}", "displacement", b, tip[a]) for b in (1, 2, 3) for a, n in enumerate(("Flap", "Edge"))]
         rows += [(f"B{b}{n}Vel", "velocity", b, tip[a]) for b in (1, 3) for a, n in enumerate(("Flap", "Edge"))]
         zero = np.zeros(4)
+        rows += [("ShaftTwist_rad", "twist", 0, zero), ("GenSpeed", "gen_speed", 0, zero)]
         return rows + [("Azimuth", "azimuth", 0, zero), ("RotSpeed", "speed", 0, zero), ("GenPwr", "power", 0, zero)]
 
     def every_state(self):
         rows = [(f"q{b}{i}", "displacement", b, np.eye(4)[i]) for b in (1, 2, 3) for i in range(4)]
         rows += [(f"v{b}{i}", "velocity", b, np.eye(4)[i]) for b in (1, 2, 3) for i in range(4)]
-        return rows + [("Azimuth", "azimuth", 0, np.zeros(4)), ("RotSpeed", "speed", 0, np.zeros(4))]
+        rows += [("Azimuth", "azimuth", 0, np.zeros(4)), ("RotSpeed", "speed", 0, np.zeros(4))]
+        return rows + [("ShaftTwist_rad", "twist", 0, np.zeros(4)), ("GenSpeed", "gen_speed", 0, np.zeros(4))]
 
     def gravity_axes(self, psi):
         """Weight per unit mass in root axes at zero pitch."""
@@ -983,7 +989,9 @@ class PhysicsCase:
         """Angular momentum about the shaft and energy of a free, undamped, healthy rotor."""
         q, v, psi, omega = row[:12].reshape(3, 4), row[12:24].reshape(3, 4), np.deg2rad(row[24]), row[25] * np.pi / 30
         spun = np.cos(self.cone) ** 2 * omega
-        momentum, energy = self.inertia * omega, self.inertia * omega**2 / 2
+        twist, generator = row[26], row[27] * np.pi / 30
+        momentum = self.rotor_inertia * omega + self.gear * self.generator_inertia * generator
+        energy = (self.rotor_inertia * omega**2 + self.generator_inertia * generator**2 + self.shaft_stiffness * twist**2) / 2
         for b in range(3):
             cos, sin = np.cos(pitch[b]), np.sin(pitch[b])
             turn = np.array([[cos, -sin, 0], [sin, cos, 0], [0, 0, 1]])
@@ -1016,8 +1024,8 @@ def check_physics(executable):
     azimuth = 200 + 6 * np.r_[0, np.cumsum((speed[1:] + speed[:-1]) / 2 * case.dt)]
     given = np.column_stack((drives, azimuth, speed))
     du = rng.normal(size=given.shape) * np.r_[[0.3] * 3, 1.0, [100.0] * 3, [10.0] * 12, 2.0, 0.2]
-    start = np.r_[3.6, 0.95, rng.normal(size=24) * np.tile(np.repeat([40.0, 20.0], 4), 3)]
-    dstart = rng.normal(size=26) * np.r_[0.1, 0.05, [4.0] * 24]
+    start = np.r_[3.6, 0.95, 0.002, 91.0, rng.normal(size=24) * np.tile(np.repeat([40.0, 20.0], 4), 3)]
+    dstart = rng.normal(size=28) * np.r_[0.1, 0.05, 0.001, 1.0, [4.0] * 24]
     with tempfile.TemporaryDirectory(prefix="fastfarm-physics-test-") as folder:
         d = Path(folder)
         model = case.model(d, "rotor.wm")
@@ -1036,9 +1044,9 @@ def check_physics(executable):
 
         def state(values):
             path = d / f"state{next(serial)}"
-            rows = [values[:2], *values[2:].reshape(6, 4)]
+            rows = [values[:4], *values[4:].reshape(6, 4)]
             text = "".join(" ".join(f"{x:.17g}" for x in row) + "\n" for row in rows)
-            path.write_text("FASTFARM_PHYSICS_STATE_1\n" + text)
+            path.write_text("FASTFARM_PHYSICS_STATE_2\n" + text)
             return path
 
         def command(mode, health, inputs, *extra, using=model):
@@ -1060,7 +1068,7 @@ def check_physics(executable):
         ny = len(outputs)
         # Turns, 10 rpm and MW bring every channel to order one, where a central difference in double
         # precision can resolve the tolerance below.
-        size = np.r_[np.ones(ny - 3), 360, 10, 1000]
+        size = np.r_[np.ones(ny - 5), 0.01, 1000, 360, 10, 1000]
         for columns in (19, 21):
             u, du_here = given[:, :columns], du[:, :columns]
             for resumed in (False, True):
@@ -1088,11 +1096,11 @@ def check_physics(executable):
                 seed = rng.normal(size=(count, ny))
                 extra = [state(start)] if resumed else []
                 with run("adjoint", h, table(u), table(seed, outputs), *extra).open() as stream:
-                    assert stream.readline().strip() == "FASTFARM_PHYSICS_ADJOINT_1"
+                    assert stream.readline().strip() == "FASTFARM_PHYSICS_ADJOINT_2"
                     gh, n = float(stream.readline().split()[1]), int(stream.readline())
                     assert stream.readline().split() == ["Time", *(names + rotor)[:columns]]
                     gu = np.loadtxt([next(stream) for _ in range(n)])[:, 1:]
-                    assert stream.readline().strip() == "FASTFARM_PHYSICS_STATE_1"
+                    assert stream.readline().strip() == "FASTFARM_PHYSICS_STATE_2"
                     gx = np.array(stream.read().split(), float)
                 np.testing.assert_allclose(
                     np.sum(tangent(dh, du_here, dstart) * seed),
@@ -1101,16 +1109,22 @@ def check_physics(executable):
                 )
 
             # Restart, also across a driver azimuth that starts again at a whole turn.
-            cut = 52
             whole = run("rollout", h, table(u), state(start))[:, :ny]
-            saved = run("state", h, table(u[: cut + 1]), state(start))
-            for wrapped in (False, True):
-                rest = u[cut:].copy()
-                if wrapped and columns == 21:
-                    rest[:, 19] %= 360
-                    assert np.diff(rest[:, 19]).min() < -300
-                again = run("rollout", h, table(rest, times=time[cut:]), saved)[:, :ny]
-                np.testing.assert_allclose(whole[cut:], again, rtol=1e-13, atol=1e-13)
+            cuts = [52]
+            if columns == 21:
+                cuts.append(np.flatnonzero(u[:, 19] >= 360)[0])
+            for cut in cuts:
+                saved = run("state", h, table(u[: cut + 1]), state(start))
+                for wrapped in (False, True):
+                    rest = u[cut:].copy()
+                    if wrapped and columns == 21:
+                        rest[:, 19] %= 360
+                        if cut == cuts[0]:
+                            assert np.diff(rest[:, 19]).min() < -300
+                        else:
+                            assert rest[0, 19] < 180
+                    again = run("rollout", h, table(rest, times=time[cut:]), saved)[:, :ny]
+                    np.testing.assert_allclose(whole[cut:], again, rtol=1e-13, atol=1e-13)
 
             # Stiffness from the blade 1 displacements alone.
             seen = whole[:, :2].copy()
@@ -1122,15 +1136,36 @@ def check_physics(executable):
                 estimate = np.loadtxt(output, skiprows=1, ndmin=2)[0, 0]
                 np.testing.assert_allclose(estimate, h, rtol=0, atol=1e-8)
 
-        # Power is the generator torque times the speed, and vanishes with the torque.
-        free = run("rollout", 0.0, table(drives))[:, :ny]
-        turning = free[:, outputs.index("RotSpeed")] * np.pi / 30
-        np.testing.assert_allclose(
-            free[:, -1], case.efficiency * case.gear * drives[:, 3] * turning, rtol=1e-13, atol=0
-        )
-        idle = drives.copy()
-        idle[:, 3] = 0
-        np.testing.assert_array_equal(run("rollout", 0.0, table(idle))[:, ny - 1], 0)
+        # Both modes integrate the generator even when rotor motion is supplied.
+        for u in (drives, given):
+            series = run("rollout", 0.0, table(u))[:, :ny]
+            generator = series[:, outputs.index("GenSpeed")]
+            twist = series[:, outputs.index("ShaftTwist_rad")]
+            np.testing.assert_allclose(generator[0], case.gear * series[0, outputs.index("RotSpeed")], rtol=1e-14)
+            assert twist[0] == 0 and np.ptp(twist) > 0
+            np.testing.assert_allclose(series[:, -1], case.efficiency * u[:, 3] * generator * np.pi / 30, rtol=1e-13, atol=0)
+            idle = u.copy()
+            idle[:, 3] = 0
+            np.testing.assert_array_equal(run("rollout", 0.0, table(idle))[:, ny - 1], 0)
+
+        # One step per row exposes the midpoint directly. Check each shaft equation in SI units.
+        single = case.model(d, "single.wm", substeps=1)
+        for u in (drives, given):
+            y = run("rollout", h, table(u), state(start), using=single)
+            theta = y[:, outputs.index("ShaftTwist_rad")]
+            gen = y[:, outputs.index("GenSpeed")] * np.pi / 30
+            omega = y[:, outputs.index("RotSpeed")] * np.pi / 30
+
+            def midpoint(a):
+                return (a[1:] + a[:-1]) / 2
+
+            slip = midpoint(omega - gen / case.gear)
+            torque = case.shaft_stiffness * midpoint(theta) + case.shaft_damping * slip
+            np.testing.assert_allclose(np.diff(theta), case.dt * slip, rtol=1e-12, atol=1e-15)
+            np.testing.assert_allclose(
+                np.diff(gen), case.dt * (torque / case.gear - 1000 * midpoint(u[:, 3])) / case.generator_inertia,
+                rtol=1e-12, atol=1e-13,
+            )
 
         # A standing rotor keeps the static deflection under its own weight.
         still = np.zeros((count, 21))
@@ -1150,15 +1185,16 @@ def check_physics(executable):
         fixed, moving = unloaded.copy(), unloaded.copy()
         fixed[:, :3] = [3.0, -8.0, 15.0]
         moving[:, :3] = 15 * np.sin(time[:, None] * [2.1, 1.3, 1.7] + [0, 1, 2])
-        for number, gravity, u in ((1, case.gravity, fixed), (0, 0.0, moving)):
+        for number, gravity, u in ((1, case.gravity, fixed), (0, 0.0, moving), (0, 0.0, fixed), (1, 0.0, fixed)):
             drift = []
             for substeps in (8, 16):
                 undamped = case.model(
                     d, f"free{next(serial)}", damping=0, gravity=gravity, substeps=substeps, channels=case.every_state()
                 )
-                rows = run("rollout", 0.0, table(u), state(start), using=undamped)[:, :26]
+                rows = run("rollout", 0.0, table(u), state(start), using=undamped)[:, :28]
                 kept = [case.invariants(r, np.deg2rad(p), gravity > 0)[number] for r, p in zip(rows, u)]
                 drift.append(abs(np.array(kept) - kept[0]).max() / abs(kept[0]))
+            print(f"{('momentum', 'energy')[number]}, g={gravity}, moving={u is moving}: {drift}, ratio={drift[0]/drift[1]}")
             assert drift[0] < 1e-5 and 3.6 < drift[0] / drift[1] < 4.4, drift
 
         # A constant rotor keeps the once-per-turn weight response for ten minutes.
@@ -1171,7 +1207,12 @@ def check_physics(executable):
         assert early > 0 and abs(late / early - 1) <= 0.01
 
         text = model.read_text()
+        shaft = next(line for line in text.splitlines() if line.startswith("shaft "))
         for old, new, expected in (
+            ("FASTFARM_PHYSICS_2", "FASTFARM_PHYSICS_1", "unsupported FASTFARM_PHYSICS_1"),
+            (shaft, "shaft 0 1 1", "invalid shaft constants"),
+            (shaft, "shaft 1 0 1", "invalid shaft constants"),
+            (shaft, "shaft 1 1 -1", "invalid shaft constants"),
             ("aerodynamics given", "aerodynamics other", "unsupported aerodynamics"),
             ("substeps 4", "substeps 0", "invalid substep count"),
             ("substeps 4", "substeps 2.5", "invalid substep count"),
@@ -1191,14 +1232,59 @@ def check_physics(executable):
         rejected("basis needs a modal model", "basis", 0.0, table(drives))
         rejected("no finite observations", "infer", 0.0, table(drives), table(np.full((count, 1), np.nan), ["B1Flap"]))
         wrong = d / "wrong-state"
+        wrong.write_text("FASTFARM_PHYSICS_STATE_1\n0 1\n" + "0 0 0 0\n" * 6)
+        rejected("unsupported FASTFARM_PHYSICS_STATE_1", "rollout", 0.0, table(drives), wrong)
+        rejected("unsupported FASTFARM_PHYSICS_STATE_1", "tangent", h, table(given), dh, table(du), state(start), wrong)
+        wrong.write_text("FASTFARM_PHYSICS_STATE_2\n0 1\n" + "0 0 0 0\n" * 6)
+        rejected("unexpected number of numeric fields", "rollout", 0.0, table(drives), wrong)
         wrong.write_text("FASTFARM_MODAL_STATE_2\n5 2\n")
         rejected("invalid initial state", "rollout", 0.0, table(drives), wrong)
+
+
+def check_modal_reference(executable, reference):
+    """Compare all command outputs byte for byte on the same blade1.wm inputs."""
+    example = Path(__file__).resolve().parent / "examples/nrel5mw"
+    with tempfile.TemporaryDirectory() as folder, ZipFile(example / "reference-data.zip") as bundle:
+        d = Path(folder)
+        drivers = d / "drivers.tsv"
+        drivers.write_bytes(bundle.read("test/s137/plus1_5/drivers.tsv"))
+
+        def compare(mode, *args, h="0.015"):
+            outputs = []
+            for index, binary in enumerate((reference, executable)):
+                output = d / f"{mode}-{h}-{index}"
+                command = [binary, "--world-model", mode, example / "blade1.wm", h, drivers, output, *args]
+                subprocess.run(command, check=True, capture_output=True)
+                outputs.append(output)
+            assert outputs[0].read_bytes() == outputs[1].read_bytes(), mode
+            return outputs[0]
+
+        for mode in ("state", "basis"):
+            compare(mode)
+        compare("tangent", "0.25", drivers)
+        prediction, healthy = compare("rollout"), compare("rollout", h="0")
+        with prediction.open() as stream:
+            columns = stream.readline().split()
+        width = (len(columns) + 1) // 2
+        observed = np.loadtxt(prediction, skiprows=1)[:, :width]
+        delta = observed.copy()
+        delta[:, 1:] -= np.loadtxt(healthy, skiprows=1)[:, 1:width]
+        for name, values in (("observed", observed), ("delta", delta)):
+            np.savetxt(d / name, values, header=" ".join(columns[:width]), comments="")
+        compare("adjoint", d / "observed")
+        compare("infer", d / "observed", h="0")
+        compare("infer-delta", d / "delta", h="0")
+        print("blade1.wm: all seven commands match the reference byte for byte.")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("fastfarm", type=Path)
-    executable = parser.parse_args().fastfarm.resolve(strict=True)
+    parser.add_argument("--modal-reference", type=Path, help="FAST.Farm executable for byte comparisons on blade1.wm")
+    args = parser.parse_args()
+    executable = args.fastfarm.resolve(strict=True)
+    if args.modal_reference:
+        check_modal_reference(executable, args.modal_reference.resolve(strict=True))
     check(executable)
     check_physics(executable)
     check_rotor_schedules(executable)

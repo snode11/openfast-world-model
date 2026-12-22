@@ -6,10 +6,11 @@
 ! terms follow from one kinetic energy, so the rotor and the blades act on each other in pairs:
 !
 !   blade  q'' + (C + 2 S:[w]) q' + (K + S:X + Omega**2 cos(cone)**2 Kt + gz Kw) q = F + P'g - Z'X z
-!   rotor  J Omega' + (moment of the blade motion relative to a rigid blade) = sum(Q + Qgravity) - N Tg
+!   rotor  Jr Omega' + (moment of the blade motion relative to a rigid blade) = sum(Q + Qgravity) - Ts
+!   shaft  theta' = Omega - omega_g/N, Ts = Ks theta + Cs theta', Jg omega_g' = Ts/N - Tg
 !
 ! where [w] is the cross-product matrix, X = [w'] + [w]**2, and S, Z, P are inertia integrals of the
-! mode shapes. The power is P = eta N Tg Omega. Only blade 1 carries the stiffness change h. Angles
+! mode shapes. The power is P = eta Tg omega_g. Only blade 1 carries the stiffness change h. Angles
 ! are in radians and all other quantities in SI units with mass-normalized modes.
 module FAST_Farm_WorldModel_Physics
    use, intrinsic :: ieee_arithmetic, only: ieee_value, ieee_quiet_nan
@@ -18,6 +19,7 @@ module FAST_Farm_WorldModel_Physics
    private
    integer, parameter, public :: nmode = 4, nblade = 3
    integer, parameter, public :: out_displacement = 1, out_velocity = 2, out_azimuth = 3, out_speed = 4, out_power = 5
+   integer, parameter, public :: out_twist = 6, out_gen_speed = 7
    public :: RotorModel, RotorState, RotorInput, advance_interval, reverse_interval
    public :: static_start, reverse_start, observe_rotor, reverse_observe
    real(wp), parameter :: pi = acos(-1._wp), rpm = pi/30, degree = pi/180
@@ -28,7 +30,8 @@ module FAST_Farm_WorldModel_Physics
    integer, parameter :: nr = nmode+1, ncol = jh, ny = nmode*nblade+1
 
    type RotorModel
-      real(wp) :: dt, hmin, hmax, gear, efficiency, inertia, tilt, cone, gravity, psi0, omega0
+      real(wp) :: dt, hmin, hmax, gear, efficiency, rotor_inertia, tilt, cone, gravity, psi0, omega0
+      real(wp) :: generator_inertia, shaft_stiffness, shaft_damping
       integer :: substeps = 1
       ! Structure, its change with h, and the stiffening by centrifugal tension and by blade weight.
       real(wp), dimension(nmode,nmode) :: k0, kz, c0, cz, kt, kw
@@ -47,7 +50,7 @@ module FAST_Farm_WorldModel_Physics
    ! with the rotor but not with the pitch, along the root axes. It stays continuous when the pitch
    ! rate jumps, unlike q'.
    type RotorState
-      real(wp) :: psi = 0, omega = 0, q(nmode,nblade) = 0, v(nmode,nblade) = 0
+      real(wp) :: psi = 0, omega = 0, twist = 0, gen_speed = 0, q(nmode,nblade) = 0, v(nmode,nblade) = 0
    end type
 
    ! Inputs at one instant, their direction or their cotangent. The rates belong to midpoints only.
@@ -169,7 +172,7 @@ contains
    end function
 
    ! Residual r of blade b and its Jacobian. Rows 1:nmode are the modal equations. Row nmode+1 is the
-   ! shaft moment that the blade motion adds to J Omega'. p and acc are q' and q''. The prescribed
+   ! shaft moment that the blade motion adds to Jr Omega'. p and acc are q' and q''. The prescribed
    ! load and torque enter with coefficient -1 and are left to the caller.
    subroutine blade_terms(m, b, h, psi, omega, accel, beta, rate, q, p, acc, r, jac)
       type(RotorModel), intent(in) :: m
@@ -254,14 +257,32 @@ contains
       end subroutine
    end subroutine
 
+   ! Eliminate the linear shaft equations at the same midpoint as the blades. The columns are
+   ! initial twist, initial generator speed, midpoint rotor speed and midpoint generator torque.
+   ! Rows give shaft torque, twist rate and generator acceleration. For B = Cs + half*Ks,
+   ! Ts = Ks*theta0 + B*(Omega_mid - (omega_g0 + half*(Ts/N - Tg)/Jg)/N).
+   pure function shaft_map(m, half) result(a)
+      type(RotorModel), intent(in) :: m
+      real(wp), intent(in) :: half
+      real(wp) :: a(3,4), b, ratio
+      b = m%shaft_damping+half*m%shaft_stiffness
+      ratio = half/(m%generator_inertia*m%gear)
+      a(1,:) = [m%shaft_stiffness, -b/m%gear, b, b*ratio]/(1+b*ratio/m%gear)
+      a(3,:) = a(1,:)/m%gear
+      a(3,4) = a(3,4)-1
+      a(3,:) = a(3,:)/m%generator_inertia
+      a(2,:) = [0._wp, -1/m%gear, 1._wp, 0._wp]-half*a(3,:)/m%gear
+   end function
+
    ! Implicit midpoint of one structural step of length 2*half with midpoint inputs u. The unknowns
    ! are the midpoint q' of the three blades and Omega'. On return jac holds the blade Jacobians and
    ! left the matrix of the converged step, which the tangent and the adjoint reuse.
-   subroutine middle(m, h, half, u, x, p0, pm, accel, jac, left)
+   subroutine middle(m, h, half, u, x, shaft, p0, pm, accel, jac, left)
       type(RotorModel), intent(in) :: m
       real(wp), intent(in) :: h, half
       type(RotorInput), intent(in) :: u
       type(RotorState), intent(in) :: x
+      real(wp), intent(in) :: shaft(3,4)
       real(wp), intent(out) :: p0(nmode,nblade), pm(nmode,nblade), accel, jac(nr,ncol,nblade), left(ny,ny)
       real(wp) :: change(ny), res(ny), r(nr), psi, omega
       integer :: b, i, trial
@@ -274,8 +295,9 @@ contains
          omega = merge(u%omega, x%omega+half*accel, m%prescribed)
          psi = merge(u%psi, x%psi+half*omega, m%prescribed)
          left = 0
-         res(ny) = m%inertia*accel+m%gear*u%generator-sum(u%torque)
-         left(ny,ny) = m%inertia
+         res(ny) = m%rotor_inertia*accel-sum(u%torque) &
+                   +dot_product(shaft(1,:),[x%twist,x%gen_speed,omega,u%generator])
+         left(ny,ny) = m%rotor_inertia+half*shaft(1,3)
          do b=1,nblade
             call blade_terms(m, b, h, psi, omega, accel, u%pitch(b), u%pitch_rate(b), &
                              x%q(:,b)+half*pm(:,b), pm(:,b), (pm(:,b)-p0(:,b))/half, r, jac(:,:,b))
@@ -320,11 +342,12 @@ contains
       type(RotorState), intent(inout) :: x, dx
       real(wp) :: jac(nr,ncol,nblade), left(ny,ny), rhs(ny), z(nmode,nmode), r(nr), d(ncol)
       real(wp), dimension(nmode,nblade) :: p0, pm, dp0, dpm
-      real(wp) :: accel, daccel
+      real(wp) :: accel, daccel, shaft(3,4)
       integer :: b, i
       z = modal(m,skew(zhat))
-      call middle(m, h, half, u, x, p0, pm, accel, jac, left)
-      rhs(ny) = m%gear*du%generator-sum(du%torque)
+      shaft = shaft_map(m,half)
+      call middle(m, h, half, u, x, shaft, p0, pm, accel, jac, left)
+      rhs(ny) = dot_product(shaft(1,:),[dx%twist,dx%gen_speed,dx%omega,du%generator])-sum(du%torque)
       do b=1,nblade
          dp0(:,b) = dx%v(:,b)+matmul(z, du%pitch_rate(b)*x%q(:,b)+u%pitch_rate(b)*dx%q(:,b))
          d = 0
@@ -348,17 +371,23 @@ contains
       rhs = -solve(left, rhs)
       dpm = reshape(rhs(:ny-1), [nmode,nblade])
       daccel = rhs(ny)
-      call finish(x, u%pitch_rate, 0*x%q, pm, p0, accel)
-      call finish(dx, u%pitch_rate, x%q, dpm, dp0, daccel)
+      call finish(x, u, 0*x%q, pm, p0, accel)
+      call finish(dx, du, x%q, dpm, dp0, daccel)
    contains
       ! moved is the new q of the base state, which only the direction needs.
-      subroutine finish(s, rate, moved, mid, first, a)
+      subroutine finish(s, input, moved, mid, first, a)
          type(RotorState), intent(inout) :: s
-         real(wp), intent(in) :: rate(nblade), moved(nmode,nblade), mid(nmode,nblade), first(nmode,nblade), a
+         type(RotorInput), intent(in) :: input
+         real(wp), intent(in) :: moved(nmode,nblade), mid(nmode,nblade), first(nmode,nblade), a
+         real(wp) :: omega, rates(2)
          integer :: j
+         omega = merge(input%omega, s%omega+half*a, m%prescribed)
+         rates = matmul(shaft(2:3,:),[s%twist,s%gen_speed,omega,input%generator])
+         s%twist = s%twist+2*half*rates(1)
+         s%gen_speed = s%gen_speed+2*half*rates(2)
          s%q = s%q+2*half*mid
          do j=1,nblade
-            s%v(:,j) = 2*mid(:,j)-first(:,j)-matmul(z, rate(j)*s%q(:,j)+du%pitch_rate(j)*moved(:,j))
+            s%v(:,j) = 2*mid(:,j)-first(:,j)-matmul(z, u%pitch_rate(j)*s%q(:,j)+du%pitch_rate(j)*moved(:,j))
          end do
          if (.not.m%prescribed) then
             s%psi = s%psi+2*half*s%omega+2*half**2*a
@@ -389,10 +418,11 @@ contains
       type(RotorInput), intent(inout) :: ubar
       real(wp) :: jac(nr,ncol,nblade), left(ny,ny), mu(ny), z(nmode,nmode), g(ncol)
       real(wp), dimension(nmode,nblade) :: p0, pm, p0bar
-      real(wp) :: accel, end(nmode)
+      real(wp) :: accel, end(nmode), shaft(3,4), shaft_bar(4)
       integer :: b, i
       z = modal(m,skew(zhat))
-      call middle(m, h, half, u, x, p0, pm, accel, jac, left)
+      shaft = shaft_map(m,half)
+      call middle(m, h, half, u, x, shaft, p0, pm, accel, jac, left)
       if (m%prescribed) call given_rotor(jac, left)
       do b=1,nblade
          end = x%q(:,b)+2*half*pm(:,b)
@@ -402,9 +432,10 @@ contains
          mu(i+1:i+nmode) = 2*half*lambda%q(:,b)+2*lambda%v(:,b)
       end do
       p0bar = -lambda%v
+      shaft_bar = 2*half*matmul([lambda%twist,lambda%gen_speed],shaft(2:3,:))
       mu(ny) = 0
       if (.not.m%prescribed) then
-         mu(ny) = 2*half*lambda%omega+2*half**2*lambda%psi
+         mu(ny) = 2*half*lambda%omega+2*half**2*lambda%psi+half*shaft_bar(3)
          lambda%omega = lambda%omega+2*half*lambda%psi
       end if
       mu = -solve(transpose(left), mu)
@@ -431,8 +462,16 @@ contains
          ubar%accel = ubar%accel-mu(ny)
       else
          ubar%torque = ubar%torque-mu(ny)
-         ubar%generator = ubar%generator+m%gear*mu(ny)
+         shaft_bar = shaft_bar+mu(ny)*shaft(1,:)
       end if
+      lambda%twist = lambda%twist+shaft_bar(1)
+      lambda%gen_speed = lambda%gen_speed+shaft_bar(2)
+      if (m%prescribed) then
+         ubar%omega = ubar%omega+shaft_bar(3)
+      else
+         lambda%omega = lambda%omega+shaft_bar(3)
+      end if
+      ubar%generator = ubar%generator+shaft_bar(4)
    end subroutine
 
    ! One driver interval from row a to row b, in equal structural steps. Without an aerodynamic model
@@ -499,6 +538,10 @@ contains
       type(RotorState), intent(inout) :: x, dx
       real(wp) :: r(nr), jac(nr,ncol)
       integer :: b
+      x%twist = 0
+      dx%twist = 0
+      x%gen_speed = m%gear*x%omega
+      dx%gen_speed = m%gear*dx%omega
       x%v = 0
       dx%v = 0
       do b=1,nblade
@@ -543,6 +586,9 @@ contains
          ubar%pitch(b) = ubar%pitch(b)+g(jpitch)
          hbar = hbar+g(jh)
       end do
+      lambda%omega = lambda%omega+m%gear*lambda%gen_speed
+      lambda%twist = 0
+      lambda%gen_speed = 0
       lambda%q = 0
       lambda%v = 0
    end subroutine
@@ -554,7 +600,7 @@ contains
       real(wp), intent(out) :: y(:), dy(:)
       real(wp) :: gain
       integer :: i
-      gain = m%efficiency*m%gear/1000
+      gain = m%efficiency/1000
       do i=1,m%ny
          select case (m%kind(i))
          case (out_displacement)
@@ -569,9 +615,15 @@ contains
          case (out_speed)
             y(i) = x%omega/rpm
             dy(i) = dx%omega/rpm
+         case (out_twist)
+            y(i) = x%twist
+            dy(i) = dx%twist
+         case (out_gen_speed)
+            y(i) = x%gen_speed/rpm
+            dy(i) = dx%gen_speed/rpm
          case (out_power)
-            y(i) = gain*u%generator*x%omega
-            dy(i) = gain*(du%generator*x%omega+u%generator*dx%omega)
+            y(i) = gain*u%generator*x%gen_speed
+            dy(i) = gain*(du%generator*x%gen_speed+u%generator*dx%gen_speed)
          end select
       end do
    end subroutine
@@ -585,7 +637,7 @@ contains
       type(RotorInput), intent(inout) :: ubar
       real(wp) :: gain
       integer :: i, b
-      gain = m%efficiency*m%gear/1000
+      gain = m%efficiency/1000
       do i=1,m%ny
          b = m%blade(i)
          select case (m%kind(i))
@@ -597,9 +649,13 @@ contains
             lambda%psi = lambda%psi+seed(i)/degree
          case (out_speed)
             lambda%omega = lambda%omega+seed(i)/rpm
+         case (out_twist)
+            lambda%twist = lambda%twist+seed(i)
+         case (out_gen_speed)
+            lambda%gen_speed = lambda%gen_speed+seed(i)/rpm
          case (out_power)
-            lambda%omega = lambda%omega+seed(i)*gain*u%generator
-            ubar%generator = ubar%generator+seed(i)*gain*x%omega
+            lambda%gen_speed = lambda%gen_speed+seed(i)*gain*u%generator
+            ubar%generator = ubar%generator+seed(i)*gain*x%gen_speed
          end select
       end do
    end subroutine

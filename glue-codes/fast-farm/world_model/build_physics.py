@@ -18,7 +18,7 @@ from scipy.special import roots_jacobi
 
 from material_case import inside, lines, scalar
 
-HEADER = "FASTFARM_PHYSICS_1"
+HEADER = "FASTFARM_PHYSICS_2"
 ZONE = (0.35, 0.55)
 FLAP, EDGE = range(2)
 
@@ -49,6 +49,9 @@ class Turbine:
         self.cone, self.tilt = cones[0], number(elastodyn, "ShftTilt")
         self.azimuth, self.speed = (number(elastodyn, x) for x in ("Azimuth", "RotSpeed"))
         self.hub_inertia, self.generator_inertia = (number(elastodyn, x) for x in ("HubIner", "GenIner"))
+        self.shaft_stiffness, self.shaft_damping = (number(elastodyn, x) for x in ("DTTorSpr", "DTTorDmp"))
+        if self.generator_inertia <= 0 or self.shaft_stiffness <= 0 or self.shaft_damping < 0:
+            raise ValueError("invalid GenIner, DTTorSpr or DTTorDmp")
         self.gear = number(elastodyn, "GBRatio")
         if number(elastodyn, "GBoxEff") != 100:
             raise ValueError("the power relation assumes a lossless gearbox")
@@ -231,9 +234,7 @@ def structure(turbine, archive, zone=ZONE):
     rigid = np.cross(axis, radius[:, None] * np.array([0, 0, 1.0]))
     turning = np.hstack([rigid, np.tile(axis, (len(rigid), 1))]).ravel()
     blade_inertia = turning @ blade.mass @ turning
-    result["inertia"] = (
-        3 * blade_inertia + turbine.hub_inertia + turbine.generator_inertia * turbine.gear**2
-    )
+    result["rotor_inertia"] = 3 * blade_inertia + turbine.hub_inertia
     result["shapes"] = np.einsum("jk,kai->jai", blade.shape, modes)
     result["rotations"] = np.einsum("jk,kai->jai", blade.shape, phi.reshape(-1, 6, 4)[:, 3:])
     result["frequency_hz"] = np.sqrt(squares) / (2 * np.pi)
@@ -259,6 +260,7 @@ def output_channels(shapes, stations):
     for b in (2, 3):
         for a, axis in ((FLAP, "x"), (EDGE, "y")):
             rows.append((f"B{b}N{tip:03d}_TD{axis}r", "displacement", b, shapes[-1, a]))
+    rows += [("ShaftTwist_rad", "twist", 0, zero), ("GenSpeed", "gen_speed", 0, zero)]
     rows += [("Azimuth", "azimuth", 0, zero), ("RotSpeed", "speed", 0, zero), ("GenPwr", "power", 0, zero)]
     return rows
 
@@ -275,7 +277,8 @@ def write_physics(path, model, channels):
         f"outputs {len(channels)}",
         "step_range " + vector([model["dt"], *model["stiffness_range"]]),
         f"substeps {model['substeps']}",
-        "rotor " + vector([model[x] for x in ("gear", "efficiency", "inertia")]),
+        "rotor " + vector([model[x] for x in ("gear", "efficiency", "rotor_inertia")]),
+        "shaft " + vector([model[x] for x in ("generator_inertia", "shaft_stiffness", "shaft_damping")]),
         "attitude " + vector([model[x] for x in ("tilt", "cone", "gravity")]),
         "start " + vector([model["azimuth"], model["speed"]]),
     ]
@@ -292,6 +295,7 @@ def write_physics(path, model, channels):
 
 def model_values(turbine, matrices, dt=0.025, substeps=4, stiffness_range=(-0.02, 0.02)):
     keys = ("gear", "efficiency", "tilt", "cone", "gravity", "azimuth", "speed")
+    keys += ("generator_inertia", "shaft_stiffness", "shaft_damping")
     return dict(matrices, dt=dt, substeps=substeps, stiffness_range=stiffness_range, **{k: getattr(turbine, k) for k in keys})
 
 
@@ -315,7 +319,7 @@ def main():
         model_values(turbine, matrices, args.dt, args.substeps),
         output_channels(matrices["shapes"], args.stations),
     )
-    shown = {k: matrices[k] for k in ("frequency_hz", "kz", "kt", "kw", "arm", "part", "inertia", "checks")}
+    shown = {k: matrices[k] for k in ("frequency_hz", "kz", "kt", "kw", "arm", "part", "rotor_inertia", "checks")}
     shown["damping_ratio"] = np.diag(matrices["c0"]) / (4 * np.pi * matrices["frequency_hz"])
     print(json.dumps(shown, indent=2, default=lambda x: np.asarray(x).tolist()))
 

@@ -19,7 +19,7 @@ import numpy as np
 from moment_budget import SPANS, gravity
 from moment_checks import DT, STATION, error, rate, rms
 from moment_checks import Blade as Sections
-from physics_checks import GEAR, RPM
+from physics_checks import RPM
 from structure_checks import (
     MATRICES, SUBSTEPS, Blade, Case, Turbine, compare, half_difference, make, native_seen, seen, simulate,
 )
@@ -106,6 +106,7 @@ def start_checks(runs, truth):
     out["healthy_and_flap_derivative_within_5pct"] = bool(
         max(*limits, out["tip_flap"]["half_difference_relative_error"]) <= START_LIMIT
     )
+    out["edge_derivative_within_5pct"] = bool(out["tip_edge"]["half_difference_relative_error"] <= START_LIMIT)
     return out
 
 
@@ -115,7 +116,7 @@ def derivative_checks(backend, rows):
     out = {}
     for name, columns in (("native rotor motion", 21), ("free rotor", 19)):
         u, names = rows[:, :columns], DRIVERS[:columns]
-        size = np.r_[np.ones(ny - 3), 360, 10, 1000]
+        size = np.r_[np.ones(ny - 5), 0.01, 1000, 360, 10, 1000]
         direction = rng.normal(size=u.shape) * np.r_[[0.3] * 3, 1, [100.0] * 3, [10.0] * 12, 2, 0.2][:columns]
         table = backend.table(u, names)
         entry = {}
@@ -183,13 +184,14 @@ def loads_from_motion(model, case, blade):
     return out
 
 
-def offline_free_rotor(model, inertia, turbine, rows, shaft=None, count=8):
+def offline_free_rotor(model, rotor_inertia, turbine, rows, shaft=None, count=8):
     """Rotor speed of the coupled equations by fourth-order Runge-Kutta.
 
     `shaft` gives the torsional stiffness and damping between hub and generator; None is rigid.
     """
     e, big, s, soft = model.coupling(0.0)
-    fast = turbine.generator_inertia * turbine.gear**2 if shaft else 0.0
+    fast = turbine.generator_inertia * turbine.gear**2
+    inertia = rotor_inertia if shaft else rotor_inertia + fast
     start = []
     for b in range(3):
         pull = gravity(np.array([np.deg2rad(rows[0, 19]) + 2 * np.pi * b / 3]))[0]
@@ -213,12 +215,12 @@ def offline_free_rotor(model, inertia, turbine, rows, shaft=None, count=8):
         total = u[4:7].sum() * 1e3 - torque - 2 * omega * ((v @ s).sum() - np.einsum("bi,ij,bj->", v, soft, q))
         total += np.einsum("ba,ai,bi->", change, model.part, q)
         total -= np.einsum("b,bi,ij,bj->", change[:, 2], q, model.weight_tension, q) / 2
-        mass = inertia - fast + 2 * (q @ s).sum() - np.einsum("bi,ij,bj->", q, soft, q)
+        mass = inertia + 2 * (q @ s).sum() - np.einsum("bi,ij,bj->", q, soft, q)
         speeding = (total - (reach * load).sum()) / (mass - (reach**2).sum())
         slowing = (torque - brake) / fast if shaft else speeding
         return np.r_[omega, speeding, v.ravel(), (load - speeding * reach).ravel(), omega - generator, slowing]
 
-    speeds, dt = [state[1]], DT / count
+    samples, dt = [state[[1, 26, 27]]], DT / count
     for i in range(len(rows) - 1):
         for j in range(count):
             u = [rows[i] + (rows[i + 1] - rows[i]) * (j + share) / count for share in (0, 0.5, 1)]
@@ -226,8 +228,9 @@ def offline_free_rotor(model, inertia, turbine, rows, shaft=None, count=8):
             b = slope(state + dt / 2 * a, u[1])
             c = slope(state + dt / 2 * b, u[1])
             state = state + dt / 6 * (a + 2 * b + 2 * c + slope(state + dt * c, u[2]))
-        speeds.append(state[1])
-    return np.array(speeds) / RPM
+        samples.append(state[[1, 26, 27]])
+    speed, twist, generator = np.array(samples).T
+    return {"RotSpeed": speed / RPM, "ShaftTwist_rad": twist, "GenSpeed": generator * turbine.gear / RPM}
 
 
 def shaft_properties(fst):
@@ -237,43 +240,73 @@ def shaft_properties(fst):
     return [float(scalar(elastodyn, x)[1].group()) for x in ("DTTorSpr", "DTTorDmp")]
 
 
-def free_rotor_checks(backend, model, case, rows, turbine, inertia, shaft):
-    """Rotor speed from the native aerodynamic and generator torque.
-
-    Nodal loads are recorded for blade 1 only. Blades 2 and 3 take either the loads of blade 1 or the
-    loads that reproduce their own recorded motion. The model has a rigid shaft and the native run a
-    flexible one, so the offline equations are also solved with the shaft of the native inputs.
-    """
+def free_rotor_checks(backend, model, case, rows, turbine, rotor_inertia, shaft):
+    """Compare the coupled shaft to native motion and independent low-speed-side RK4 equations."""
     n = len(rows)
-    native, speed, out = case.data["RotSpeed"][:n], backend.names.index("RotSpeed"), {}
+    native = case.data["RotSpeed"][:n]
+    np.testing.assert_array_equal(shaft, [turbine.shaft_stiffness, turbine.shaft_damping])
+    out = dict(
+        rotor_inertia_kg_m2=rotor_inertia, generator_inertia_kg_m2=turbine.generator_inertia,
+        shaft_stiffness_Nm_per_rad=shaft[0], shaft_damping_Nm_s_per_rad=shaft[1],
+    )
 
     def misses(values, truth=native):
         return {w: rms((values - truth)[span]) for w, span in SPANS.items()}
 
+    def ratio(coarse, fine, truth):
+        errors = misses(coarse, truth)
+        return {w: x / errors[w] for w, x in misses(coarse, fine).items()}
+
+    def run(u, steps):
+        table = backend.table(u, DRIVERS[:u.shape[1]])
+        y = backend.series("rollout", 0.0, table, substeps=steps)
+        return {k: y[:, backend.names.index(k)] for k in ("RotSpeed", "ShaftTwist_rad", "GenSpeed", "GenPwr")}
+
+    def generator_halving(coarse, fine):
+        return {k: ratio(coarse[k], fine[k], case.data[k][:n]) for k in ("GenSpeed", "GenPwr")}
+
+    def generator_checks(u, coarse, fine):
+        idle = u.copy()
+        idle[:, 3] = 0
+        unloaded = run(idle, SUBSTEPS)["GenPwr"]
+        identity = turbine.efficiency * u[:, 3] * coarse["GenSpeed"] * RPM
+        np.testing.assert_allclose(coarse["GenPwr"], identity, rtol=1e-13, atol=0)
+        np.testing.assert_array_equal(unloaded, 0)
+        active = identity != 0
+        return dict(
+            generator_speed_rmse_rpm=misses(coarse["GenSpeed"], case.data["GenSpeed"][:n]),
+            power_rmse_kw=misses(coarse["GenPwr"], case.data["GenPwr"][:n]),
+            power_identity_largest_relative_error=abs(coarse["GenPwr"][active] / identity[active] - 1).max(initial=0),
+            largest_power_without_generator_torque_kw=abs(unloaded).max(),
+            generator_step_halving_change_over_native_error=generator_halving(coarse, fine),
+        )
+
     matched = rows.copy()
     matched[:, 11:19] = np.hstack([loads_from_motion(model, case, b) for b in (2, 3)])
     for name, u in (("blade 1 loads on every blade", rows), ("blades 2 and 3 matching their motion", matched)):
-        table = backend.table(u[:, :19], DRIVERS[:19])
-        runs = {k: backend.series("rollout", 0.0, table, substeps=k)[:, speed] for k in (SUBSTEPS, 2 * SUBSTEPS, 16)}
-        rigid = offline_free_rotor(model, inertia, turbine, u)
-        halving = misses(runs[SUBSTEPS], runs[2 * SUBSTEPS])
+        runs = {k: run(u[:, :19], k) for k in (SUBSTEPS, 2 * SUBSTEPS, 16)}
+        coarse, fine = runs[SUBSTEPS], runs[2 * SUBSTEPS]
+        rigid = offline_free_rotor(model, rotor_inertia, turbine, u)
+        flexible = offline_free_rotor(model, rotor_inertia, turbine, u, shaft)
         out[name] = dict(
-            rmse_rpm=misses(runs[SUBSTEPS]),
-            rmse_with_flexible_shaft_offline_rpm=misses(offline_free_rotor(model, inertia, turbine, u, shaft)),
-            largest_difference_from_offline_rigid_shaft_rpm={k: abs(v - rigid).max() for k, v in runs.items()},
-            step_halving_change_over_native_error={w: x / misses(runs[SUBSTEPS])[w] for w, x in halving.items()},
+            rmse_rpm=misses(coarse["RotSpeed"]),
+            rmse_with_flexible_shaft_offline_rpm=misses(flexible["RotSpeed"]),
+            rmse_with_rigid_shaft_offline_rpm=misses(rigid["RotSpeed"]),
+            largest_difference_from_offline_flexible_shaft={
+                key: {k: abs(v[key] - ref).max() for k, v in runs.items()} for key, ref in flexible.items()
+            },
+            step_halving_change_over_native_error=ratio(coarse["RotSpeed"], fine["RotSpeed"], native),
         )
-    result = backend.series("rollout", 0.0, backend.table(rows[:, :19], DRIVERS[:19]))
-    power, still = result[:, backend.names.index("GenPwr")], rows[:, :19].copy()
-    still[:, 3] = 0
-    unloaded = backend.series("rollout", 0.0, backend.table(still, DRIVERS[:19]))[:, backend.names.index("GenPwr")]
-    identity = turbine.efficiency * GEAR * rows[:, 3] * result[:, speed] * RPM
-    return out | dict(
-        native_speed_std_rpm={w: native[span].std() for w, span in SPANS.items()},
-        power_rmse_kw=misses(power, case.data["GenPwr"][:n]),
-        power_identity_largest_relative_error=abs(power / identity - 1).max(),
-        largest_power_without_generator_torque_kw=abs(unloaded).max(),
-    )
+        if u is rows:
+            out.update(generator_checks(u[:, :19], coarse, fine))
+    out["native_speed_std_rpm"] = {w: native[span].std() for w, span in SPANS.items()}
+    fine = run(rows, 2 * SUBSTEPS)
+    prescribed = generator_checks(rows, run(rows, SUBSTEPS), fine)
+    prescribed["generator_step_halving_from_8_substeps"] = generator_halving(fine, run(rows, 4 * SUBSTEPS))
+    for entry in (out, prescribed):
+        ratios = entry["generator_step_halving_change_over_native_error"]
+        entry["generator_step_halving_below_10pct"] = all(max(x.values()) < 0.10 for x in ratios.values())
+    return out, prescribed
 
 
 def main():
@@ -285,6 +318,8 @@ def main():
     agreement = json.loads((args.diagnostics / "agreement.json").read_text())
     if any(x["largest_relative_difference"] for x in agreement.values()):
         raise ValueError("diagnostic runs differ from the reference trajectories")
+    # Fix the order of products in SciPy's barycentric interpolation weights.
+    np.random.seed(0)
     inputs = args.native_pairs / "baseline-inputs"
     fst = inputs / "FarmInputs/FFTest_WT1.fst"
     turbine, sections = Turbine(fst), Sections(inputs)
@@ -345,9 +380,9 @@ def main():
             ),
             derivatives_and_restart=derivative_checks(backend, rows["base"]),
             weight_response=persistence_checks(backend),
-            free_rotor_with_native_torque=free_rotor_checks(
-                backend, offline, cases["base"], rows["base"], turbine, matrices["inertia"], shaft_properties(fst)
-            ),
+        )
+        result["free_rotor_with_native_torque"], result["prescribed_rotor_generator"] = free_rotor_checks(
+            backend, offline, cases["base"], rows["base"], turbine, matrices["rotor_inertia"], shaft_properties(fst)
         )
     print(json.dumps(result, indent=2, ensure_ascii=False, default=lambda x: np.asarray(x).tolist()))
 
