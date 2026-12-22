@@ -1,0 +1,83 @@
+{
+  "diag": {
+    "native_mean_m": 3.095085830825,
+    "native_std_m": 0.35905858834813437,
+    "tip_flap_error": {
+      "four modes": {
+        "rmse_m": 0.017331901482992764,
+        "mean_m": -0.01329936795611223,
+        "oscillation_m": 0.011114028116938615,
+        "rmse_over_native_std": 0.048270399442968286,
+        "rmse_over_native_mean": 0.005599812874453604
+      },
+      "all element coordinates": {
+        "rmse_m": 0.015417896885444295,
+        "mean_m": -0.012439402723787029,
+        "oscillation_m": 0.009108940895934755,
+        "rmse_over_native_std": 0.04293978026364734,
+        "rmse_over_native_mean": 0.004981411737242398
+      },
+      "four modes, sudden jump": {
+        "rmse_m": 0.017668754340874688,
+        "mean_m": -0.013246251207090953,
+        "oscillation_m": 0.011692805861589408,
+        "rmse_over_native_std": 0.04920855513346891,
+        "rmse_over_native_mean": 0.00570864761322792
+      }
+    }
+  },
+  "s91": {
+    "native_mean_m": 3.0072836968499996,
+    "native_std_m": 0.17175705264943314,
+    "tip_flap_error": {
+      "four modes": {
+        "rmse_m": 0.026612127605644537,
+        "mean_m": -0.012393841948246415,
+        "oscillation_m": 0.023549904829128197,
+        "rmse_over_native_std": 0.15494052322824584,
+        "rmse_over_native_mean": 0.008849224179787094
+      },
+      "all element coordinates": {
+        "rmse_m": 0.025949816280076074,
+        "mean_m": -0.011566802291265313,
+        "oscillation_m": 0.023229335972525793,
+        "rmse_over_native_std": 0.15108442931331192,
+        "rmse_over_native_mean": 0.008628988448032818
+      },
+      "four modes, sudden jump": {
+        "rmse_m": 0.02231215898500505,
+        "mean_m": -0.012403670824700416,
+        "oscillation_m": 0.018546735255688996,
+        "rmse_over_native_std": 0.12990534386116626,
+        "rmse_over_native_mean": 0.007419372840805167
+      }
+    }
+  },
+  "s137": {
+    "native_mean_m": 3.0325798014638887,
+    "native_std_m": 0.33411526690056864,
+    "tip_flap_error": {
+      "four modes": {
+        "rmse_m": 0.018936530526003366,
+        "mean_m": -0.012700798704636947,
+        "oscillation_m": 0.01404570755165256,
+        "rmse_over_native_std": 0.05667663947735379,
+        "rmse_over_native_mean": 0.00624436346798271
+      },
+      "all element coordinates": {
+        "rmse_m": 0.017294274212990512,
+        "mean_m": -0.011664066831069526,
+        "oscillation_m": 0.012768769146415495,
+        "rmse_over_native_std": 0.051761400708867394,
+        "rmse_over_native_mean": 0.005702825760641884
+      },
+      "four modes, sudden jump": {
+        "rmse_m": 0.01931760049862414,
+        "mean_m": -0.012682599936506984,
+        "oscillation_m": 0.014571250731318732,
+        "rmse_over_native_std": 0.05781717392869982,
+        "rmse_over_native_mean": 0.0063700221472487335
+      }
+    }
+  }
+}

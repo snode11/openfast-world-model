@@ -1,0 +1,207 @@
+{
+  "frequencies_hz": [
+    0.6925205165678631,
+    1.0862063194109792,
+    2.0382809822062145,
+    3.76214005545158,
+    4.911602171551008
+  ],
+  "zone_stiffness_projection_per_s2": [
+    [
+      6.807656640229314,
+      0.19539297031182917,
+      -4.221038300377359,
+      -3.40316385143007,
+      33.20199615170247
+    ],
+    [
+      0.1953929703117541,
+      11.222530195733407,
+      0.5103189703919342,
+      25.10242236838421,
+      7.971714549745534
+    ],
+    [
+      -4.221038300377435,
+      0.5103189703919727,
+      10.091148267017548,
+      3.746250353946017,
+      -21.740371137288044
+    ],
+    [
+      -3.4031638514298717,
+      25.10242236838423,
+      3.746250353945629,
+      99.5103238055085,
+      4.286475952133315
+    ],
+    [
+      33.20199615170245,
+      7.971714549745007,
+      -21.74037113728791,
+      4.2864759521340305,
+      171.708001818896
+    ]
+  ],
+  "healthy_one_percent_moment_rms_nm": 15050.216053164328,
+  "cancellation": {
+    "s91": {
+      "direct_term_rms_nm": 14318.600190554536,
+      "half_difference_rms_nm": 922.0308312139784,
+      "ratio": 15.52941583493706,
+      "initial_nm": 31.21484999999666
+    },
+    "s137": {
+      "direct_term_rms_nm": 14576.572876034837,
+      "half_difference_rms_nm": 987.3909935877025,
+      "ratio": 14.762716057466358,
+      "initial_nm": 31.218699999997625
+    }
+  },
+  "native": {
+    "held_aerodynamic_samples": {
+      "table_range_m_per_s": [
+        5.5,
+        10.5
+      ],
+      "relative_wind_range_m_per_s": [
+        1.6144371184411286,
+        9.329939028281762
+      ],
+      "sample_share": 0.015651373331287403,
+      "sample_share_after_1s": 0.0
+    },
+    "load_balance": {
+      "+-1%, dt 1.25 ms": {
+        "native_half_difference_rms_nm": 1031.3512099937736,
+        "static_torsion_change_error": 0.5395496137798785,
+        "none torsion; flap 1, edge 1": 0.4951096909254016,
+        "none torsion; flap 1-2, edge 1": 0.3633380136162664,
+        "none torsion; flap 1-2, edge 1-2": 0.36158127500655224,
+        "none torsion; flap 1-3, edge 1": 0.30259084122861435,
+        "none torsion; flap 1-3, edge 1-2": 0.30066735497402425,
+        "none torsion; all stations": 0.29932793572701866,
+        "quasi-static torsion; flap 1, edge 1": 0.45005028658663354,
+        "quasi-static torsion; flap 1-2, edge 1": 0.2988602311953131,
+        "quasi-static torsion; flap 1-2, edge 1-2": 0.2972060286761511,
+        "quasi-static torsion; flap 1-3, edge 1": 0.23796896822053387,
+        "quasi-static torsion; flap 1-3, edge 1-2": 0.2362259244015843,
+        "quasi-static torsion; all stations": 0.2347607069438508,
+        "native torsion; flap 1, edge 1": 0.42909689951557795,
+        "native torsion; flap 1-2, edge 1": 0.26394635786528775,
+        "native torsion; flap 1-2, edge 1-2": 0.2627020124925572,
+        "native torsion; flap 1-3, edge 1": 0.20215301827598456,
+        "native torsion; flap 1-3, edge 1-2": 0.2011314864520858,
+        "native torsion; all stations": 0.20044757801604604
+      },
+      "+-2%, dt 1.25 ms": {
+        "native_half_difference_rms_nm": 2065.263367672884,
+        "static_torsion_change_error": 0.5327885929596973,
+        "none torsion; flap 1, edge 1": 0.45652401093751893,
+        "none torsion; flap 1-2, edge 1": 0.3503713527559729,
+        "none torsion; flap 1-2, edge 1-2": 0.3485781171964934,
+        "none torsion; flap 1-3, edge 1": 0.2920682538958036,
+        "none torsion; flap 1-3, edge 1-2": 0.2901279112175732,
+        "none torsion; all stations": 0.2886859762014146,
+        "quasi-static torsion; flap 1, edge 1": 0.4074876208532956,
+        "quasi-static torsion; flap 1-2, edge 1": 0.28325606432585343,
+        "quasi-static torsion; flap 1-2, edge 1-2": 0.2815427387132667,
+        "quasi-static torsion; flap 1-3, edge 1": 0.22469710736474663,
+        "quasi-static torsion; flap 1-3, edge 1-2": 0.22291027037925257,
+        "quasi-static torsion; all stations": 0.2212872129983566,
+        "native torsion; flap 1, edge 1": 0.3801126679095598,
+        "native torsion; flap 1-2, edge 1": 0.2437943200584,
+        "native torsion; flap 1-2, edge 1-2": 0.242468317790327,
+        "native torsion; flap 1-3, edge 1": 0.18551175121082628,
+        "native torsion; flap 1-3, edge 1-2": 0.18443811481856567,
+        "native torsion; all stations": 0.1835562924162052
+      },
+      "+-1%, dt 0.625 ms": {
+        "native_half_difference_rms_nm": 1043.0501763465663,
+        "static_torsion_change_error": 0.5419661759938146,
+        "none torsion; flap 1, edge 1": 0.5074023492759133,
+        "none torsion; flap 1-2, edge 1": 0.3711410162609162,
+        "none torsion; flap 1-2, edge 1-2": 0.36929159334249456,
+        "none torsion; flap 1-3, edge 1": 0.3107993850035843,
+        "none torsion; flap 1-3, edge 1-2": 0.3088203119946518,
+        "none torsion; all stations": 0.3074071769553493,
+        "quasi-static torsion; flap 1, edge 1": 0.4638468766799339,
+        "quasi-static torsion; flap 1-2, edge 1": 0.3088402765639229,
+        "quasi-static torsion; flap 1-2, edge 1-2": 0.30706859099126776,
+        "quasi-static torsion; flap 1-3, edge 1": 0.24861984941379947,
+        "quasi-static torsion; flap 1-3, edge 1-2": 0.24679703907094364,
+        "quasi-static torsion; all stations": 0.24525059112343187,
+        "native torsion; flap 1, edge 1": 0.4431138393463716,
+        "native torsion; flap 1-2, edge 1": 0.274107607609464,
+        "native torsion; flap 1-2, edge 1-2": 0.2727179143223872,
+        "native torsion; flap 1-3, edge 1": 0.21309111486595736,
+        "native torsion; flap 1-3, edge 1-2": 0.21193740303674097,
+        "native torsion; all stations": 0.21111684931771615
+      },
+      "+-2%, dt 0.625 ms": {
+        "native_half_difference_rms_nm": 2061.0521942516375,
+        "static_torsion_change_error": 0.5299127307858319,
+        "none torsion; flap 1, edge 1": 0.48111109345252046,
+        "none torsion; flap 1-2, edge 1": 0.35773882964062675,
+        "none torsion; flap 1-2, edge 1-2": 0.35601704393940126,
+        "none torsion; flap 1-3, edge 1": 0.2967617172905102,
+        "none torsion; flap 1-3, edge 1-2": 0.2948978476731187,
+        "none torsion; all stations": 0.293585778843325,
+        "quasi-static torsion; flap 1, edge 1": 0.4346780715212454,
+        "quasi-static torsion; flap 1-2, edge 1": 0.29203785858249653,
+        "quasi-static torsion; flap 1-2, edge 1-2": 0.2904219722881211,
+        "quasi-static torsion; flap 1-3, edge 1": 0.23044724164163244,
+        "quasi-static torsion; flap 1-3, edge 1-2": 0.22876854503771785,
+        "quasi-static torsion; all stations": 0.22732345702860157,
+        "native torsion; flap 1, edge 1": 0.40902541397880565,
+        "native torsion; flap 1-2, edge 1": 0.2541820467147683,
+        "native torsion; flap 1-2, edge 1-2": 0.2529548350228963,
+        "native torsion; flap 1-3, edge 1": 0.19306166098144437,
+        "native torsion; flap 1-3, edge 1-2": 0.1920942336225499,
+        "native torsion; all stations": 0.19143613321259462
+      }
+    },
+    "local_stiffness_times_curvature": {
+      "first 3 modes": {
+        "healthy_fit_rmse_nm": 6493.028274126346,
+        "sensitivity_error": 9.85419108408769
+      },
+      "first 5 modes": {
+        "healthy_fit_rmse_nm": 1142.4764795115927,
+        "sensitivity_error": 4.521339623404094
+      },
+      "first 8 modes": {
+        "healthy_fit_rmse_nm": 1139.212653283451,
+        "sensitivity_error": 4.465429027084384
+      }
+    },
+    "healthy_static_torsion": {
+      "native_tip_mean_rad": -0.0034040476970360906,
+      "computed_tip_mean_rad": -0.0023703825314350946,
+      "correlation": 0.9425573604027022
+    }
+  },
+  "linear_blade": {
+    "full model, local recovery against load balance": 10.339523636921028,
+    "flap 1, edge 1": {
+      "tip_error": 0.12831866466874003,
+      "balance_error": 0.11890495839333906
+    },
+    "flap 1-2, edge 1": {
+      "tip_error": 0.22417943241832777,
+      "balance_error": 0.07931813851923826
+    },
+    "flap 1-2, edge 1-2": {
+      "tip_error": 0.21881654855982385,
+      "balance_error": 0.08048992768008303
+    },
+    "flap 1-3, edge 1": {
+      "tip_error": 0.006143603009867573,
+      "balance_error": 0.009289064428841311
+    },
+    "flap 1-3, edge 1-2": {
+      "tip_error": 0.0059255078797705515,
+      "balance_error": 0.0012867865271618277
+    }
+  }
+}

@@ -1,0 +1,881 @@
+{
+  "constant_damping": {
+    "wind_mps": 8.0,
+    "rotor_speed_rpm": 9.0,
+    "matrix_per_s": [
+      [
+        5.009375413983497,
+        1.242021898087589,
+        1.66864588372332,
+        0.16354180039179975
+      ],
+      [
+        -0.46058045789386154,
+        0.08003353863084306,
+        0.10981191145953542,
+        0.06962533024566495
+      ],
+      [
+        1.6460947389602207,
+        0.5009462120361878,
+        3.4878118794606996,
+        1.3979962975196107
+      ],
+      [
+        0.16481765571784823,
+        0.14618603182443785,
+        1.4430222005678104,
+        3.0924694218580666
+      ]
+    ],
+    "first_flap_damping_ratio": 0.5756268874810024
+  },
+  "seeds": {
+    "diag": {
+      "largest_difference_from_structure_checks": 8.810729923425242e-13,
+      "blade_element_load_error_at_native_inflow_1_10s": {
+        "normal": 0.01885577895273379,
+        "tangential": 0.010944946007158687
+      },
+      "response": {
+        "given loads": {
+          "0.05-10 s": {
+            "healthy": {
+              "tip_flap": {
+                "rmse_m": 0.01676793224840029,
+                "mean_m": -0.012261486429684382,
+                "oscillation_m": 0.01143763535096342,
+                "rmse_over_native_std": 0.03237886046277679
+              },
+              "tip_edge": {
+                "rmse_m": 0.02210200723384369,
+                "mean_m": -0.0069100433679453056,
+                "oscillation_m": 0.020994047356762677,
+                "rmse_over_native_std": 0.0695738304603447
+              }
+            },
+            "half_difference_error": {
+              "+-1%": {
+                "tip_flap": 0.08907223537208493,
+                "tip_edge": 0.31236278911228477
+              },
+              "+-2%": {
+                "tip_flap": 0.09270434208673842,
+                "tip_edge": 0.31265456788889917
+              }
+            }
+          },
+          "1-10 s": {
+            "healthy": {
+              "tip_flap": {
+                "rmse_m": 0.01733190148299243,
+                "mean_m": -0.013299367956112113,
+                "oscillation_m": 0.01111402811693823,
+                "rmse_over_native_std": 0.048270399442967356
+              },
+              "tip_edge": {
+                "rmse_m": 0.022770529260786935,
+                "mean_m": -0.006628656708274557,
+                "oscillation_m": 0.021784350186778597,
+                "rmse_over_native_std": 0.07049244703818648
+              }
+            },
+            "half_difference_error": {
+              "+-1%": {
+                "tip_flap": 0.08646159858105312,
+                "tip_edge": 0.3211278921033539
+              },
+              "+-2%": {
+                "tip_flap": 0.09044239741038504,
+                "tip_edge": 0.32143235780781726
+              }
+            }
+          }
+        },
+        "+ constant damping": {
+          "0.05-10 s": {
+            "healthy": {
+              "tip_flap": {
+                "rmse_m": 0.014316936094285117,
+                "mean_m": -0.012321994979479854,
+                "oscillation_m": 0.007289931333937054,
+                "rmse_over_native_std": 0.02764598933154539
+              },
+              "tip_edge": {
+                "rmse_m": 0.021096885605262294,
+                "mean_m": -0.006961909155796302,
+                "oscillation_m": 0.019915079792658705,
+                "rmse_over_native_std": 0.06640985711443669
+              }
+            },
+            "half_difference_error": {
+              "+-1%": {
+                "tip_flap": 0.017299932025670168,
+                "tip_edge": 0.20529652546335975
+              },
+              "+-2%": {
+                "tip_flap": 0.017129056862625024,
+                "tip_edge": 0.20416200197348702
+              }
+            }
+          },
+          "1-10 s": {
+            "healthy": {
+              "tip_flap": {
+                "rmse_m": 0.014887066094386767,
+                "mean_m": -0.013261267651929328,
+                "oscillation_m": 0.0067648737728454944,
+                "rmse_over_native_std": 0.041461384235022485
+              },
+              "tip_edge": {
+                "rmse_m": 0.021676740832125972,
+                "mean_m": -0.006688426862022486,
+                "oscillation_m": 0.02061906979508371,
+                "rmse_over_native_std": 0.06710632359786996
+              }
+            },
+            "half_difference_error": {
+              "+-1%": {
+                "tip_flap": 0.010078747398989514,
+                "tip_edge": 0.20925158992599427
+              },
+              "+-2%": {
+                "tip_flap": 0.010007440314088041,
+                "tip_edge": 0.20811511714937386
+              }
+            }
+          }
+        },
+        "+ blade element increment": {
+          "0.05-10 s": {
+            "healthy": {
+              "tip_flap": {
+                "rmse_m": 0.014616078988519642,
+                "mean_m": -0.01257077850810838,
+                "oscillation_m": 0.007456895647568486,
+                "rmse_over_native_std": 0.028223633962222792
+              },
+              "tip_edge": {
+                "rmse_m": 0.02118331438471364,
+                "mean_m": -0.006957328814265981,
+                "oscillation_m": 0.020008207918047038,
+                "rmse_over_native_std": 0.06668192205337285
+              }
+            },
+            "half_difference_error": {
+              "+-1%": {
+                "tip_flap": 0.013775317869291741,
+                "tip_edge": 0.2190748620597508
+              },
+              "+-2%": {
+                "tip_flap": 0.018646842697485472,
+                "tip_edge": 0.21525833490439444
+              }
+            }
+          },
+          "1-10 s": {
+            "healthy": {
+              "tip_flap": {
+                "rmse_m": 0.015241268720903523,
+                "mean_m": -0.013609019671052049,
+                "oscillation_m": 0.006862277742536401,
+                "rmse_over_native_std": 0.04244786008607031
+              },
+              "tip_edge": {
+                "rmse_m": 0.02176718505136473,
+                "mean_m": -0.006677452930427023,
+                "oscillation_m": 0.020717672828343626,
+                "rmse_over_native_std": 0.0673863185976163
+              }
+            },
+            "half_difference_error": {
+              "+-1%": {
+                "tip_flap": 0.009822062016880717,
+                "tip_edge": 0.22362953759040344
+              },
+              "+-2%": {
+                "tip_flap": 0.009881442981671795,
+                "tip_edge": 0.21997439279458486
+              }
+            }
+          }
+        }
+      },
+      "first_flap_vibration": {
+        "frequency_hz": 0.7203129705910197,
+        "structural_damping_ratio": 0.004540234483241078,
+        "explained_variance_of_tip_error": {
+          "1-10 s": 0.047777808708966196,
+          "3-10 s": 0.0901209665703755,
+          "6-10 s": 0.26601134169347007
+        }
+      },
+      "root_flapwise_moment_1_10s": {
+        "49 stations, as used": {
+          "mean_gap_over_native_mean": -0.00040361412388278234,
+          "gap_std_nm": 727.6687687710923
+        },
+        "19 aerodynamic nodes": {
+          "mean_gap_over_native_mean": 0.0011197843478747956,
+          "gap_std_nm": 798.3549711945187
+        }
+      },
+      "load_reading_1_10s": {
+        "as recorded": {
+          "given loads": 0.048270399442967356,
+          "+ constant damping": 0.041461384235022485
+        },
+        "sudden jump after 3 s": {
+          "given loads": 0.04920855513346627,
+          "+ constant damping": 0.04082728269553495
+        },
+        "integrated on the aerodynamic nodes": {
+          "given loads": 0.03256162467628786,
+          "+ constant damping": 0.019855666628064803
+        },
+        "delayed by -2.5 ms": {
+          "given loads": 0.07533410776048333,
+          "+ constant damping": 0.0420062537785875
+        },
+        "delayed by -1.25 ms": {
+          "given loads": 0.054248817244578806,
+          "+ constant damping": 0.04166866489912481
+        },
+        "delayed by 1.25 ms": {
+          "given loads": 0.061939645316319326,
+          "+ constant damping": 0.04138636975064379
+        },
+        "delayed by 2.5 ms": {
+          "given loads": 0.0863851768014596,
+          "+ constant damping": 0.041444339659766134
+        },
+        "structural step 3.125 ms": {
+          "given loads": 0.048349686277549736
+        },
+        "structural step 1.5625 ms": {
+          "given loads": 0.04837069307823669
+        }
+      },
+      "model_defects": {
+        "first_flap_tip_velocity_added_per_interval_rms_mps": 0.00506230467534236,
+        "first_flap_tip_velocity_added_in_the_jump_interval_mps": -0.05867599662190588,
+        "tip_error_1_10s": {
+          "all": {
+            "no aerodynamic damping": {
+              "mean_m": -0.011740253488295629,
+              "oscillation_m": 0.00902342817854914
+            },
+            "constant damping": {
+              "mean_m": -0.012601131714246434,
+              "oscillation_m": 0.003135165957422538
+            }
+          },
+          "before 0.5 s": {
+            "no aerodynamic damping": {
+              "mean_m": -0.0002053725166617904,
+              "oscillation_m": 0.004870555368347009
+            },
+            "constant damping": {
+              "mean_m": 1.5006770964228183e-05,
+              "oscillation_m": 0.0010933818204027052
+            }
+          },
+          "0.5-3 s": {
+            "no aerodynamic damping": {
+              "mean_m": -0.0032791921652728794,
+              "oscillation_m": 0.010293771779002274
+            },
+            "constant damping": {
+              "mean_m": -0.00326706201756624,
+              "oscillation_m": 0.005932096758859239
+            }
+          },
+          "interval of the inflow jump": {
+            "no aerodynamic damping": {
+              "mean_m": -7.221886260007021e-05,
+              "oscillation_m": 0.007455945408714505
+            },
+            "constant damping": {
+              "mean_m": -0.0003585834400909104,
+              "oscillation_m": 0.0014608098202606552
+            }
+          },
+          "after the jump": {
+            "no aerodynamic damping": {
+              "mean_m": -0.008183469943760888,
+              "oscillation_m": 0.00911848096410095
+            },
+            "constant damping": {
+              "mean_m": -0.008990493027553514,
+              "oscillation_m": 0.00572902578181986
+            }
+          }
+        }
+      }
+    },
+    "s91": {
+      "largest_difference_from_structure_checks": 9.663381206337363e-13,
+      "blade_element_load_error_at_native_inflow_1_10s": {
+        "normal": 0.02025325372428316,
+        "tangential": 0.017352153960577765
+      },
+      "response": {
+        "given loads": {
+          "0.05-10 s": {
+            "healthy": {
+              "tip_flap": {
+                "rmse_m": 0.025318906787848396,
+                "mean_m": -0.011542450913839934,
+                "oscillation_m": 0.02253483676074338,
+                "rmse_over_native_std": 0.0627748528049843
+              },
+              "tip_edge": {
+                "rmse_m": 0.021912927274712234,
+                "mean_m": -0.007778606812815782,
+                "oscillation_m": 0.020485840422068198,
+                "rmse_over_native_std": 0.07502611496648298
+              }
+            },
+            "half_difference_error": {
+              "+-1%": {
+                "tip_flap": 0.09992317943837475,
+                "tip_edge": 0.3386316663123032
+              },
+              "+-2%": {
+                "tip_flap": 0.16196514262674638,
+                "tip_edge": 0.3274086358484554
+              }
+            }
+          },
+          "1-10 s": {
+            "healthy": {
+              "tip_flap": {
+                "rmse_m": 0.026612127605645998,
+                "mean_m": -0.012393841948246487,
+                "oscillation_m": 0.02354990482912981,
+                "rmse_over_native_std": 0.15494052322825433
+              },
+              "tip_edge": {
+                "rmse_m": 0.02253569026085845,
+                "mean_m": -0.0075667133219066525,
+                "oscillation_m": 0.021227392327778528,
+                "rmse_over_native_std": 0.07564635717715815
+              }
+            },
+            "half_difference_error": {
+              "+-1%": {
+                "tip_flap": 0.1018358270356633,
+                "tip_edge": 0.34799454400900237
+              },
+              "+-2%": {
+                "tip_flap": 0.16182649221223053,
+                "tip_edge": 0.33655880801919075
+              }
+            }
+          }
+        },
+        "+ constant damping": {
+          "0.05-10 s": {
+            "healthy": {
+              "tip_flap": {
+                "rmse_m": 0.012046987883504624,
+                "mean_m": -0.010778377342820283,
+                "oscillation_m": 0.005381124317564647,
+                "rmse_over_native_std": 0.029868899848921878
+              },
+              "tip_edge": {
+                "rmse_m": 0.021071869115840497,
+                "mean_m": -0.007886720411208652,
+                "oscillation_m": 0.01954029961875041,
+                "rmse_over_native_std": 0.07214647568643896
+              }
+            },
+            "half_difference_error": {
+              "+-1%": {
+                "tip_flap": 0.011892536845766388,
+                "tip_edge": 0.23653729335894344
+              },
+              "+-2%": {
+                "tip_flap": 0.01960928799604869,
+                "tip_edge": 0.2210700835959096
+              }
+            }
+          },
+          "1-10 s": {
+            "healthy": {
+              "tip_flap": {
+                "rmse_m": 0.012546260767911224,
+                "mean_m": -0.011424226523371944,
+                "oscillation_m": 0.005186107171965627,
+                "rmse_over_native_std": 0.07304655368952404
+              },
+              "tip_edge": {
+                "rmse_m": 0.021636273880264494,
+                "mean_m": -0.007699201159312365,
+                "oscillation_m": 0.020220055611453167,
+                "rmse_over_native_std": 0.07262725405718096
+              }
+            },
+            "half_difference_error": {
+              "+-1%": {
+                "tip_flap": 0.011643112533288914,
+                "tip_edge": 0.2419066306970979
+              },
+              "+-2%": {
+                "tip_flap": 0.011850507103219087,
+                "tip_edge": 0.22555016347744458
+              }
+            }
+          }
+        },
+        "+ blade element increment": {
+          "0.05-10 s": {
+            "healthy": {
+              "tip_flap": {
+                "rmse_m": 0.012388383635466082,
+                "mean_m": -0.011025785292707497,
+                "oscillation_m": 0.005648372135279233,
+                "rmse_over_native_std": 0.030715345086751545
+              },
+              "tip_edge": {
+                "rmse_m": 0.02110025646624438,
+                "mean_m": -0.00787921472578761,
+                "oscillation_m": 0.01957393159909934,
+                "rmse_over_native_std": 0.07224366911880405
+              }
+            },
+            "half_difference_error": {
+              "+-1%": {
+                "tip_flap": 0.011922156850364227,
+                "tip_edge": 0.24120350438796706
+              },
+              "+-2%": {
+                "tip_flap": 0.01552061367181235,
+                "tip_edge": 0.23429418274530772
+              }
+            }
+          },
+          "1-10 s": {
+            "healthy": {
+              "tip_flap": {
+                "rmse_m": 0.012945588618727692,
+                "mean_m": -0.011793397000263243,
+                "oscillation_m": 0.005338918605814652,
+                "rmse_over_native_std": 0.07537151120746376
+              },
+              "tip_edge": {
+                "rmse_m": 0.021659121545333032,
+                "mean_m": -0.007679383598597319,
+                "oscillation_m": 0.020252027396315264,
+                "rmse_over_native_std": 0.07270394763134853
+              }
+            },
+            "half_difference_error": {
+              "+-1%": {
+                "tip_flap": 0.011428487721576633,
+                "tip_edge": 0.24674208345837542
+              },
+              "+-2%": {
+                "tip_flap": 0.01146909492798434,
+                "tip_edge": 0.23948045476520152
+              }
+            }
+          }
+        }
+      },
+      "first_flap_vibration": {
+        "frequency_hz": 0.72031297059102,
+        "structural_damping_ratio": 0.004540234483240826,
+        "explained_variance_of_tip_error": {
+          "1-10 s": 0.8203443843110044,
+          "3-10 s": 0.8931357183310338,
+          "6-10 s": 0.9311149180674981
+        }
+      },
+      "root_flapwise_moment_1_10s": {
+        "49 stations, as used": {
+          "mean_gap_over_native_mean": -0.000361152743526202,
+          "gap_std_nm": 705.8356055132763
+        },
+        "19 aerodynamic nodes": {
+          "mean_gap_over_native_mean": 0.0010764558938476212,
+          "gap_std_nm": 330.7096546548603
+        }
+      },
+      "load_reading_1_10s": {
+        "as recorded": {
+          "given loads": 0.15494052322825433,
+          "+ constant damping": 0.07304655368952404
+        },
+        "sudden jump after 3 s": {
+          "given loads": 0.12990534386117197,
+          "+ constant damping": 0.07371928842554726
+        },
+        "integrated on the aerodynamic nodes": {
+          "given loads": 0.1315683526002067,
+          "+ constant damping": 0.04302552036966768
+        },
+        "delayed by -2.5 ms": {
+          "given loads": 0.15681914135483505,
+          "+ constant damping": 0.07265858294438525
+        },
+        "delayed by -1.25 ms": {
+          "given loads": 0.1421755500332975,
+          "+ constant damping": 0.07276241937491829
+        },
+        "delayed by 1.25 ms": {
+          "given loads": 0.18965832232781968,
+          "+ constant damping": 0.07350889519889478
+        },
+        "delayed by 2.5 ms": {
+          "given loads": 0.23686499846351786,
+          "+ constant damping": 0.07414611032028416
+        },
+        "structural step 3.125 ms": {
+          "given loads": 0.15514894008369123
+        },
+        "structural step 1.5625 ms": {
+          "given loads": 0.15520326999178008
+        }
+      },
+      "model_defects": {
+        "first_flap_tip_velocity_added_per_interval_rms_mps": 0.004641204070960792,
+        "first_flap_tip_velocity_added_in_the_jump_interval_mps": 0.03900698205754852,
+        "tip_error_1_10s": {
+          "all": {
+            "no aerodynamic damping": {
+              "mean_m": -0.010967106090317806,
+              "oscillation_m": 0.023199822056048515
+            },
+            "constant damping": {
+              "mean_m": -0.01076709556610649,
+              "oscillation_m": 0.003831713263372962
+            }
+          },
+          "before 0.5 s": {
+            "no aerodynamic damping": {
+              "mean_m": 2.7985724069284765e-05,
+              "oscillation_m": 0.0030357601421169785
+            },
+            "constant damping": {
+              "mean_m": 4.8834789180418145e-05,
+              "oscillation_m": 0.0009419617113819933
+            }
+          },
+          "0.5-3 s": {
+            "no aerodynamic damping": {
+              "mean_m": -0.0028362894435338655,
+              "oscillation_m": 0.01384658773968217
+            },
+            "constant damping": {
+              "mean_m": -0.0024124457317038746,
+              "oscillation_m": 0.00472643467803796
+            }
+          },
+          "interval of the inflow jump": {
+            "no aerodynamic damping": {
+              "mean_m": 5.054382613986921e-06,
+              "oscillation_m": 0.005034891641306697
+            },
+            "constant damping": {
+              "mean_m": 0.0001985213146260776,
+              "oscillation_m": 0.0009563940453417494
+            }
+          },
+          "after the jump": {
+            "no aerodynamic damping": {
+              "mean_m": -0.008163856753467213,
+              "oscillation_m": 0.009605330314237447
+            },
+            "constant damping": {
+              "mean_m": -0.008602005938209114,
+              "oscillation_m": 0.005686449073357748
+            }
+          }
+        }
+      }
+    },
+    "s137": {
+      "largest_difference_from_structure_checks": 4.476419235288631e-13,
+      "blade_element_load_error_at_native_inflow_1_10s": {
+        "normal": 0.01891965690292236,
+        "tangential": 0.012054896506348143
+      },
+      "response": {
+        "given loads": {
+          "0.05-10 s": {
+            "healthy": {
+              "tip_flap": {
+                "rmse_m": 0.01820324222525591,
+                "mean_m": -0.011899188067952472,
+                "oscillation_m": 0.013775607094964535,
+                "rmse_over_native_std": 0.036625256511034474
+              },
+              "tip_edge": {
+                "rmse_m": 0.023441327913306897,
+                "mean_m": -0.007765955847086518,
+                "oscillation_m": 0.022117544712745216,
+                "rmse_over_native_std": 0.07463260831831098
+              }
+            },
+            "half_difference_error": {
+              "+-1%": {
+                "tip_flap": 0.10302472291994788,
+                "tip_edge": 0.37411149255997256
+              },
+              "+-2%": {
+                "tip_flap": 0.09978062352859554,
+                "tip_edge": 0.3700725945307789
+              }
+            }
+          },
+          "1-10 s": {
+            "healthy": {
+              "tip_flap": {
+                "rmse_m": 0.018936530526003057,
+                "mean_m": -0.01270079870463683,
+                "oscillation_m": 0.01404570755165225,
+                "rmse_over_native_std": 0.056676639477352866
+              },
+              "tip_edge": {
+                "rmse_m": 0.02422896838811852,
+                "mean_m": -0.007636592186642123,
+                "oscillation_m": 0.022994028984224642,
+                "rmse_over_native_std": 0.07583669938852546
+              }
+            },
+            "half_difference_error": {
+              "+-1%": {
+                "tip_flap": 0.10227541467218151,
+                "tip_edge": 0.3843500409621284
+              },
+              "+-2%": {
+                "tip_flap": 0.0986272965534059,
+                "tip_edge": 0.38019678373745214
+              }
+            }
+          }
+        },
+        "+ constant damping": {
+          "0.05-10 s": {
+            "healthy": {
+              "tip_flap": {
+                "rmse_m": 0.013194393486629551,
+                "mean_m": -0.011324244343921246,
+                "oscillation_m": 0.006771521949988791,
+                "rmse_over_native_std": 0.026547361177496835
+              },
+              "tip_edge": {
+                "rmse_m": 0.022181984154671944,
+                "mean_m": -0.007857430750834452,
+                "oscillation_m": 0.020743702732009015,
+                "rmse_over_native_std": 0.07062310383017326
+              }
+            },
+            "half_difference_error": {
+              "+-1%": {
+                "tip_flap": 0.0158789572401464,
+                "tip_edge": 0.25382306553541817
+              },
+              "+-2%": {
+                "tip_flap": 0.016713839941846196,
+                "tip_edge": 0.24850029783104646
+              }
+            }
+          },
+          "1-10 s": {
+            "healthy": {
+              "tip_flap": {
+                "rmse_m": 0.013653654267224317,
+                "mean_m": -0.011978826101820323,
+                "oscillation_m": 0.006552098905788964,
+                "rmse_over_native_std": 0.04086510141809111
+              },
+              "tip_edge": {
+                "rmse_m": 0.02287427421447606,
+                "mean_m": -0.00774058715986248,
+                "oscillation_m": 0.021524770179019714,
+                "rmse_over_native_std": 0.07159650504082511
+              }
+            },
+            "half_difference_error": {
+              "+-1%": {
+                "tip_flap": 0.011030244609005315,
+                "tip_edge": 0.2592351495985837
+              },
+              "+-2%": {
+                "tip_flap": 0.01133549889031993,
+                "tip_edge": 0.2537634424492811
+              }
+            }
+          }
+        },
+        "+ blade element increment": {
+          "0.05-10 s": {
+            "healthy": {
+              "tip_flap": {
+                "rmse_m": 0.013485325744721941,
+                "mean_m": -0.011521110308273004,
+                "oscillation_m": 0.007008425479796866,
+                "rmse_over_native_std": 0.02713272220539023
+              },
+              "tip_edge": {
+                "rmse_m": 0.02226908619553249,
+                "mean_m": -0.007856454631124006,
+                "oscillation_m": 0.020837186005148247,
+                "rmse_over_native_std": 0.07090041971105304
+              }
+            },
+            "half_difference_error": {
+              "+-1%": {
+                "tip_flap": 0.01519869613032273,
+                "tip_edge": 0.2784996676421834
+              },
+              "+-2%": {
+                "tip_flap": 0.017710657207115676,
+                "tip_edge": 0.2604456607494186
+              }
+            }
+          },
+          "1-10 s": {
+            "healthy": {
+              "tip_flap": {
+                "rmse_m": 0.01401979154480091,
+                "mean_m": -0.012359273366992392,
+                "oscillation_m": 0.006618377202881656,
+                "rmse_over_native_std": 0.04196094262574701
+              },
+              "tip_edge": {
+                "rmse_m": 0.022959298257034928,
+                "mean_m": -0.007723946211577222,
+                "oscillation_m": 0.02162105527896705,
+                "rmse_over_native_std": 0.07186263039346276
+              }
+            },
+            "half_difference_error": {
+              "+-1%": {
+                "tip_flap": 0.011272483084591191,
+                "tip_edge": 0.2841432620785747
+              },
+              "+-2%": {
+                "tip_flap": 0.01116729129178252,
+                "tip_edge": 0.26637928100326036
+              }
+            }
+          }
+        }
+      },
+      "first_flap_vibration": {
+        "frequency_hz": 0.72031297059102,
+        "structural_damping_ratio": 0.004540234483240983,
+        "explained_variance_of_tip_error": {
+          "1-10 s": 0.5278023904237681,
+          "3-10 s": 0.5653597126712006,
+          "6-10 s": 0.7175597510387497
+        }
+      },
+      "root_flapwise_moment_1_10s": {
+        "49 stations, as used": {
+          "mean_gap_over_native_mean": -0.00032691426888258247,
+          "gap_std_nm": 597.1730450267021
+        },
+        "19 aerodynamic nodes": {
+          "mean_gap_over_native_mean": 0.001084735099817606,
+          "gap_std_nm": 735.30136599344
+        }
+      },
+      "load_reading_1_10s": {
+        "as recorded": {
+          "given loads": 0.056676639477352866,
+          "+ constant damping": 0.04086510141809111
+        },
+        "sudden jump after 3 s": {
+          "given loads": 0.057817173928702274,
+          "+ constant damping": 0.0407658763747194
+        },
+        "integrated on the aerodynamic nodes": {
+          "given loads": 0.03429960612596968,
+          "+ constant damping": 0.022150946198177313
+        },
+        "delayed by -2.5 ms": {
+          "given loads": 0.07474008475360389,
+          "+ constant damping": 0.04143640723676489
+        },
+        "delayed by -1.25 ms": {
+          "given loads": 0.056896605152630904,
+          "+ constant damping": 0.04108443728377681
+        },
+        "delayed by 1.25 ms": {
+          "given loads": 0.07423700979045898,
+          "+ constant damping": 0.04078053979105664
+        },
+        "delayed by 2.5 ms": {
+          "given loads": 0.1006672745158048,
+          "+ constant damping": 0.040831589757708654
+        },
+        "structural step 3.125 ms": {
+          "given loads": 0.05676511556167148
+        },
+        "structural step 1.5625 ms": {
+          "given loads": 0.056788683104153324
+        }
+      },
+      "model_defects": {
+        "first_flap_tip_velocity_added_per_interval_rms_mps": 0.004651394609637985,
+        "first_flap_tip_velocity_added_in_the_jump_interval_mps": -0.014251686692291921,
+        "tip_error_1_10s": {
+          "all": {
+            "no aerodynamic damping": {
+              "mean_m": -0.011046654622683484,
+              "oscillation_m": 0.012731574423007753
+            },
+            "constant damping": {
+              "mean_m": -0.011129263083220216,
+              "oscillation_m": 0.003426123372338674
+            }
+          },
+          "before 0.5 s": {
+            "no aerodynamic damping": {
+              "mean_m": -0.0001025490285011504,
+              "oscillation_m": 0.0028711460683718388
+            },
+            "constant damping": {
+              "mean_m": 2.7869775136030923e-05,
+              "oscillation_m": 0.0010048503392384265
+            }
+          },
+          "0.5-3 s": {
+            "no aerodynamic damping": {
+              "mean_m": -0.002991003526186315,
+              "oscillation_m": 0.009982977370915688
+            },
+            "constant damping": {
+              "mean_m": -0.0029024402339531477,
+              "oscillation_m": 0.005511227862935701
+            }
+          },
+          "interval of the inflow jump": {
+            "no aerodynamic damping": {
+              "mean_m": -3.688862246078277e-05,
+              "oscillation_m": 0.0019611127270270988
+            },
+            "constant damping": {
+              "mean_m": -0.00011085891913212496,
+              "oscillation_m": 0.00048073599162476064
+            }
+          },
+          "after the jump": {
+            "no aerodynamic damping": {
+              "mean_m": -0.007916213445535236,
+              "oscillation_m": 0.008164664405152415
+            },
+            "constant damping": {
+              "mean_m": -0.008143833705270973,
+              "oscillation_m": 0.005528157243606879
+            }
+          }
+        }
+      }
+    }
+  }
+}

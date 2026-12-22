@@ -1,0 +1,276 @@
+{
+  "agreement_with_archive": {
+    "refined_plus1": {
+      "channels": 871,
+      "largest_relative_difference": 0.0,
+      "channel": "Time"
+    },
+    "refined_minus1": {
+      "channels": 871,
+      "largest_relative_difference": 0.0,
+      "channel": "Time"
+    },
+    "refined_plus2": {
+      "channels": 871,
+      "largest_relative_difference": 0.0,
+      "channel": "Time"
+    },
+    "refined_minus2": {
+      "channels": 871,
+      "largest_relative_difference": 0.0,
+      "channel": "Time"
+    },
+    "plus1": {
+      "channels": 871,
+      "largest_relative_difference": 0.0,
+      "channel": "Time"
+    },
+    "minus1": {
+      "channels": 871,
+      "largest_relative_difference": 0.0,
+      "channel": "Time"
+    },
+    "plus2": {
+      "channels": 871,
+      "largest_relative_difference": 0.0,
+      "channel": "Time"
+    },
+    "minus2": {
+      "channels": 871,
+      "largest_relative_difference": 0.0,
+      "channel": "Time"
+    },
+    "base": {
+      "channels": 871,
+      "largest_relative_difference": 0.0,
+      "channel": "Time"
+    }
+  },
+  "healthy_balance_error": {
+    "station 1": 0.000487837283798217,
+    "station 13": 0.003592763509880144,
+    "station 25": 0.041934905016030706
+  },
+  "pairs": {
+    "+-1%, dt 1.25 ms": {
+      "native_half_difference_rms_nm": {
+        "0.05-10 s": 1031.3512099937736,
+        "0.05-1 s": 2620.9729115189884,
+        "1-10 s": 659.3346412823146
+      },
+      "sensitivity_error": {
+        "0.05-10 s": {
+          "native loads and motion, full geometry": 0.04409274989245906,
+          "linearized balance": 0.06878518177413882,
+          "+ aerodynamic table": 0.1203849954205252,
+          "+ quasi-static torsion": 0.15978774714706498,
+          "+ flap 1-3, edge 1": 0.1638985113802578,
+          "+ acceleration from 40 Hz displacement": 0.2379689682205318
+        },
+        "0.05-1 s": {
+          "native loads and motion, full geometry": 0.023097970487365584,
+          "linearized balance": 0.013107166048481651,
+          "+ aerodynamic table": 0.07252768204877416,
+          "+ quasi-static torsion": 0.08849773836694061,
+          "+ flap 1-3, edge 1": 0.09349955057998177,
+          "+ acceleration from 40 Hz displacement": 0.21310479706305618
+        },
+        "1-10 s": {
+          "native loads and motion, full geometry": 0.06602312509731631,
+          "linearized balance": 0.11196844315706776,
+          "+ aerodynamic table": 0.17406085706519075,
+          "+ quasi-static torsion": 0.23629010562784258,
+          "+ flap 1-3, edge 1": 0.24058904183786314,
+          "+ acceleration from 40 Hz displacement": 0.275370732240938
+        }
+      },
+      "aerodynamic_moment_change_error": {
+        "native torsion": 0.224660167747412,
+        "quasi-static torsion": 0.2798874010510805,
+        "no torsion": 0.3882596190512232
+      },
+      "displacement_derived_acceleration_error": {
+        "station 25": {
+          "0.05-10 s": 0.23047343220857935,
+          "0.05-1 s": 0.2360311437953911,
+          "1-10 s": 0.21745559904408587
+        },
+        "station 37": {
+          "0.05-10 s": 0.5103709751171605,
+          "0.05-1 s": 0.6007880875184144,
+          "1-10 s": 0.14897824165121565
+        },
+        "station 49": {
+          "0.05-10 s": 0.875680638814188,
+          "0.05-1 s": 0.9541618282851174,
+          "1-10 s": 0.18861320357185954
+        }
+      }
+    },
+    "+-2%, dt 1.25 ms": {
+      "native_half_difference_rms_nm": {
+        "0.05-10 s": 2065.263367672884,
+        "0.05-1 s": 5249.873612450258,
+        "1-10 s": 1319.6948862872794
+      },
+      "sensitivity_error": {
+        "0.05-10 s": {
+          "native loads and motion, full geometry": 0.04401966362861591,
+          "linearized balance": 0.06876854959735638,
+          "+ aerodynamic table": 0.11783830523033512,
+          "+ quasi-static torsion": 0.1569571444962278,
+          "+ flap 1-3, edge 1": 0.16163948551833163,
+          "+ acceleration from 40 Hz displacement": 0.22469710736474932
+        },
+        "0.05-1 s": {
+          "native loads and motion, full geometry": 0.02285963968331774,
+          "linearized balance": 0.012941453107571563,
+          "+ aerodynamic table": 0.07258389199649953,
+          "+ quasi-static torsion": 0.08726808153699067,
+          "+ flap 1-3, edge 1": 0.09388372620945411,
+          "+ acceleration from 40 Hz displacement": 0.18889464898679215
+        },
+        "1-10 s": {
+          "native loads and motion, full geometry": 0.06605980202806769,
+          "linearized balance": 0.11202493496418031,
+          "+ aerodynamic table": 0.16929156261163156,
+          "+ quasi-static torsion": 0.23197925690958288,
+          "+ flap 1-3, edge 1": 0.23623941253254957,
+          "+ acceleration from 40 Hz displacement": 0.2754541269111418
+        }
+      },
+      "aerodynamic_moment_change_error": {
+        "native torsion": 0.22109277001152647,
+        "quasi-static torsion": 0.27560371084021734,
+        "no torsion": 0.38472188561905446
+      },
+      "displacement_derived_acceleration_error": {
+        "station 25": {
+          "0.05-10 s": 0.22370139777477138,
+          "0.05-1 s": 0.22730316718917587,
+          "1-10 s": 0.21494420702488756
+        },
+        "station 37": {
+          "0.05-10 s": 0.4385242528861883,
+          "0.05-1 s": 0.5144073929731061,
+          "1-10 s": 0.11986517406614372
+        },
+        "station 49": {
+          "0.05-10 s": 0.7715088577136089,
+          "0.05-1 s": 0.8372986298715952,
+          "1-10 s": 0.12369842951147111
+        }
+      }
+    },
+    "+-1%, dt 0.625 ms": {
+      "native_half_difference_rms_nm": {
+        "0.05-10 s": 1043.0501763465663,
+        "0.05-1 s": 2663.8385271658035,
+        "1-10 s": 661.1188374989832
+      },
+      "sensitivity_error": {
+        "0.05-10 s": {
+          "native loads and motion, full geometry": 0.04395313721063229,
+          "linearized balance": 0.06830072618761546,
+          "+ aerodynamic table": 0.12039685608188162,
+          "+ quasi-static torsion": 0.15951260107579637,
+          "+ flap 1-3, edge 1": 0.16413891334982766,
+          "+ acceleration from 40 Hz displacement": 0.24861984941379892
+        },
+        "0.05-1 s": {
+          "native loads and motion, full geometry": 0.023747484554547726,
+          "linearized balance": 0.01407747033439506,
+          "+ aerodynamic table": 0.06822980995839421,
+          "+ quasi-static torsion": 0.08580015176288043,
+          "+ flap 1-3, edge 1": 0.09232423054338683,
+          "+ acceleration from 40 Hz displacement": 0.23142286560498337
+        },
+        "1-10 s": {
+          "native loads and motion, full geometry": 0.0658620980133812,
+          "linearized balance": 0.11189845715019822,
+          "+ aerodynamic table": 0.1783318774460311,
+          "+ quasi-static torsion": 0.23926580963783917,
+          "+ flap 1-3, edge 1": 0.24358780928590246,
+          "+ acceleration from 40 Hz displacement": 0.2762812107632361
+        }
+      },
+      "aerodynamic_moment_change_error": {
+        "native torsion": 0.2238886659099148,
+        "quasi-static torsion": 0.2792214990157101,
+        "no torsion": 0.3859401536537775
+      },
+      "displacement_derived_acceleration_error": {
+        "station 25": {
+          "0.05-10 s": 0.22026153853516056,
+          "0.05-1 s": 0.22124958821798718,
+          "1-10 s": 0.2177553374333009
+        },
+        "station 37": {
+          "0.05-10 s": 0.52810074863359,
+          "0.05-1 s": 0.6108498371410528,
+          "1-10 s": 0.20041125093380002
+        },
+        "station 49": {
+          "0.05-10 s": 0.8692826167316803,
+          "0.05-1 s": 0.9411164869092475,
+          "1-10 s": 0.31546427711219116
+        }
+      }
+    },
+    "+-2%, dt 0.625 ms": {
+      "native_half_difference_rms_nm": {
+        "0.05-10 s": 2061.0521942516375,
+        "0.05-1 s": 5226.725743675781,
+        "1-10 s": 1322.349240346139
+      },
+      "sensitivity_error": {
+        "0.05-10 s": {
+          "native loads and motion, full geometry": 0.0442303515904989,
+          "linearized balance": 0.06899226201516173,
+          "+ aerodynamic table": 0.1196702823108171,
+          "+ quasi-static torsion": 0.15818296801799167,
+          "+ flap 1-3, edge 1": 0.16298692880503393,
+          "+ acceleration from 40 Hz displacement": 0.2304472416416335
+        },
+        "0.05-1 s": {
+          "native loads and motion, full geometry": 0.023256112551263936,
+          "linearized balance": 0.013318514332492407,
+          "+ aerodynamic table": 0.07367166931937906,
+          "+ quasi-static torsion": 0.08736021618628491,
+          "+ flap 1-3, edge 1": 0.09425094113786889,
+          "+ acceleration from 40 Hz displacement": 0.19791174694798275
+        },
+        "1-10 s": {
+          "native loads and motion, full geometry": 0.06596985711892432,
+          "linearized balance": 0.11187451112710974,
+          "+ aerodynamic table": 0.17138604972886834,
+          "+ quasi-static torsion": 0.23335495633913086,
+          "+ flap 1-3, edge 1": 0.23767774718264328,
+          "+ acceleration from 40 Hz displacement": 0.2769370221919225
+        }
+      },
+      "aerodynamic_moment_change_error": {
+        "native torsion": 0.2226597941239436,
+        "quasi-static torsion": 0.27670086568334357,
+        "no torsion": 0.38553781681149024
+      },
+      "displacement_derived_acceleration_error": {
+        "station 25": {
+          "0.05-10 s": 0.25344042753158647,
+          "0.05-1 s": 0.26276953314921886,
+          "1-10 s": 0.22918232600166036
+        },
+        "station 37": {
+          "0.05-10 s": 0.4654178430580091,
+          "0.05-1 s": 0.5465205064084951,
+          "1-10 s": 0.12511357244463164
+        },
+        "station 49": {
+          "0.05-10 s": 0.825879161537422,
+          "0.05-1 s": 0.8944468211344109,
+          "1-10 s": 0.11938761663229651
+        }
+      }
+    }
+  }
+}
