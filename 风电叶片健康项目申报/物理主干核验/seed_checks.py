@@ -27,7 +27,7 @@ def main():
     inputs = args.native_pairs / "baseline-inputs"
     turbine, sections = Turbine(inputs / "FarmInputs/FFTest_WT1.fst"), Sections(inputs)
     blade = Blade(turbine, MATRICES)
-    four, full = make(turbine, blade, False), make(turbine, blade, True)
+    four, full = make(turbine, blade, 4), make(turbine, blade, None)
     result = {}
     for folder in args.diagnostics:
         case = Case(folder / "base/FarmInputs/Case.T1.out", sections, inputs / "5MW_Baseline", turbine)

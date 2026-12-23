@@ -30,8 +30,9 @@ SIGNALS = {
     "tip_flap": "B1N049_TDxr", "tip_edge": "B1N049_TDyr", "station_25_flap": "B1N025_TDxr",
     "station_25_edge": "B1N025_TDyr", "tip_flap_velocity": "B1N049_VxRel", "tip_edge_velocity": "B1N049_VyRel",
 }
+NMODE = 5
 DRIVERS = ["PitchB1_deg", "PitchB2_deg", "PitchB3_deg", "GenTq_kNm", "AeroTqB1_kNm", "AeroTqB2_kNm", "AeroTqB3_kNm"]
-DRIVERS += [f"AeroB{b}Mode{i}" for b in (1, 2, 3) for i in (1, 2, 3, 4)] + ["Azimuth_deg", "RotSpeed_rpm"]
+DRIVERS += [f"AeroB{b}Mode{i}" for b in (1, 2, 3) for i in range(1, NMODE + 1)] + ["Azimuth_deg", "RotSpeed_rpm"]
 HEALTHY_LIMIT, DERIVATIVE_LIMIT, START_LIMIT = 0.10, 0.20, 0.05
 
 
@@ -114,10 +115,10 @@ def derivative_checks(backend, rows):
     """Tangent against central differences, adjoint against tangent, and restart, on the native drivers."""
     rng, ny, eps, h = np.random.default_rng(5), len(backend.names), 1e-5, 0.007
     out = {}
-    for name, columns in (("native rotor motion", 21), ("free rotor", 19)):
+    for name, columns in (("native rotor motion", len(DRIVERS)), ("free rotor", len(DRIVERS) - 2)):
         u, names = rows[:, :columns], DRIVERS[:columns]
         size = np.r_[np.ones(ny - 5), 0.01, 1000, 360, 10, 1000]
-        direction = rng.normal(size=u.shape) * np.r_[[0.3] * 3, 1, [100.0] * 3, [10.0] * 12, 2, 0.2][:columns]
+        direction = rng.normal(size=u.shape) * np.r_[[0.3] * 3, 1, [100.0] * 3, [10.0] * (3 * NMODE), 2, 0.2][:columns]
         table = backend.table(u, names)
         entry = {}
         for kind, dh, du in (("stiffness at fixed drivers", 1.0, 0 * u), ("drivers", 0.0, direction)):
@@ -192,25 +193,29 @@ def offline_free_rotor(model, rotor_inertia, turbine, rows, shaft=None, count=8)
     e, big, s, soft = model.coupling(0.0)
     fast = turbine.generator_inertia * turbine.gear**2
     inertia = rotor_inertia if shaft else rotor_inertia + fast
+    psi0, omega0 = np.deg2rad(rows[0, -2]), rows[0, -1] * RPM
     start = []
     for b in range(3):
-        pull = gravity(np.array([np.deg2rad(rows[0, 19]) + 2 * np.pi * b / 3]))[0]
-        extra, _, own = model.inertia(rows[0, 20] * RPM)
+        pull = gravity(np.array([psi0 + 2 * np.pi * b / 3]))[0]
+        extra, _, own = model.inertia(omega0)
         start.append(np.linalg.solve(model.k + extra + pull[2] * model.weight_tension, own + pull @ model.part))
-    state = np.r_[np.deg2rad(rows[0, 19]), rows[0, 20] * RPM, np.ravel(start), np.zeros(12), 0, rows[0, 20] * RPM]
+    state = np.r_[psi0, omega0, np.ravel(start), np.zeros(3 * NMODE), 0, omega0]
 
     def slope(x, u):
-        psi, omega, q, v, twist, generator = x[0], x[1], x[2:14].reshape(3, 4), x[14:26].reshape(3, 4), x[26], x[27]
+        psi, omega = x[:2]
+        q, v = x[2:-2].reshape(2, 3, NMODE)
+        twist, generator = x[-2:]
         extra, gyro, own = model.inertia(omega)
         brake = turbine.gear * u[3] * 1e3
         torque = shaft[0] * twist + shaft[1] * (omega - generator) if shaft else brake
         angles = psi + 2 * np.pi * np.arange(3) / 3
         pull, step = gravity(angles), 1e-6
         change = (gravity(angles + step) - gravity(angles - step)) / (2 * step)
-        reach, load = e + q @ big.T, np.empty((3, 4))
+        reach, load = e + q @ big.T, np.empty_like(q)
+        forces = u[7:-2].reshape(3, NMODE)
         for b in range(3):
             stiffness = model.k + extra + pull[b, 2] * model.weight_tension
-            load[b] = u[7 + 4 * b : 11 + 4 * b] + own + pull[b] @ model.part
+            load[b] = forces[b] + own + pull[b] @ model.part
             load[b] -= stiffness @ q[b] + (model.c + gyro) @ v[b]
         total = u[4:7].sum() * 1e3 - torque - 2 * omega * ((v @ s).sum() - np.einsum("bi,ij,bj->", v, soft, q))
         total += np.einsum("ba,ai,bi->", change, model.part, q)
@@ -220,7 +225,7 @@ def offline_free_rotor(model, rotor_inertia, turbine, rows, shaft=None, count=8)
         slowing = (torque - brake) / fast if shaft else speeding
         return np.r_[omega, speeding, v.ravel(), (load - speeding * reach).ravel(), omega - generator, slowing]
 
-    samples, dt = [state[[1, 26, 27]]], DT / count
+    samples, dt = [state[[1, -2, -1]]], DT / count
     for i in range(len(rows) - 1):
         for j in range(count):
             u = [rows[i] + (rows[i + 1] - rows[i]) * (j + share) / count for share in (0, 0.5, 1)]
@@ -228,7 +233,7 @@ def offline_free_rotor(model, rotor_inertia, turbine, rows, shaft=None, count=8)
             b = slope(state + dt / 2 * a, u[1])
             c = slope(state + dt / 2 * b, u[1])
             state = state + dt / 6 * (a + 2 * b + 2 * c + slope(state + dt * c, u[2]))
-        samples.append(state[[1, 26, 27]])
+        samples.append(state[[1, -2, -1]])
     speed, twist, generator = np.array(samples).T
     return {"RotSpeed": speed / RPM, "ShaftTwist_rad": twist, "GenSpeed": generator * turbine.gear / RPM}
 
@@ -290,9 +295,9 @@ def free_rotor_checks(backend, model, case, rows, turbine, rotor_inertia, shaft)
         )
 
     matched = rows.copy()
-    matched[:, 11:19] = np.hstack([loads_from_motion(model, case, b) for b in (2, 3)])
+    matched[:, 7 + NMODE : -2] = np.hstack([loads_from_motion(model, case, b) for b in (2, 3)])
     for name, u in (("blade 1 loads on every blade", rows), ("blades 2 and 3 matching their motion", matched)):
-        runs = {k: run(u[:, :19], k) for k in (SUBSTEPS, 2 * SUBSTEPS, 16)}
+        runs = {k: run(u[:, :-2], k) for k in (SUBSTEPS, 2 * SUBSTEPS, 16)}
         coarse, fine = runs[SUBSTEPS], runs[2 * SUBSTEPS]
         rigid = offline_free_rotor(model, rotor_inertia, turbine, u)
         flexible = offline_free_rotor(model, rotor_inertia, turbine, u, shaft)
@@ -306,7 +311,7 @@ def free_rotor_checks(backend, model, case, rows, turbine, rotor_inertia, shaft)
             step_halving_change_over_native_error=ratio(coarse["RotSpeed"], fine["RotSpeed"], native),
         )
         if u is rows:
-            out.update(generator_checks(u[:, :19], coarse, fine))
+            out.update(generator_checks(u[:, :-2], coarse, fine))
     out["native_speed_std_rpm"] = {w: native[span].std() for w, span in SPANS.items()}
     fine = run(rows, 2 * SUBSTEPS)
     prescribed = generator_checks(rows, run(rows, SUBSTEPS), fine)
@@ -332,7 +337,7 @@ def main():
     fst = inputs / "FarmInputs/FFTest_WT1.fst"
     turbine, sections = Turbine(fst), Sections(inputs)
     matrices = structure(turbine, MATRICES)
-    offline = make(turbine, Blade(turbine, MATRICES), False)
+    offline = make(turbine, Blade(turbine, MATRICES), NMODE)
     cases = {
         k: Case(args.diagnostics / k / "FarmInputs/Case.T1.out", sections, inputs / "5MW_Baseline", turbine)
         for k in PERTURBATIONS

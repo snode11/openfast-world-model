@@ -1,0 +1,366 @@
+"""Checks of the physics model that computes its own aerodynamic loads, through the command line.
+
+Run with python -B test_coupled_model.py <FAST.Farm executable> [--fst turbine.fst]. The turbine is the
+NREL 5 MW rotor, by default from the bundled reference data, and the wind a synthetic periodic box.
+"""
+
+import argparse
+from concurrent.futures import ThreadPoolExecutor
+import itertools
+import os
+from pathlib import Path
+import subprocess
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
+
+import numpy as np
+from openfast_toolbox.io import TurbSimFile
+
+from build_physics import Turbine, air_records, model_values, output_channels, structure, write_physics
+from nrel5mw_drivers import cut_wind_section, write_wind_section
+from test_aero import Rotor, turbine  # also puts the folder of the Python reference on the path
+from autonomous_checks import MATRICES
+
+DT, NMODE, RPM, STATION = 0.025, 5, np.pi / 30, 25
+MOMENT = f"B1N{STATION:03d}_MyL"
+GIVEN = [f"PitchB{b}_deg" for b in (1, 2, 3)] + ["GenTq_kNm"]
+ROTOR = ["Azimuth_deg", "RotSpeed_rpm"]
+
+
+def smooth_box(path, rng, count=160):
+    """Periodic TurbSim box with sheared mean wind and smooth turbulence, as read back from its file."""
+    y, z = np.arange(-80.0, 81.0, 10.0), np.arange(10.0, 171.0, 10.0)
+    t, across, up = np.ix_(2 * np.pi * np.arange(count) / count, y, z)
+    u = np.zeros((3, count, len(y), len(z)))
+    for wind, size in zip(u, (0.9, 0.5, 0.4)):
+        for cycle in range(1, 9):
+            ky, kz = rng.uniform(-0.05, 0.05, 2)
+            wind += size / 2 * np.sin(cycle * t + ky * across + kz * up + rng.uniform(0, 2 * np.pi))
+    u[0] += 8.5 * (z / 90) ** 0.14
+    box = TurbSimFile()
+    box.update(ID=8, t=0.1 * np.arange(count), y=y, z=z, u=u)
+    box.write(str(path))
+    return TurbSimFile(str(path))
+
+
+class Commands:
+    """World model command with numbered files in one folder."""
+
+    def __init__(self, executable, folder, model, section, outputs):
+        self.executable, self.folder = Path(executable).resolve(strict=True), folder
+        self.model, self.section, self.outputs = model, section, outputs
+        self.serial = itertools.count()
+        # Turns, 10 rpm, MW and 10 MN m bring every channel to order one, where a central difference
+        # in double precision can resolve the tolerances.
+        self.size = np.r_[np.ones(len(outputs) - 5), 0.01, 1000, 360, 10, 1000]
+        self.size[outputs.index(MOMENT)] = 1e7
+
+    def path(self, kind):
+        return self.folder / f"{kind}{next(self.serial)}"
+
+    def table(self, data, first=0, columns=None):
+        """Table whose first row is driver sample `first`."""
+        columns = columns or (GIVEN + ROTOR)[: data.shape[1]]
+        path = self.path("table")
+        rows = np.column_stack((DT * np.arange(first, first + len(data)), data))
+        np.savetxt(path, rows, fmt="%.17g", comments="", header="Time " + " ".join(columns))
+        return path
+
+    def state(self, values):
+        rows = [values[:4], *values[4:].reshape(6, NMODE)]
+        path = self.path("state")
+        text = "\n".join(" ".join(f"{x:.17g}" for x in row) for row in rows)
+        path.write_text(f"FASTFARM_PHYSICS_STATE_3\n{text}\n")
+        return path
+
+    def command(self, mode, h, inputs, *extra, model=None, wind=True):
+        output = self.path("out")
+        arguments = [self.executable, "--world-model", mode, model or self.model, h, inputs, output, *extra]
+        if wind:
+            arguments += ["--wind", self.section if wind is True else wind]
+        return output, subprocess.run([str(x) for x in arguments], text=True, capture_output=True)
+
+    def run(self, mode, *arguments, **options):
+        output, done = self.command(mode, *arguments, **options)
+        if done.returncode:
+            raise RuntimeError(done.stderr + done.stdout)
+        return output if mode in ("state", "adjoint") else np.loadtxt(output, skiprows=1, ndmin=2)[:, 1:]
+
+    def values(self, *arguments, **options):
+        return self.run("rollout", *arguments, **options)[:, : len(self.outputs)]
+
+    def adjoint(self, h, inputs, seed, columns, *extra):
+        with self.run("adjoint", h, inputs, seed, *extra).open() as stream:
+            assert stream.readline().strip() == "FASTFARM_PHYSICS_ADJOINT_3"
+            gh, n = float(stream.readline().split()[1]), int(stream.readline())
+            assert stream.readline().split() == ["Time", *columns]
+            gu = np.loadtxt([next(stream) for _ in range(n)], ndmin=2)[:, 1:]
+            assert stream.readline().strip() == "FASTFARM_PHYSICS_STATE_3"
+            return gh, gu, np.array(stream.read().split(), float)
+
+
+def moving_drivers(rng, count, first, psi):
+    """Pitch of every blade, generator torque, azimuth and speed from sample `first`."""
+    time = DT * np.arange(first, first + count)
+    waves = np.sin(time[:, None] * rng.uniform(0.5, 5, 4) + rng.uniform(0, 6, 4))
+    speed = 9 + 0.3 * np.sin(1.1 * time)
+    azimuth = psi + 6 * np.r_[0, np.cumsum((speed[1:] + speed[:-1]) / 2 * DT)]
+    return np.column_stack((waves * [2, 2, 2, 3] + [3, 2, 4, 40], azimuth, speed))
+
+
+def settled_state(commands, rng, h, drivers, first):
+    """State at sample `first` after a run with the first row of the drivers, disturbed a little.
+
+    The unloaded blades of a start from rest first swing with the wind until the axial inflow of some
+    outer elements vanishes. The blade element loads jump there, so checks from a state start later.
+    """
+    saved = commands.run("state", h, commands.table(np.repeat(drivers[:1, :4], first + 1, 0)))
+    state = np.array(saved.read_text().split()[1:], float)
+    return state + rng.normal(size=state.size) * np.r_[0, 0, 1e-4, 0.1, [2.0] * (6 * NMODE)]
+
+
+def check_derivatives(commands, pool, rng):
+    """Tangents against central differences and adjoints against tangents, across the inflow clock jump at 3 s."""
+    count, first, eps, h, dh, ny = 33, 104, 1e-5, 0.007, 0.27, len(commands.outputs)
+    given = moving_drivers(rng, count, first, 200.0)
+    directions = rng.normal(size=given.shape) * [0.3, 0.3, 0.3, 1, 2, 0.2]
+    start = settled_state(commands, rng, h, given, first)
+    dstart = rng.normal(size=start.size) * np.r_[0.1, 0.05, 0.001, 1.0, [4.0] * (6 * NMODE)]
+    # A common offset of the three pitch angles is the direction of a pitch calibration.
+    offset = np.zeros_like(directions)
+    offset[:, :3] = 0.3
+    jobs, products = {}, {}
+    for columns in (4, 6):
+        u, du = given[:, :columns], directions[:, :columns]
+        for resumed in (False, True):
+            cases = {
+                "stiffness": (1.0, 0 * du, 0 * dstart), "drivers": (0.0, du, 0 * dstart),
+                "initial state": (0.0, 0 * du, dstart), "all": (dh, du, dstart),
+                "pitch offset": (0.0, offset[:, :columns], 0 * dstart),
+            }
+            if resumed:
+                del cases["pitch offset"]
+            else:
+                del cases["initial state"]
+            for name, (health, inputs, x) in cases.items():
+
+                def end(e, u=u, health=health, inputs=inputs, x=x, resumed=resumed):
+                    extra = [commands.state(start + e * x)] if resumed else []
+                    return commands.values(h + e * health, commands.table(u + e * inputs, first), *extra)
+
+                def slope(u=u, health=health, inputs=inputs, x=x, resumed=resumed):
+                    extra = [commands.state(start), commands.state(x)] if resumed else []
+                    tables = commands.table(u, first), commands.table(inputs, first)
+                    return commands.run("tangent", h, tables[0], health, tables[1], *extra)[:, ny:]
+
+                key = "prescribed" if columns == 6 else "free", "from a state" if resumed else "from rest", name
+                jobs[key] = pool.submit(slope), pool.submit(end, eps), pool.submit(end, -eps)
+            seed = rng.normal(size=(count, ny)) / commands.size
+            extra = [commands.state(start)] if resumed else []
+            products[key[:2]] = seed, du, resumed, pool.submit(
+                commands.adjoint, h, commands.table(u, first), commands.table(seed, first, commands.outputs),
+                (GIVEN + ROTOR)[:columns], *extra,
+            )
+    worst = {}
+    for key, (slope, *ends) in jobs.items():
+        tangent = slope.result() / commands.size
+        difference = (ends[0].result() - ends[1].result()) / (2 * eps) / commands.size
+        assert abs(difference).max() > 0 and np.isfinite(tangent).all()
+        gap = abs(tangent - difference) / (2e-8 + 2e-7 * abs(difference))
+        worst[key] = gap.max()
+        print(*key, f"largest error {abs(tangent - difference).max():.3g} of {abs(difference).max():.3g}, "
+              f"{gap.max():.3g} of the tolerance, at {commands.outputs[gap.max(0).argmax()]}")
+    assert max(worst.values()) < 1, worst
+    for key, (seed, du, resumed, adjoint) in products.items():
+        gh, gu, gx = adjoint.result()
+        forward = np.sum(jobs[*key, "all"][0].result() * seed)
+        backward = dh * gh + np.sum(du * gu) + resumed * dstart @ gx
+        print(*key, f"adjoint inner product relative error {abs(backward / forward - 1):.3g}")
+        np.testing.assert_allclose(forward, backward, rtol=3e-12, atol=3e-12)
+
+
+def check_restart(commands, pool, rng):
+    """A run continued from its saved state repeats the whole run, also across the inflow clock jump at 3 s."""
+    count, first, h, moment = 40, 104, -0.012, commands.outputs.index(MOMENT)
+    given = moving_drivers(rng, count, first, 200.0)
+    ramp = given[0] + np.arange(count)[:, None] * [0.01, -0.02, 0.015, 0.1, 0, 0.002]
+    ramp[:, 4] = 200 + 6 * DT * np.r_[0, np.cumsum((ramp[1:, 5] + ramp[:-1, 5]) / 2)]
+    start = commands.state(settled_state(commands, rng, h, given, first))
+
+    def gap(drivers, cut, whole):
+        saved = commands.run("state", h, commands.table(drivers[: cut + 1], first), start)
+        again = commands.values(h, commands.table(drivers[cut:], first + cut), saved)
+        return whole.result()[cut:], again
+
+    jobs = []
+    for steady, drivers in ((False, given), (True, ramp)):
+        for columns in (4, 6):
+            u = drivers[:, :columns]
+            whole = pool.submit(commands.values, h, commands.table(u, first), start)
+            jobs += [(steady, pool.submit(gap, u, cut, whole)) for cut in (9, 16, 27)]
+    largest = 0
+    for steady, job in jobs:
+        whole, again = job.result()
+        if not steady:
+            # The moment of a sample contains the pitch and rotor accelerations of the interval that ends
+            # there, and at the first row of a table those of the interval that starts there.
+            again[0, moment] = whole[0, moment]
+        np.testing.assert_allclose(whole, again, rtol=1e-13, atol=1e-13)
+        largest = max(largest, (abs(whole - again) / commands.size).max())
+    print(f"restart: largest scaled difference {largest:.3g}")
+
+
+def reference_rotor(folder, wind, pitch):
+    """Offline Python rotor, which has no pitch input, with blade data turned by a constant pitch (rad)."""
+    rotor = Rotor(folder, wind, NMODE, "nodes")
+    m, cos, sin = rotor.model, np.cos(pitch), np.sin(pitch)
+    turn = np.array([[cos, sin, 0], [-sin, cos, 0], [0, 0, 1]])  # positive pitch turns about -z
+    m.shape, m.turning = (np.einsum("ab,jbi->jai", turn, x) for x in (m.shape, m.turning))
+    m.slopes = np.einsum("ab,jbi->jai", turn[:2, :2], m.slopes)
+    m.arm, m.part, m.pair = turn @ m.arm, turn @ m.part, np.einsum("ka,lb,abij->klij", turn, turn, m.pair)
+    rotor.spin_k, rotor.spin_c, rotor.pull = m.inertia(1.0)
+    rotor.lever, rotor.big = m.coupling(0.0)[:2]
+    rotor.offset = rotor.offset @ turn.T
+    rotor.sections.twist = rotor.sections.twist + pitch
+    rotor.element.bem.twist = rotor.element.bem.twist + pitch
+    return rotor
+
+
+def check_reference(commands, pool, folder, wind, values):
+    """Motion and section moment of free and prescribed rotors at two pitch angles against the Python rotor."""
+    count, h = 31, 0.013
+    time = DT * np.arange(count)
+    # A constant rotor acceleration has the same slope at the samples in both programs.
+    speed = values["speed"] + 0.4 * time
+    azimuth = values["azimuth"] + 6 * (values["speed"] * time + 0.2 * time**2)
+    torque = 20 + 5 * np.sin(3 * time)
+    data = dict(GenTq=torque, **{f"BlPitch{b}": 0 * time for b in (1, 2, 3)})
+    case = SimpleNamespace(azimuth=np.deg2rad(azimuth), speed=speed * RPM, data=data)
+    turned = {}
+    for pitch in (0.0, 4.0):
+        drivers = np.column_stack((*[np.full(count, pitch)] * 3, torque, azimuth, speed))
+        runs = [pool.submit(commands.values, h, commands.table(drivers[:, :n])) for n in (4, 6)]
+        rotor = reference_rotor(folder, wind, np.deg2rad(pitch))
+        states = rotor.run([(case, h, False), (case, h, True)], last=count - 1)
+        moment = rotor.settle(states, [0, 1])["station_25_moment"]
+        # Tip displacements of the three blades along the pitched root axes, which the outputs use.
+        cos, sin = np.cos(np.deg2rad(pitch)), np.sin(np.deg2rad(pitch))
+        tip = np.einsum("ba,ai,tkni->tknb", [[cos, -sin], [sin, cos]], rotor.model.shape[-1, :2], states.q)
+        for k, run in enumerate(runs):
+            y = dict(zip(commands.outputs, run.result().T))
+            ours = np.stack([[y[f"B{b}N049_TD{a}r"] for a in "xy"] for b in (1, 2, 3)]).transpose(2, 0, 1)
+            errors = (
+                abs(ours - tip[:, k]).max(), abs(y["RotSpeed"] - states.omega[:, k] / RPM).max(),
+                abs(y[MOMENT] - moment[:, k]).max(),
+            )
+            print(f"Python rotor, pitch {pitch:g} deg, {'prescribed' if k else 'free'}: tip {errors[0]:.3g} m of "
+                  f"{abs(tip[:, k]).max():.3g}, speed {errors[1]:.3g} rpm, moment {errors[2]:.3g} of "
+                  f"{abs(moment[:, k]).max():.3g} N m")
+            # The Python iterations stop at 1e-7 in the modal speeds and 1e-9 rad in the section angles.
+            assert errors[0] < 1e-7 and errors[1] < 1e-7 and errors[2] < 1, errors
+        turned[pitch] = moment
+    assert abs(turned[4.0] - turned[0.0]).max() > 1e4
+
+
+def check_errors(commands, t, matrices, pool):
+    d, h = commands.folder, 0.0
+    drivers = np.column_stack((np.zeros((5, 3)), np.full(5, 20.0)))
+    inputs = commands.table(drivers)
+    names = GIVEN + [f"AeroTqB{b}_kNm" for b in (1, 2, 3)]
+    names += [f"AeroB{b}Mode{i}" for b in (1, 2, 3) for i in range(1, NMODE + 1)]
+    loaded = commands.table(np.zeros((5, len(names))), columns=names)
+    values, channels = model_values(t, matrices), output_channels(matrices["shapes"], [STATION, 49])
+    given = d / "given.wm"
+    write_physics(given, values, channels)
+    accepted = commands.run("rollout", h, loaded, model=given, wind=False)
+    assert accepted.shape == (5, 2 * len(channels)) and np.isfinite(accepted).all()
+    unloaded = d / "moment-of-given-loads.wm"
+    write_physics(unloaded, values, output_channels(matrices["shapes"], [STATION, 49], STATION))
+    modal = Path(__file__).resolve().parent / "examples/nrel5mw/blade1.wm"
+    text = commands.model.read_text().splitlines()
+    station, blade = text.index(f"moment_station {STATION}"), text.index("blade")
+
+    def broken(lines):
+        path = commands.path("broken")
+        path.write_text("\n".join(lines) + "\n")
+        return path
+
+    def replaced(line, column, value):
+        row = text[line].split()
+        row[column] = value
+        return broken([*text[:line], " ".join(row), *text[line + 1 :]])
+
+    swapped = [GIVEN[1], GIVEN[0], *GIVEN[2:]]
+    cases = [
+        ("this model computes its loads and needs --wind SECTION", inputs, dict(wind=False)),
+        ("this model takes given loads, not --wind", loaded, dict(model=given)),
+        ("a modal model takes no --wind", inputs, dict(model=modal)),
+        ("a section moment needs computed aerodynamic loads", loaded, dict(model=unloaded, wind=False)),
+        ("unexpected driver count", loaded, {}),
+        ("unexpected driver count", commands.table(drivers[:, :3]), {}),
+        ("driver names/order differ from model", commands.table(drivers, columns=swapped), {}),
+        ("cannot open wind section", inputs, dict(wind=d / "missing")),
+        ("time outside wind section at blade", commands.table(np.repeat(drivers, 3, 0), 155), {}),
+        ("invalid moment station", inputs, dict(model=replaced(station, 1, "50"))),
+        ("invalid moment station", inputs, dict(model=replaced(station, 1, "0"))),
+        ("expected physics record: moment_station", inputs, dict(model=broken(text[:station] + text[station + 1 :]))),
+        ("expected physics record: aero", inputs, dict(model=broken(text[: station + 1] + text[station + 2 :]))),
+        ("invalid airfoil number", inputs, dict(model=replaced(station + 2, 3, "99"))),
+        ("invalid aerodynamic nodes", inputs, dict(model=replaced(station + 2, 1, "-1"))),
+        ("airfoil angles must increase", inputs, dict(model=replaced(station + 21, 1, "-9"))),
+        ("expected physics record: blade", inputs, dict(model=replaced(blade, 0, "blades"))),
+        ("incomplete input record", inputs, dict(model=broken(text[:blade]))),
+        ("incomplete input record", inputs, dict(model=broken(text[: blade - 5]))),
+        ("unexpected number of numeric fields", inputs, dict(model=broken(text[: blade - 1] + text[blade:]))),
+        ("time outside wind section at blade", commands.table(drivers[:1], -40), {}),
+        ("incomplete input record", inputs, dict(model=broken(text[:-1]))),
+        ("invalid numeric record", inputs, dict(model=replaced(blade + 1, 0, "x"))),
+        ("invalid numeric record", inputs, dict(model=replaced(blade + 3, 4, ","))),
+        ("invalid numeric record", inputs, dict(model=replaced(blade + 3, 4, "2*1.0"))),
+        ("invalid numeric record", inputs, dict(model=replaced(blade + 3, 4, "/"))),
+        ("unexpected number of numeric fields", inputs, dict(model=replaced(blade + 3, 4, "1.0 1.0"))),
+        ("unexpected number of numeric fields", inputs, dict(model=replaced(blade + 3, 4, ""))),
+        ("invalid blade data", inputs, dict(model=replaced(blade + 1, 0, "-1.5"))),
+        ("unexpected record at end of file", inputs, dict(model=broken([*text, "blade"]))),
+    ]
+    jobs = [pool.submit(commands.command, "rollout", h, table, **options) for _, table, options in cases]
+    wrong = []
+    for (expected, *_), job in zip(cases, jobs):
+        output, done = job.result()
+        if done.returncode != 2 or output.exists() or expected not in done.stderr + done.stdout:
+            wrong.append((expected, done.returncode, output.exists(), (done.stderr + done.stdout)[:160]))
+    assert not wrong, "\n".join(map(str, wrong))
+    print(f"{len(cases)} invalid inputs rejected")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("fastfarm", type=Path)
+    parser.add_argument("--fst", type=Path, help="NREL 5 MW turbine input file")
+    args = parser.parse_args()
+    rng = np.random.default_rng(12)
+    with TemporaryDirectory(prefix="fastfarm-coupled-test-") as folder, ThreadPoolExecutor(
+        max(2, (os.cpu_count() or 4) * 2 // 3)
+    ) as pool:
+        d = Path(folder)
+        fst = turbine(d, args.fst)
+        t = Turbine(fst)
+        matrices = structure(t, MATRICES)
+        channels = output_channels(matrices["shapes"], [STATION, 49], STATION)
+        model, values = d / "coupled.wm", model_values(t, matrices)
+        write_physics(model, values, channels, air_records(fst, MATRICES, STATION))
+        wind = d / "box.bts"
+        box = smooth_box(wind, rng)
+        section = d / "section"
+        write_wind_section(section, cut_wind_section(box, 4.0, (-16.0, 8.0)))
+        commands = Commands(args.fastfarm, d, model, section, [c[0] for c in channels])
+        check_errors(commands, t, matrices, pool)
+        check_derivatives(commands, pool, rng)
+        check_restart(commands, pool, rng)
+        (d / "baseline-inputs").symlink_to(fst.parent.parent)
+        check_reference(commands, pool, d, wind, values)
+    print("coupled model tests passed")
+
+
+if __name__ == "__main__":
+    main()

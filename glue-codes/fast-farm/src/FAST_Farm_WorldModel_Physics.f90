@@ -12,16 +12,24 @@
 ! where [w] is the cross-product matrix, X = [w'] + [w]**2, and S, Z, P are inertia integrals of the
 ! mode shapes. The power is P = eta Tg omega_g. Only blade 1 carries the stiffness change h. Angles
 ! are in radians and all other quantities in SI units with mass-normalized modes.
+!
+! The modal forces F and the torque Q are inputs or, with an allocated air model, follow from the wind,
+! the motion and the static torsion of the blades. Loads, torsion and accelerations then form one fixed
+! point per midpoint. The section moments of the blades are only available with computed loads.
 module FAST_Farm_WorldModel_Physics
-   use, intrinsic :: ieee_arithmetic, only: ieee_value, ieee_quiet_nan
+   use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
    use FAST_Farm_WorldModel, only: wp
+   use FAST_Farm_WorldModel_Aero, only: naero
+   use FAST_Farm_WorldModel_Loads
    implicit none
    private
-   integer, parameter, public :: nmode = 4, nblade = 3
+   integer, parameter :: most = 80  ! iterations of the load balance and of its derivatives
+   ! Blade modes in order: flap 1, edge 1, flap 2, flap 3, edge 2.
+   public :: nmode, nblade, nstation, AirModel, AirLoads
    integer, parameter, public :: out_displacement = 1, out_velocity = 2, out_azimuth = 3, out_speed = 4, out_power = 5
-   integer, parameter, public :: out_twist = 6, out_gen_speed = 7
-   public :: RotorModel, RotorState, RotorInput, advance_interval, reverse_interval
-   public :: static_start, reverse_start, observe_rotor, reverse_observe
+   integer, parameter, public :: out_twist = 6, out_gen_speed = 7, out_moment = 8
+   public :: RotorModel, RotorState, RotorInput, between, scatter, advance_interval, reverse_interval
+   public :: static_start, reverse_start, observe_rotor, reverse_observe, sample_loads, reverse_sample
    real(wp), parameter :: pi = acos(-1._wp), rpm = pi/30, degree = pi/180
    real(wp), parameter :: zhat(3) = [0._wp,0._wp,1._wp]
    ! Columns of the Jacobian of one blade: q, q', q'', then these scalars.
@@ -38,6 +46,8 @@ module FAST_Farm_WorldModel_Physics
       ! Inertia integrals: S(k,l,i,j) of shape i along k and shape j along l, Z weighted with the
       ! radius, and P.
       real(wp) :: pair(3,3,nmode,nmode), arm(3,nmode), part(3,nmode)
+      ! Allocated when the model computes its own aerodynamic loads from a wind section.
+      type(AirModel), allocatable :: air
       ! Prescribed rotors read psi and Omega from the inputs instead of integrating them.
       logical :: prescribed = .false.
       integer :: ny = 0
@@ -53,12 +63,28 @@ module FAST_Farm_WorldModel_Physics
       real(wp) :: psi = 0, omega = 0, twist = 0, gen_speed = 0, q(nmode,nblade) = 0, v(nmode,nblade) = 0
    end type
 
-   ! Inputs at one instant, their direction or their cotangent. The rates belong to midpoints only.
-   ! An aerodynamic model supplies force and torque at a midpoint and receives their cotangents.
+   ! Inputs at one instant, their direction or their cotangent. The rates are those of the driver
+   ! interval that holds the instant, at a sample those of the interval that ends there.
+   ! With computed loads, force and torque are not read. time selects the wind and has no derivative.
    type RotorInput
       real(wp) :: pitch(nblade) = 0, generator = 0, torque(nblade) = 0, force(nmode,nblade) = 0
       real(wp) :: psi = 0, omega = 0
-      real(wp) :: pitch_rate(nblade) = 0, accel = 0
+      real(wp) :: pitch_rate(nblade) = 0, accel = 0, time = 0
+   end type
+
+   ! The equations at a solved motion, which the tangent and the adjoint reuse.
+   type Solved
+      type(RotorMotion) :: at
+      real(wp) :: first(nmode,nblade) = 0  ! q' at the start of the step
+      real(wp) :: shaft(3,4) = 0, jac(nr,ncol,nblade) = 0, left(ny,ny) = 0
+      type(AirLoads) :: air
+      type(AirLinearization), allocatable :: lin  ! of the computed loads
+   end type
+
+   ! Start of the iteration, taken from the step before in the same interval. An interval starts from
+   ! zero, so its result depends on its start state and inputs only.
+   type Guess
+      real(wp) :: a(nmode,nblade) = 0, accel = 0, angle(nstation,nblade) = 0
    end type
 contains
    ! Inputs at a share of the interval from a to b. Values vary linearly, so the rates are constant.
@@ -71,12 +97,13 @@ contains
       u%force = (1-share)*a%force+share*b%force
       u%psi = (1-share)*a%psi+share*b%psi
       u%omega = (1-share)*a%omega+share*b%omega
+      u%time = (1-share)*a%time+share*b%time
       u%pitch_rate = (b%pitch-a%pitch)/dt
       u%accel = (b%omega-a%omega)/dt
    end function
 
    ! Transpose of between.
-   subroutine spread(ubar, share, dt, abar, bbar)
+   subroutine scatter(ubar, share, dt, abar, bbar)
       type(RotorInput), intent(in) :: ubar
       real(wp), intent(in) :: share, dt
       type(RotorInput), intent(inout) :: abar, bbar
@@ -98,7 +125,9 @@ contains
    pure function skew(w) result(a)
       real(wp), intent(in) :: w(3)
       real(wp) :: a(3,3)
-      a = reshape([0._wp,w(3),-w(2), -w(3),0._wp,w(1), w(2),-w(1),0._wp], [3,3])
+      a(:,1) = [0._wp,w(3),-w(2)]
+      a(:,2) = [-w(3),0._wp,w(1)]
+      a(:,3) = [w(2),-w(1),0._wp]
    end function
 
    ! Modal matrix of phi_i . (a phi_j), integrated over the blade mass.
@@ -274,218 +303,405 @@ contains
       a(2,:) = [0._wp, -1/m%gear, 1._wp, 0._wp]-half*a(3,:)/m%gear
    end function
 
-   ! Implicit midpoint of one structural step of length 2*half with midpoint inputs u. The unknowns
-   ! are the midpoint q' of the three blades and Omega'. On return jac holds the blade Jacobians and
-   ! left the matrix of the converged step, which the tangent and the adjoint reuse.
-   subroutine middle(m, h, half, u, x, shaft, p0, pm, accel, jac, left)
+   ! q' at the start of a step in axes that turn with the pitch, and its direction.
+   function relative(m, u, x) result(p)
       type(RotorModel), intent(in) :: m
-      real(wp), intent(in) :: h, half
       type(RotorInput), intent(in) :: u
       type(RotorState), intent(in) :: x
-      real(wp), intent(in) :: shaft(3,4)
-      real(wp), intent(out) :: p0(nmode,nblade), pm(nmode,nblade), accel, jac(nr,ncol,nblade), left(ny,ny)
-      real(wp) :: change(ny), res(ny), r(nr), psi, omega
-      integer :: b, i, trial
-      do b=1,nblade
-         p0(:,b) = x%v(:,b)+u%pitch_rate(b)*matmul(modal(m,skew(zhat)),x%q(:,b))
-      end do
-      pm = p0
-      accel = merge(u%accel, 0._wp, m%prescribed)
-      do trial=1,30
-         omega = merge(u%omega, x%omega+half*accel, m%prescribed)
-         psi = merge(u%psi, x%psi+half*omega, m%prescribed)
-         left = 0
-         res(ny) = m%rotor_inertia*accel-sum(u%torque) &
-                   +dot_product(shaft(1,:),[x%twist,x%gen_speed,omega,u%generator])
-         left(ny,ny) = m%rotor_inertia+half*shaft(1,3)
-         do b=1,nblade
-            call blade_terms(m, b, h, psi, omega, accel, u%pitch(b), u%pitch_rate(b), &
-                             x%q(:,b)+half*pm(:,b), pm(:,b), (pm(:,b)-p0(:,b))/half, r, jac(:,:,b))
-            i = nmode*(b-1)
-            res(i+1:i+nmode) = r(:nmode)-u%force(:,b)
-            res(ny) = res(ny)+r(nr)
-            left(i+1:i+nmode,i+1:i+nmode) = to_velocity(jac(:nmode,:,b))
-            left(ny:ny,i+1:i+nmode) = to_velocity(jac(nr:nr,:,b))
-            left(i+1:i+nmode,ny) = to_accel(jac(:nmode,:,b))
-            left(ny:ny,ny) = left(ny:ny,ny)+to_accel(jac(nr:nr,:,b))
-         end do
-         if (m%prescribed) then
-            left(ny,:) = 0
-            left(ny,ny) = 1
-            res(ny) = 0
-         end if
-         change = -solve(left, res)
-         if (.not.maxval(abs(change))>1.e-12_wp*(1+maxval(abs(pm)))) return
-         pm = pm+reshape(change(:ny-1), [nmode,nblade])
-         accel = accel+change(ny)
-      end do
-      pm = ieee_value(1._wp, ieee_quiet_nan)
-   contains
-      function to_velocity(j) result(a)
-         real(wp), intent(in) :: j(:,:)
-         real(wp) :: a(size(j,1),nmode)
-         a = half*j(:,jq+1:jq+nmode)+j(:,jp+1:jp+nmode)+j(:,ja+1:ja+nmode)/half
-      end function
-
-      function to_accel(j) result(a)
-         real(wp), intent(in) :: j(:,:)
-         real(wp) :: a(size(j,1))
-         a = j(:,jaccel)+half*j(:,jomega)+half**2*j(:,jpsi)
-      end function
-   end subroutine
-
-   ! One structural step from state x. dx carries the direction (dh, du) through the same step.
-   subroutine advance(m, h, dh, half, u, du, x, dx)
-      type(RotorModel), intent(in) :: m
-      real(wp), intent(in) :: h, dh, half
-      type(RotorInput), intent(in) :: u, du
-      type(RotorState), intent(inout) :: x, dx
-      real(wp) :: jac(nr,ncol,nblade), left(ny,ny), rhs(ny), z(nmode,nmode), r(nr), d(ncol)
-      real(wp), dimension(nmode,nblade) :: p0, pm, dp0, dpm
-      real(wp) :: accel, daccel, shaft(3,4)
-      integer :: b, i
+      real(wp) :: p(nmode,nblade), z(nmode,nmode)
+      integer :: b
       z = modal(m,skew(zhat))
-      shaft = shaft_map(m,half)
-      call middle(m, h, half, u, x, shaft, p0, pm, accel, jac, left)
-      rhs(ny) = dot_product(shaft(1,:),[dx%twist,dx%gen_speed,dx%omega,du%generator])-sum(du%torque)
       do b=1,nblade
-         dp0(:,b) = dx%v(:,b)+matmul(z, du%pitch_rate(b)*x%q(:,b)+u%pitch_rate(b)*dx%q(:,b))
-         d = 0
-         d(jq+1:jq+nmode) = dx%q(:,b)
-         d(ja+1:ja+nmode) = -dp0(:,b)/half
-         d(jpsi) = merge(du%psi, dx%psi+half*dx%omega, m%prescribed)
-         d(jomega) = merge(du%omega, dx%omega, m%prescribed)
-         d(jpitch) = du%pitch(b)
-         d(jrate) = du%pitch_rate(b)
-         d(jh) = dh
-         r = matmul(jac(:,:,b),d)
+         p(:,b) = x%v(:,b)+u%pitch_rate(b)*matmul(z,x%q(:,b))
+      end do
+   end function
+
+   ! Motion half a step after x for given accelerations. With half = 0 it is the motion at x itself.
+   ! Linear in all arguments but m and half, so it also maps directions.
+   type(RotorMotion) function moved(m, h, half, u, x, first, a, accel) result(s)
+      type(RotorModel), intent(in) :: m
+      real(wp), intent(in) :: h, half, first(nmode,nblade), a(nmode,nblade), accel
+      type(RotorInput), intent(in) :: u
+      type(RotorState), intent(in) :: x
+      s%h = h
+      s%pitch = u%pitch
+      s%pitch_rate = u%pitch_rate
+      s%a = a
+      s%p = first+half*a
+      s%q = x%q+half*s%p
+      if (m%prescribed) then
+         s%accel = u%accel
+         s%omega = u%omega
+         s%psi = u%psi
+      else
+         s%accel = accel
+         s%omega = x%omega+half*accel
+         s%psi = x%psi+half*s%omega
+      end if
+   end function
+
+   ! Residual of the equations of motion and, on request, the blade Jacobians and the matrix for the
+   ! accelerations. Rows and unknowns are the modal accelerations of the blades, then Omega'. A
+   ! prescribed rotor has a trivial last row.
+   subroutine equations(m, half, u, x, e, res)
+      type(RotorModel), intent(in) :: m
+      real(wp), intent(in) :: half
+      type(RotorInput), intent(in) :: u
+      type(RotorState), intent(in) :: x
+      type(Solved), intent(inout) :: e
+      real(wp), intent(out) :: res(ny)
+      real(wp) :: r(nr), chain(nr,nmode), turn(nr)
+      integer :: b, i
+      e%left = 0
+      res(ny) = m%rotor_inertia*e%at%accel-sum(u%torque) &
+                +dot_product(e%shaft(1,:),[x%twist,x%gen_speed,e%at%omega,u%generator])
+      e%left(ny,ny) = m%rotor_inertia+half*e%shaft(1,3)
+      do b=1,nblade
+         associate (s => e%at, jac => e%jac(:,:,b))
+            call blade_terms(m, b, s%h, s%psi, s%omega, s%accel, s%pitch(b), s%pitch_rate(b), &
+                             s%q(:,b), s%p(:,b), s%a(:,b), r, jac)
+            chain = half**2*jac(:,jq+1:jq+nmode)+half*jac(:,jp+1:jp+nmode)+jac(:,ja+1:ja+nmode)
+            turn = jac(:,jaccel)+half*jac(:,jomega)+half**2*jac(:,jpsi)
+         end associate
          i = nmode*(b-1)
-         rhs(i+1:i+nmode) = r(:nmode)-du%force(:,b)
-         rhs(ny) = rhs(ny)+r(nr)
+         res(i+1:i+nmode) = r(:nmode)-u%force(:,b)
+         res(ny) = res(ny)+r(nr)
+         e%left(i+1:i+nmode,i+1:i+nmode) = chain(:nmode,:)
+         e%left(ny,i+1:i+nmode) = chain(nr,:)
+         e%left(i+1:i+nmode,ny) = turn(:nmode)
+         e%left(ny,ny) = e%left(ny,ny)+turn(nr)
       end do
       if (m%prescribed) then
-         ! The columns of Omega' in left must not repeat the given Omega and psi.
-         call given_rotor(jac, left)
-         rhs(ny) = -du%accel
+         e%left(ny,:) = 0
+         e%left(:,ny) = 0
+         e%left(ny,ny) = 1
+         res(ny) = 0
       end if
-      rhs = -solve(left, rhs)
-      dpm = reshape(rhs(:ny-1), [nmode,nblade])
-      daccel = rhs(ny)
-      call finish(x, u, 0*x%q, pm, p0, accel)
-      call finish(dx, du, x%q, dpm, dp0, daccel)
-   contains
-      ! moved is the new q of the base state, which only the direction needs.
-      subroutine finish(s, input, moved, mid, first, a)
-         type(RotorState), intent(inout) :: s
-         type(RotorInput), intent(in) :: input
-         real(wp), intent(in) :: moved(nmode,nblade), mid(nmode,nblade), first(nmode,nblade), a
-         real(wp) :: omega, rates(2)
-         integer :: j
-         omega = merge(input%omega, s%omega+half*a, m%prescribed)
-         rates = matmul(shaft(2:3,:),[s%twist,s%gen_speed,omega,input%generator])
-         s%twist = s%twist+2*half*rates(1)
-         s%gen_speed = s%gen_speed+2*half*rates(2)
-         s%q = s%q+2*half*mid
-         do j=1,nblade
-            s%v(:,j) = 2*mid(:,j)-first(:,j)-matmul(z, u%pitch_rate(j)*s%q(:,j)+du%pitch_rate(j)*moved(:,j))
-         end do
-         if (.not.m%prescribed) then
-            s%psi = s%psi+2*half*s%omega+2*half**2*a
-            s%omega = s%omega+2*half*a
-         end if
-      end subroutine
    end subroutine
 
-   ! Matrix column of Omega' when Omega and psi do not follow from it.
-   subroutine given_rotor(jac, left)
-      real(wp), intent(in) :: jac(nr,ncol,nblade)
-      real(wp), intent(inout) :: left(ny,ny)
-      integer :: b
-      do b=1,nblade
-         left(nmode*(b-1)+1:nmode*b,ny) = jac(:nmode,jaccel,b)
-      end do
-   end subroutine
-
-   ! Transpose of advance at its start state x. lambda holds the cotangent of the end state on entry
-   ! and of the start state on return. hbar and ubar accumulate.
-   subroutine reverse(m, h, half, u, x, lambda, hbar, ubar)
+   ! Accelerations that satisfy the equations half a step after x with the inputs u of that time.
+   ! Computed loads and the static torsion they cause are iterated together with the accelerations.
+   ! AeroDyn's choice between the two inflow branches jumps, so a midpoint at such a jump may have no
+   ! solution. After `hold` iterations a node that has reached the lower branch therefore stays on it.
+   subroutine balance_motion(m, h, half, u, x, start, e, message)
       type(RotorModel), intent(in) :: m
       real(wp), intent(in) :: h, half
       type(RotorInput), intent(in) :: u
       type(RotorState), intent(in) :: x
+      type(Guess), intent(inout) :: start
+      type(Solved), intent(out) :: e
+      character(*), intent(out) :: message
+      integer, parameter :: hold = 10
+      type(RotorInput) :: given
+      real(wp) :: res(ny), change(ny), turned
+      logical :: allowed(naero,nblade), used(naero,nblade)
+      integer :: trial
+      message = ''
+      e%shaft = shaft_map(m,half)
+      e%first = relative(m,u,x)
+      given = u
+      allowed = .true.
+      turned = 0
+      do trial=1,most
+         e%at = moved(m, h, half, u, x, e%first, start%a, start%accel)
+         if (allocated(m%air)) then
+            call air_loads(m%air, u%time, e%at, start%angle, e%air, used, message, allowed)
+            if (message/='') return
+            if (trial>=hold) allowed = allowed .and. used
+            given%force = e%air%modal
+            given%torque = e%air%torque
+            turned = maxval(abs(e%air%angle-start%angle))
+            start%angle = e%air%angle
+         end if
+         call equations(m, half, given, x, e, res)
+         change = -solve(e%left, res)
+         start%a = start%a+reshape(change(:ny-1), [nmode,nblade])
+         start%accel = start%accel+change(ny)
+         if (.not.all(ieee_is_finite(change))) exit
+         if (turned<=1.e-12_wp .and. small(change)) then
+            e%at = moved(m, h, half, u, x, e%first, start%a, start%accel)
+            if (.not.allocated(m%air)) return
+            allocate(e%lin)
+            call air_loads(m%air, u%time, e%at, start%angle, e%air, used, message, allowed, e%lin)
+            return
+         end if
+      end do
+      message = 'equations of motion not converged'
+   contains
+      ! The step in q' decides. A sample has no step, so its accelerations decide.
+      logical function small(c)
+         real(wp), intent(in) :: c(ny)
+         if (half>0) then
+            small = half*maxval(abs(c(:ny-1)))<=1.e-12_wp*(1+maxval(abs(e%at%p)))
+         else
+            small = maxval(abs(c(:ny-1)))<=1.e-11_wp*(1+maxval(abs(e%at%a)))
+         end if
+      end function
+   end subroutine
+
+   ! Directions of the solved motion and of its loads. The loads depend on the accelerations and on
+   ! the section angle, so the linear system is solved by the same iteration as the motion itself.
+   subroutine motion_direction(m, half, u, x, e, dh, du, dx, ds, dair, message)
+      type(RotorModel), intent(in) :: m
+      real(wp), intent(in) :: half, dh
+      type(RotorInput), intent(in) :: u, du
+      type(RotorState), intent(in) :: x, dx
+      type(Solved), intent(in) :: e
+      type(RotorMotion), intent(out) :: ds
+      type(AirLoads), intent(out) :: dair
+      character(*), intent(out) :: message
+      type(AirLoads) :: last
+      real(wp) :: dfirst(nmode,nblade), rhs(ny), y(ny), r(nr), z(nmode,nmode)
+      integer :: b, i, trial
+      message = ''
+      z = modal(m,skew(zhat))
+      do b=1,nblade
+         dfirst(:,b) = dx%v(:,b)+matmul(z, du%pitch_rate(b)*x%q(:,b)+u%pitch_rate(b)*dx%q(:,b))
+      end do
+      ds = moved(m, dh, half, du, dx, dfirst, 0*dfirst, 0._wp)
+      rhs(ny) = m%rotor_inertia*ds%accel+dot_product(e%shaft(1,:),[dx%twist,dx%gen_speed,ds%omega,du%generator])
+      do b=1,nblade
+         r = matmul(e%jac(:,:,b), [ds%q(:,b),ds%p(:,b),ds%a(:,b),ds%psi,ds%omega,ds%accel, &
+                                   ds%pitch(b),ds%pitch_rate(b),ds%h])
+         i = nmode*(b-1)
+         rhs(i+1:i+nmode) = r(:nmode)
+         rhs(ny) = rhs(ny)+r(nr)
+      end do
+      if (.not.allocated(e%lin)) then
+         dair%modal = du%force
+         dair%torque = du%torque
+      end if
+      do trial=1,most
+         y = rhs-[reshape(dair%modal,[ny-1]),sum(dair%torque)]
+         if (m%prescribed) y(ny) = 0
+         y = -solve(e%left, y)
+         ds = moved(m, dh, half, du, dx, dfirst, reshape(y(:ny-1),[nmode,nblade]), y(ny))
+         if (.not.allocated(e%lin)) return
+         last = dair
+         call air_jvp(m%air, e%lin, ds, last%angle, dair, message)
+         if (message/='') return
+         if (near(dair%modal,last%modal) .and. near(dair%angle,last%angle)) return
+      end do
+      message = 'tangent of the loads not converged'
+   end subroutine
+
+   pure logical function near(a, b)
+      real(wp), intent(in) :: a(:,:), b(:,:)
+      near = maxval(abs(a-b))<=1.e-12_wp*maxval(abs(a))
+   end function
+
+   ! Transpose of motion_direction. sbar is the cotangent of the solved motion, momentbar that of the
+   ! section moments in the loads.
+   subroutine reverse_motion(m, half, u, x, e, sbar, momentbar, xbar, hbar, ubar, message)
+      type(RotorModel), intent(in) :: m
+      real(wp), intent(in) :: half, momentbar(nblade)
+      type(RotorInput), intent(in) :: u
+      type(RotorState), intent(in) :: x
+      type(Solved), intent(in) :: e
+      type(RotorMotion), intent(in) :: sbar
+      type(RotorState), intent(inout) :: xbar
+      real(wp), intent(inout) :: hbar
+      type(RotorInput), intent(inout) :: ubar
+      character(*), intent(out) :: message
+      type(RotorMotion) :: s
+      type(AirLoads) :: airbar
+      real(wp) :: mu(ny), last(ny), g(ncol), z(nmode,nmode), part(4), anglebar(nstation,nblade)
+      real(wp) :: weights(ny,ny)
+      integer :: b, i, trial
+      message = ''
+      z = modal(m,skew(zhat))
+      weights = transpose(e%left)
+      airbar%moment = momentbar
+      mu = 0
+      do trial=1,most
+         s = sbar
+         if (allocated(e%lin)) then
+            airbar%modal = -reshape(mu(:ny-1), [nmode,nblade])
+            airbar%torque = -mu(ny)
+            call air_vjp(m%air, e%lin, airbar, s, anglebar, message)
+            if (message/='') return
+            s = sum_motion(s, sbar)
+         end if
+         last = mu
+         mu(:ny-1) = reshape(s%a+half*s%p+half**2*s%q, [ny-1])
+         mu(ny) = merge(0._wp, s%accel+half*s%omega+half**2*s%psi, m%prescribed)
+         mu = -solve(weights, mu)
+         if (.not.allocated(e%lin)) exit
+         if (maxval(abs(mu-last))<=1.e-12_wp*maxval(abs(mu)) .and. near(anglebar,airbar%angle)) exit
+         airbar%angle = anglebar
+      end do
+      if (trial>most) then
+         message = 'adjoint of the loads not converged'
+         return
+      end if
+      do b=1,nblade
+         i = nmode*(b-1)
+         g = matmul([mu(i+1:i+nmode),mu(ny)], e%jac(:,:,b))
+         s%q(:,b) = s%q(:,b)+g(jq+1:jq+nmode)
+         s%p(:,b) = s%p(:,b)+g(jp+1:jp+nmode)
+         s%psi = s%psi+g(jpsi)
+         s%omega = s%omega+g(jomega)
+         s%accel = s%accel+g(jaccel)
+         s%pitch(b) = s%pitch(b)+g(jpitch)
+         s%pitch_rate(b) = s%pitch_rate(b)+g(jrate)
+         s%h = s%h+g(jh)
+         if (.not.allocated(e%lin)) ubar%force(:,b) = ubar%force(:,b)-mu(i+1:i+nmode)
+      end do
+      if (.not.allocated(e%lin)) ubar%torque = ubar%torque-mu(ny)
+      part = mu(ny)*e%shaft(1,:)
+      s%omega = s%omega+part(3)
+      xbar%twist = xbar%twist+part(1)
+      xbar%gen_speed = xbar%gen_speed+part(2)
+      ubar%generator = ubar%generator+part(4)
+
+      hbar = hbar+s%h
+      ubar%pitch = ubar%pitch+s%pitch
+      ubar%pitch_rate = ubar%pitch_rate+s%pitch_rate
+      if (m%prescribed) then
+         ubar%accel = ubar%accel+s%accel
+         ubar%omega = ubar%omega+s%omega
+         ubar%psi = ubar%psi+s%psi
+      else
+         xbar%omega = xbar%omega+s%omega+half*s%psi
+         xbar%psi = xbar%psi+s%psi
+      end if
+      do b=1,nblade
+         associate (first => s%p(:,b)+half*s%q(:,b))
+            xbar%v(:,b) = xbar%v(:,b)+first
+            xbar%q(:,b) = xbar%q(:,b)+s%q(:,b)+u%pitch_rate(b)*matmul(first,z)
+            ubar%pitch_rate(b) = ubar%pitch_rate(b)+dot_product(first,matmul(z,x%q(:,b)))
+         end associate
+      end do
+   end subroutine
+
+   pure type(RotorMotion) function sum_motion(a, b) result(c)
+      type(RotorMotion), intent(in) :: a, b
+      c = RotorMotion(a%psi+b%psi, a%omega+b%omega, a%accel+b%accel, a%h+b%h, a%q+b%q, a%p+b%p, a%a+b%a, &
+                 a%pitch+b%pitch, a%pitch_rate+b%pitch_rate)
+   end function
+
+   ! End of the structural step whose midpoint is s, for a state and its solved midpoint or, with the
+   ! same linear map, for their directions. The caller supplies the end velocity.
+   subroutine finish(m, half, shaft, u, s, x)
+      type(RotorModel), intent(in) :: m
+      real(wp), intent(in) :: half, shaft(3,4)
+      type(RotorInput), intent(in) :: u
+      type(RotorMotion), intent(in) :: s
+      type(RotorState), intent(inout) :: x
+      real(wp) :: rates(2)
+      rates = matmul(shaft(2:3,:),[x%twist,x%gen_speed,s%omega,u%generator])
+      x%twist = x%twist+2*half*rates(1)
+      x%gen_speed = x%gen_speed+2*half*rates(2)
+      x%q = x%q+2*half*s%p
+      if (.not.m%prescribed) then
+         x%psi = x%psi+2*half*s%omega
+         x%omega = x%omega+2*half*s%accel
+      end if
+   end subroutine
+
+   ! One structural step from state x, with its solved midpoint e.
+   subroutine advance(m, h, half, u, start, x, e, message)
+      type(RotorModel), intent(in) :: m
+      real(wp), intent(in) :: h, half
+      type(RotorInput), intent(in) :: u
+      type(Guess), intent(inout) :: start
+      type(RotorState), intent(inout) :: x
+      type(Solved), intent(out) :: e
+      character(*), intent(out) :: message
+      real(wp) :: z(nmode,nmode)
+      integer :: b
+      call balance_motion(m, h, half, u, x, start, e, message)
+      if (message/='') return
+      call finish(m, half, e%shaft, u, e%at, x)
+      z = modal(m,skew(zhat))
+      do b=1,nblade
+         x%v(:,b) = e%first(:,b)+2*half*e%at%a(:,b)-u%pitch_rate(b)*matmul(z,x%q(:,b))
+      end do
+   end subroutine
+
+   ! Direction (dh, du, dx) through the step from x with midpoint e.
+   subroutine advance_direction(m, half, u, x, e, dh, du, dx, message)
+      type(RotorModel), intent(in) :: m
+      real(wp), intent(in) :: half, dh
+      type(RotorInput), intent(in) :: u, du
+      type(RotorState), intent(in) :: x
+      type(Solved), intent(in) :: e
+      type(RotorState), intent(inout) :: dx
+      character(*), intent(out) :: message
+      type(RotorMotion) :: ds
+      type(AirLoads) :: dair
+      real(wp) :: z(nmode,nmode)
+      integer :: b
+      call motion_direction(m, half, u, x, e, dh, du, dx, ds, dair, message)
+      if (message/='') return
+      call finish(m, half, e%shaft, du, ds, dx)
+      z = modal(m,skew(zhat))
+      do b=1,nblade
+         dx%v(:,b) = ds%p(:,b)+half*ds%a(:,b)-matmul(z, u%pitch_rate(b)*dx%q(:,b) &
+                     +du%pitch_rate(b)*(x%q(:,b)+2*half*e%at%p(:,b)))
+      end do
+   end subroutine
+
+   ! Transpose of advance_direction. lambda holds the cotangent of the end state on entry and of the
+   ! start state on return. hbar and ubar accumulate.
+   subroutine reverse(m, half, u, x, e, lambda, hbar, ubar, message)
+      type(RotorModel), intent(in) :: m
+      real(wp), intent(in) :: half
+      type(RotorInput), intent(in) :: u
+      type(RotorState), intent(in) :: x
+      type(Solved), intent(in) :: e
       type(RotorState), intent(inout) :: lambda
       real(wp), intent(inout) :: hbar
       type(RotorInput), intent(inout) :: ubar
-      real(wp) :: jac(nr,ncol,nblade), left(ny,ny), mu(ny), z(nmode,nmode), g(ncol)
-      real(wp), dimension(nmode,nblade) :: p0, pm, p0bar
-      real(wp) :: accel, end(nmode), shaft(3,4), shaft_bar(4)
-      integer :: b, i
+      character(*), intent(out) :: message
+      type(RotorMotion) :: sbar
+      real(wp) :: z(nmode,nmode), part(4)
+      integer :: b
       z = modal(m,skew(zhat))
-      shaft = shaft_map(m,half)
-      call middle(m, h, half, u, x, shaft, p0, pm, accel, jac, left)
-      if (m%prescribed) call given_rotor(jac, left)
       do b=1,nblade
-         end = x%q(:,b)+2*half*pm(:,b)
-         ubar%pitch_rate(b) = ubar%pitch_rate(b)-dot_product(lambda%v(:,b),matmul(z,end))
+         ubar%pitch_rate(b) = ubar%pitch_rate(b) &
+                              -dot_product(lambda%v(:,b),matmul(z,x%q(:,b)+2*half*e%at%p(:,b)))
          lambda%q(:,b) = lambda%q(:,b)-u%pitch_rate(b)*matmul(lambda%v(:,b),z)
-         i = nmode*(b-1)
-         mu(i+1:i+nmode) = 2*half*lambda%q(:,b)+2*lambda%v(:,b)
       end do
-      p0bar = -lambda%v
-      shaft_bar = 2*half*matmul([lambda%twist,lambda%gen_speed],shaft(2:3,:))
-      mu(ny) = 0
+      sbar%p = 2*half*lambda%q+lambda%v
+      sbar%a = half*lambda%v
+      lambda%v = 0
+      part = 2*half*matmul([lambda%twist,lambda%gen_speed],e%shaft(2:3,:))
+      sbar%omega = part(3)
+      ubar%generator = ubar%generator+part(4)
+      lambda%twist = lambda%twist+part(1)
+      lambda%gen_speed = lambda%gen_speed+part(2)
       if (.not.m%prescribed) then
-         mu(ny) = 2*half*lambda%omega+2*half**2*lambda%psi+half*shaft_bar(3)
-         lambda%omega = lambda%omega+2*half*lambda%psi
+         sbar%omega = sbar%omega+2*half*lambda%psi
+         sbar%accel = 2*half*lambda%omega
       end if
-      mu = -solve(transpose(left), mu)
-      do b=1,nblade
-         i = nmode*(b-1)
-         g = matmul(mu(i+1:i+nmode),jac(:nmode,:,b))
-         if (.not.m%prescribed) g = g+mu(ny)*jac(nr,:,b)
-         ubar%force(:,b) = ubar%force(:,b)-mu(i+1:i+nmode)
-         ubar%pitch(b) = ubar%pitch(b)+g(jpitch)
-         p0bar(:,b) = p0bar(:,b)-g(ja+1:ja+nmode)/half
-         ubar%pitch_rate(b) = ubar%pitch_rate(b)+g(jrate)+dot_product(p0bar(:,b),matmul(z,x%q(:,b)))
-         hbar = hbar+g(jh)
-         lambda%q(:,b) = lambda%q(:,b)+g(jq+1:jq+nmode)+u%pitch_rate(b)*matmul(p0bar(:,b),z)
-         lambda%v(:,b) = p0bar(:,b)
-         if (m%prescribed) then
-            ubar%psi = ubar%psi+g(jpsi)
-            ubar%omega = ubar%omega+g(jomega)
-         else
-            lambda%psi = lambda%psi+g(jpsi)
-            lambda%omega = lambda%omega+half*g(jpsi)+g(jomega)
-         end if
-      end do
-      if (m%prescribed) then
-         ubar%accel = ubar%accel-mu(ny)
-      else
-         ubar%torque = ubar%torque-mu(ny)
-         shaft_bar = shaft_bar+mu(ny)*shaft(1,:)
-      end if
-      lambda%twist = lambda%twist+shaft_bar(1)
-      lambda%gen_speed = lambda%gen_speed+shaft_bar(2)
-      if (m%prescribed) then
-         ubar%omega = ubar%omega+shaft_bar(3)
-      else
-         lambda%omega = lambda%omega+shaft_bar(3)
-      end if
-      ubar%generator = ubar%generator+shaft_bar(4)
+      call reverse_motion(m, half, u, x, e, sbar, spread(0._wp,1,nblade), lambda, hbar, ubar, message)
    end subroutine
 
-   ! One driver interval from row a to row b, in equal structural steps. Without an aerodynamic model
-   ! the given loads vary linearly. A prescribed rotor ends at the azimuth and speed of row b.
-   subroutine advance_interval(m, h, dh, a, da, b, db, x, dx)
+   ! One driver interval from row a to row b, in equal structural steps. Given loads vary linearly,
+   ! computed loads use the wind at the midpoint of each step. A prescribed rotor ends at the azimuth
+   ! and speed of row b.
+   subroutine advance_interval(m, h, dh, a, da, b, db, x, dx, message)
       type(RotorModel), intent(in) :: m
       real(wp), intent(in) :: h, dh
       type(RotorInput), intent(in) :: a, da, b, db
       type(RotorState), intent(inout) :: x, dx
-      real(wp) :: share
+      character(*), intent(out) :: message
+      type(RotorState) :: from
+      type(RotorInput) :: u
+      type(Solved) :: e
+      type(Guess) :: start
+      real(wp) :: share, half
       integer :: j
+      half = m%dt/m%substeps/2
       do j=1,m%substeps
          share = (j-0.5_wp)/m%substeps
-         call advance(m, h, dh, m%dt/m%substeps/2, between(a,b,share,m%dt), between(da,db,share,m%dt), x, dx)
+         u = between(a,b,share,m%dt)
+         from = x
+         call advance(m, h, half, u, start, x, e, message)
+         if (message/='') return
+         call advance_direction(m, half, u, from, e, dh, between(da,db,share,m%dt), dx, message)
+         if (message/='') return
       end do
       if (m%prescribed) then
          x%psi = b%psi
@@ -496,7 +712,7 @@ contains
    end subroutine
 
    ! Transpose of advance_interval at its start state x0.
-   subroutine reverse_interval(m, h, a, b, x0, lambda, hbar, abar, bbar)
+   subroutine reverse_interval(m, h, a, b, x0, lambda, hbar, abar, bbar, message)
       type(RotorModel), intent(in) :: m
       real(wp), intent(in) :: h
       type(RotorInput), intent(in) :: a, b
@@ -504,15 +720,20 @@ contains
       type(RotorState), intent(inout) :: lambda
       real(wp), intent(inout) :: hbar
       type(RotorInput), intent(inout) :: abar, bbar
-      type(RotorState) :: x(m%substeps), dx
+      character(*), intent(out) :: message
+      type(RotorState) :: x(0:m%substeps)
+      type(Solved), allocatable :: e(:)
       type(RotorInput) :: ubar
-      real(wp) :: half, share
+      type(Guess) :: start
+      real(wp) :: half
       integer :: j
       half = m%dt/m%substeps/2
-      x(1) = x0
-      do j=2,m%substeps
+      allocate(e(m%substeps))
+      x(0) = x0
+      do j=1,m%substeps
          x(j) = x(j-1)
-         call advance(m, h, 0._wp, half, between(a,b,(j-1.5_wp)/m%substeps,m%dt), RotorInput(), x(j), dx)
+         call advance(m, h, half, between(a,b,share(j),m%dt), start, x(j), e(j), message)
+         if (message/='') return
       end do
       if (m%prescribed) then
          bbar%psi = bbar%psi+lambda%psi
@@ -521,12 +742,58 @@ contains
          lambda%omega = 0
       end if
       do j=m%substeps,1,-1
-         share = (j-0.5_wp)/m%substeps
          ubar = RotorInput()
-         call reverse(m, h, half, between(a,b,share,m%dt), x(j), lambda, hbar, ubar)
-         call spread(ubar, share, m%dt, abar, bbar)
+         call reverse(m, half, between(a,b,share(j),m%dt), x(j-1), e(j), lambda, hbar, ubar, message)
+         if (message/='') return
+         call scatter(ubar, share(j), m%dt, abar, bbar)
       end do
+   contains
+      pure real(wp) function share(j)
+         integer, intent(in) :: j
+         share = (j-0.5_wp)/m%substeps
+      end function
    end subroutine
+
+   ! Loads at a sample from the same equations without a step. FAST.Farm gives a sample at the start
+   ! of a low-resolution step the wind of the step before, so the wind is read just before the sample.
+   subroutine sample_loads(m, h, dh, u, du, x, dx, air, dair, message)
+      type(RotorModel), intent(in) :: m
+      real(wp), intent(in) :: h, dh
+      type(RotorInput), intent(in) :: u, du
+      type(RotorState), intent(in) :: x, dx
+      type(AirLoads), intent(out) :: air, dair
+      character(*), intent(out) :: message
+      type(Solved) :: e
+      type(RotorMotion) :: ds
+      type(Guess) :: start
+      call balance_motion(m, h, 0._wp, just_before(u), x, start, e, message)
+      if (message/='') return
+      air = e%air
+      call motion_direction(m, 0._wp, u, x, e, dh, du, dx, ds, dair, message)
+   end subroutine
+
+   ! Transpose of sample_loads for the section moments.
+   subroutine reverse_sample(m, h, u, x, momentbar, xbar, hbar, ubar, message)
+      type(RotorModel), intent(in) :: m
+      real(wp), intent(in) :: h, momentbar(nblade)
+      type(RotorInput), intent(in) :: u
+      type(RotorState), intent(in) :: x
+      type(RotorState), intent(inout) :: xbar
+      real(wp), intent(inout) :: hbar
+      type(RotorInput), intent(inout) :: ubar
+      character(*), intent(out) :: message
+      type(Solved) :: e
+      type(Guess) :: start
+      call balance_motion(m, h, 0._wp, just_before(u), x, start, e, message)
+      if (message/='') return
+      call reverse_motion(m, 0._wp, u, x, e, RotorMotion(), momentbar, xbar, hbar, ubar, message)
+   end subroutine
+
+   pure type(RotorInput) function just_before(u) result(v)
+      type(RotorInput), intent(in) :: u
+      v = u
+      if (u%time>0) v%time = max(u%time-1.e-5_wp, 0._wp)
+   end function
 
    ! Blades at rest in the turning axes, in equilibrium with weight and centrifugal force at constant
    ! speed and pitch. Aerodynamic loads act from the first step on and do not enter. psi and Omega are
@@ -593,10 +860,11 @@ contains
       lambda%v = 0
    end subroutine
 
-   subroutine observe_rotor(m, u, du, x, dx, y, dy)
+   subroutine observe_rotor(m, u, du, x, dx, air, dair, y, dy)
       type(RotorModel), intent(in) :: m
       type(RotorInput), intent(in) :: u, du
       type(RotorState), intent(in) :: x, dx
+      type(AirLoads), intent(in) :: air, dair
       real(wp), intent(out) :: y(:), dy(:)
       real(wp) :: gain
       integer :: i
@@ -621,6 +889,9 @@ contains
          case (out_gen_speed)
             y(i) = x%gen_speed/rpm
             dy(i) = dx%gen_speed/rpm
+         case (out_moment)
+            y(i) = air%moment(m%blade(i))
+            dy(i) = dair%moment(m%blade(i))
          case (out_power)
             y(i) = gain*u%generator*x%gen_speed
             dy(i) = gain*(du%generator*x%gen_speed+u%generator*dx%gen_speed)
@@ -628,12 +899,13 @@ contains
       end do
    end subroutine
 
-   subroutine reverse_observe(m, u, x, seed, lambda, ubar)
+   subroutine reverse_observe(m, u, x, seed, lambda, momentbar, ubar)
       type(RotorModel), intent(in) :: m
       type(RotorInput), intent(in) :: u
       type(RotorState), intent(in) :: x
       real(wp), intent(in) :: seed(:)
       type(RotorState), intent(inout) :: lambda
+      real(wp), intent(inout) :: momentbar(nblade)
       type(RotorInput), intent(inout) :: ubar
       real(wp) :: gain
       integer :: i, b
@@ -653,6 +925,8 @@ contains
             lambda%twist = lambda%twist+seed(i)
          case (out_gen_speed)
             lambda%gen_speed = lambda%gen_speed+seed(i)/rpm
+         case (out_moment)
+            momentbar(b) = momentbar(b)+seed(i)
          case (out_power)
             lambda%gen_speed = lambda%gen_speed+seed(i)*gain*u%generator
             ubar%generator = ubar%generator+seed(i)*gain*x%gen_speed

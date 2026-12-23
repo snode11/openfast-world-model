@@ -44,7 +44,7 @@ class Rig:
         self.folder = inputs / "5MW_Baseline"
         self.turbine, self.sections = Turbine(inputs / "FarmInputs/FFTest_WT1.fst"), Sections(inputs)
         blade = Blade(self.turbine, MATRICES)
-        self.four, self.full = (make(self.turbine, blade, x) for x in (False, True))
+        self.four, self.full = (make(self.turbine, blade, x) for x in (4, None))
         self.element, s = SkewedElement(self.folder), self.sections.s
         self.outward = np.stack([np.interp(s, self.element.span, x) for x in np.eye(19)], 1)
         self.inward = np.stack([np.interp(self.element.span, s, x) for x in np.eye(49)], 1)

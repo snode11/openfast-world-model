@@ -102,11 +102,13 @@ class Structure:
         )
 
 
-def make(turbine, blade, full):
-    if full:
+def make(turbine, blade, count):
+    if count is None:
         nodal = np.vstack([np.zeros((6, blade.mass.shape[0] - 6)), np.eye(blade.mass.shape[0] - 6)])
+    elif count in (4, 5):
+        nodal = pick_modes(blade)[1][:, :count]
     else:
-        nodal = pick_modes(blade)[1]
+        raise ValueError("mode count must be 4, 5 or None")
     return Structure(turbine, blade, nodal.reshape(len(blade.nodes), 6, -1))
 
 
@@ -613,16 +615,25 @@ def main():
     if turbine.hub != HUB or not np.allclose(turbine.eta * turbine.length, sections.s):
         raise ValueError("the two readers disagree about the blade stations")
     blade = Blade(turbine, MATRICES)
-    models = {"four modes": make(turbine, blade, False), "all element coordinates": make(turbine, blade, True)}
+    models = {
+        "four modes": make(turbine, blade, 4),
+        "five modes": make(turbine, blade, 5),
+        "all element coordinates": make(turbine, blade, None),
+    }
     cases = {
         name: (Case(args.diagnostics / name / "FarmInputs/Case.T1.out", sections, inputs / "5MW_Baseline", turbine), h)
         for name, h in (("base", 0.0), ("plus1", 0.01), ("minus1", -0.01), ("plus2", 0.02), ("minus2", -0.02))
     }
     fitted = json.loads((Path(__file__).parent / "results.json").read_text())["rotor"]["inertia_kg_m2"]
     inertia = inertia_checks(turbine, blade, fitted)
-    four = models["four modes"]
+    four, five = models["four modes"], models["five modes"]
     e, big, s, soft = four.coupling(0.0)
     spin = four.inertia(9 * RPM)[0][0, 0]
+
+    def turned_shape_outside_modes(model):
+        """Mass-weighted part of each shape turned about z that lies outside the modal span."""
+        return np.sqrt(1 - ((model.pair[1, 0] - model.pair[0, 1]) ** 2).sum(0))
+
     result = dict(
         inertia_kg_m2=inertia,
         flap_1_stiffness_at_9_rpm_per_s2=dict(
@@ -632,9 +643,8 @@ def main():
         ),
         coupling_at_zero_pitch=dict(
             e=e, s=s, kc=soft, weight_tension=four.weight_tension,
-            # Pitching turns the shapes about z. This is the mass-weighted part of the turned shape, by
-            # mode, that the four modes cannot represent and the pitch-rate terms leave out.
-            turned_shape_outside_modes=np.sqrt(1 - ((four.pair[1, 0] - four.pair[0, 1]) ** 2).sum(0)),
+            turned_shape_outside_modes=turned_shape_outside_modes(four),
+            turned_shape_outside_modes_five_modes=turned_shape_outside_modes(five),
             inertial_coupling_ratio=dict(
                 all_modes=3 * e @ e / inertia["total"], edge_1=3 * e[1] ** 2 / inertia["total"]
             ),
@@ -646,6 +656,7 @@ def main():
         acceleration_from_modal_equation=modal_acceleration_checks(four, cases["base"][0]),
         response_to_native_loads=response_checks(models, cases),
         step_halving_change_over_native_error=step_checks(four, cases),
+        step_halving_change_over_native_error_five_modes=step_checks(five, cases),
         pitch=pitch_checks(four, sections, SkewedElement(inputs / "5MW_Baseline")),
     )
     print(json.dumps(result, indent=2, ensure_ascii=False, default=lambda x: np.asarray(x).tolist()))

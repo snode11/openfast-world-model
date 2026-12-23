@@ -2,6 +2,9 @@
 module FAST_Farm_WorldModel_IO
    use FAST_Farm_WorldModel
    use FAST_Farm_WorldModel_Physics
+   use FAST_Farm_WorldModel_Wind, only: read_wind_section
+   use FAST_Farm_WorldModel_Aero, only: AeroModel, naero
+   use FAST_Farm_WorldModel_Blade, only: blade_sizes, make_blade
    use iso_fortran_env, only: iostat_end, error_unit
    use ieee_arithmetic
    implicit none
@@ -524,6 +527,12 @@ contains
       end subroutine
    end subroutine
 
+   subroutine unsupported(header,reason)
+      character(*), intent(in) :: header,reason
+      write(error_unit,'(a)') 'unsupported '//trim(header)//': '//reason
+      error stop 2
+   end subroutine
+
    logical function is_physics(path)
       character(*), intent(in) :: path
       character(line_size) :: line
@@ -531,8 +540,13 @@ contains
       call open_read(path,u)
       call record(u,line)
       close(u)
-      if (trim(line)=='FASTFARM_PHYSICS_1') call fail('unsupported FASTFARM_PHYSICS_1: rebuild model with shaft parameters')
-      is_physics=trim(line)=='FASTFARM_PHYSICS_2'
+      select case (line)
+      case ('FASTFARM_PHYSICS_1')
+         call unsupported(line,'missing shaft parameters, rebuild the model')
+      case ('FASTFARM_PHYSICS_2')
+         call unsupported(line,'missing edge mode 2, rebuild the model')
+      end select
+      is_physics=trim(line)=='FASTFARM_PHYSICS_3'
    end function
 
    ! Record holding a keyword and values.
@@ -565,12 +579,14 @@ contains
       real(wp), parameter :: degree=acos(-1._wp)/180
       character(48) :: parts(4+nmode)
       character(line_size) :: line
-      real(wp) :: v(3),count(1)
-      integer :: unit,i,j
+      real(wp) :: v(3),count(1),values(sum(blade_sizes))
+      logical :: computed
+      integer :: unit,i,j,last
       call open_read(path,unit)
       call record(unit,line)
       call record(unit,line)
-      if (trim(line)/='aerodynamics given') call fail('unsupported aerodynamics in physics model')
+      computed=line=='aerodynamics blade_element'
+      if (.not.computed .and. line/='aerodynamics given') call fail('unsupported aerodynamics in physics model')
       call keyed(unit,'outputs',count)
       if (count(1)<1 .or. count(1)>256 .or. count(1)/=aint(count(1))) call fail('invalid physics output count')
       m%ny=int(count(1))
@@ -604,12 +620,14 @@ contains
          case('speed');        m%kind(i)=out_speed
          case('twist');        m%kind(i)=out_twist
          case('gen_speed');    m%kind(i)=out_gen_speed
+         case('moment');       m%kind(i)=out_moment
          case('power');        m%kind(i)=out_power
          case default;         call fail('unknown physics output kind: '//trim(parts(3)))
          end select
          j=0
          if (verify(trim(parts(4)),'0123')==0) j=int(number(trim(parts(4))))
-         if (m%kind(i)<=out_velocity .and. (j<1 .or. j>nblade)) call fail('invalid output blade')
+         if (any(m%kind(i)==[out_displacement,out_velocity,out_moment]) .and. (j<1 .or. j>nblade)) call fail('invalid output blade')
+         if (m%kind(i)==out_moment .and. .not.computed) call fail('a section moment needs computed aerodynamic loads')
          m%blade(i)=max(j,1)
          do j=1,nmode
             m%weight(j,i)=number(trim(parts(4+j)))
@@ -628,10 +646,57 @@ contains
             call matrix(unit,'pair '//'xyz'(i:i)//'xyz'(j:j),m%pair(i,j,:,:))
          end do
       end do
+      if (computed) then
+         allocate(m%air)
+         m%air%tilt=m%tilt
+         m%air%spin=m%pair(2,1,:,:)-m%pair(1,2,:,:)
+         call keyed(unit,'moment_station',count)
+         if (count(1)<1 .or. count(1)>nstation .or. count(1)/=aint(count(1))) call fail('invalid moment station')
+         m%air%station=int(count(1))
+         call load_aero(unit,m%air%aero)
+         call record(unit,line)
+         if (line/='blade') call fail('expected physics record: blade')
+         do i=1,size(blade_sizes)
+            last=sum(blade_sizes(:i))
+            do j=last-blade_sizes(i)+1,last,10
+               call vector(unit,values(j:min(j+9,last)))
+            end do
+         end do
+         call make_blade(values,m%tilt,m%cone,m%gravity,m%air%spin,m%air%blade,line)
+         if (line/='') call fail(line)
+      endif
       call finish_file(unit)
    end subroutine
 
-   ! Driver columns with given aerodynamic loads. The last two exist for a prescribed rotor.
+   ! Aerodynamic nodes, then one polynomial of Cl, Cd and Cm per airfoil and interval of the angle.
+   subroutine load_aero(unit,a)
+      integer, intent(in) :: unit
+      type(AeroModel), intent(out) :: a
+      real(wp) :: head(5),row(7),row12(12)
+      integer :: i,j,foils,knots
+      call keyed(unit,'aero',head)
+      if (any(head(4:)/=aint(head(4:))) .or. head(4)<1 .or. head(4)>100 .or. head(5)<2 .or. head(5)>10000) &
+         call fail('invalid airfoil dimensions')
+      a%hub=head(1); a%tip=head(2); a%rho=head(3)
+      foils=int(head(4)); knots=int(head(5))
+      do i=1,naero
+         call vector(unit,row)
+         if (row(4)/=aint(row(4)) .or. row(4)<1 .or. row(4)>foils) call fail('invalid airfoil number')
+         a%radius(i)=row(1); a%chord(i)=row(2); a%twist(i)=row(3); a%foil(i)=int(row(4)); a%offset(:,i)=row(5:)
+      end do
+      if (a%hub<=0 .or. a%tip<=a%hub .or. a%rho<=0 .or. any(a%chord<=0)) call fail('invalid aerodynamic nodes')
+      allocate(a%knots(knots),a%coeff(4,3,knots-1,foils))
+      call vector(unit,a%knots)
+      if (any(a%knots(2:)<=a%knots(:knots-1))) call fail('airfoil angles must increase')
+      do j=1,foils
+         do i=1,knots-1
+            call vector(unit,row12)
+            a%coeff(:,:,i,j)=reshape(row12,[4,3])
+         end do
+      end do
+   end subroutine
+
+   ! Quantities of RotorInput in their order. The last two exist for a prescribed rotor.
    function physics_drivers() result(names)
       character(48) :: names(9+nblade*nmode)
       integer :: b,k
@@ -647,6 +712,15 @@ contains
       names(9+nblade*nmode)='RotSpeed_rpm'
    end function
 
+   ! Positions of the driver columns among these quantities. Computed loads have no columns.
+   function driver_columns(computed) result(ids)
+      logical, intent(in) :: computed
+      integer, allocatable :: ids(:)
+      integer :: i
+      ids=[(i,i=1,9+nblade*nmode)]
+      if (computed) ids=[ids(:4),ids(8+nblade*nmode:)]
+   end function
+
    ! Factors from driver columns to the SI quantities of RotorInput.
    function driver_units() result(c)
       real(wp) :: c(9+nblade*nmode)
@@ -658,11 +732,16 @@ contains
       c(9+nblade*nmode)=6*degree
    end function
 
-   type(RotorInput) function unpack(row) result(u)
-      real(wp), intent(in) :: row(:)
+   ! Inputs of table row i.
+   type(RotorInput) function unpack(m,t,i) result(u)
+      type(RotorModel), intent(in) :: m
+      type(Table), intent(in) :: t
+      integer, intent(in) :: i
       real(wp) :: v(9+nblade*nmode)
+      integer, allocatable :: ids(:)
+      ids=driver_columns(allocated(m%air))
       v=0
-      v(:size(row))=row
+      v(ids(:size(t%name)-1))=t%data(2:,i)
       v=v*driver_units()
       u%pitch=v(1:3)
       u%generator=v(4)
@@ -670,32 +749,64 @@ contains
       u%force=reshape(v(8:7+nblade*nmode),[nmode,nblade])
       u%psi=v(8+nblade*nmode)
       u%omega=v(9+nblade*nmode)
+      u%time=t%data(1,i)
    end function
 
-   function pack_cotangent(u) result(v)
+   ! Transpose of unpack, added to the cotangents g of the driver columns.
+   subroutine add_cotangent(m,u,g)
+      type(RotorModel), intent(in) :: m
       type(RotorInput), intent(in) :: u
+      real(wp), intent(inout) :: g(:)
       real(wp) :: v(9+nblade*nmode)
+      integer, allocatable :: ids(:)
+      ids=driver_columns(allocated(m%air))
       v=[u%pitch,u%generator,u%torque,reshape(u%force,[nmode*nblade]),u%psi,u%omega]*driver_units()
+      g=g+v(ids(:size(g)))
+   end subroutine
+
+   ! Inputs at sample i with the rates of the interval that ends there, or that starts at sample 1.
+   type(RotorInput) function sampled(m,t,i) result(u)
+      type(RotorModel), intent(in) :: m
+      type(Table), intent(in) :: t
+      integer, intent(in) :: i
+      integer :: k
+      k=max(i,2)
+      if (size(t%data,2)==1) then
+         u=unpack(m,t,1)
+      else
+         u=between(unpack(m,t,k-1),unpack(m,t,k),merge(0._wp,1._wp,i==1),m%dt)
+      endif
    end function
 
    subroutine check_physics_drivers(m,t)
       type(RotorModel), intent(in) :: m
       type(Table), intent(in) :: t
       character(48) :: names(9+nblade*nmode)
+      integer, allocatable :: ids(:)
       integer :: cols,n
       names=physics_drivers()
+      ids=driver_columns(allocated(m%air))
       cols=size(t%name)-1
-      if (cols/=size(names) .and. cols/=size(names)-2) call fail('unexpected driver count')
-      if (any(t%name(2:)/=names(:cols))) call fail('driver names/order differ from model')
+      if (cols/=size(ids) .and. cols/=size(ids)-2) call fail('unexpected driver count')
+      if (any(t%name(2:)/=names(ids(:cols)))) call fail('driver names/order differ from model')
       n=size(t%data,2)
       if (any(abs(t%data(1,2:n)-t%data(1,1:n-1)-m%dt)>1.e-6_wp*m%dt)) call fail('time step differs from model')
+   end subroutine
+
+   subroutine check_step(time,message)
+      real(wp), intent(in) :: time
+      character(*), intent(in) :: message
+      character(300) :: text
+      if (message=='') return
+      write(text,'(a,f0.4,a)') 'time ',time,' s: '//trim(message)
+      call fail(text)
    end subroutine
 
    subroutine physics_state_records(u,x)
       integer, intent(in) :: u
       type(RotorState), intent(in) :: x
       integer :: b
-      write(u,'(a)') 'FASTFARM_PHYSICS_STATE_2'
+      write(u,'(a)') 'FASTFARM_PHYSICS_STATE_3'
       write(u,'(*(es24.16e3,1x))') x%psi,x%omega,x%twist,x%gen_speed
       do b=1,nblade
          write(u,'(*(es24.16e3,1x))') x%q(:,b)
@@ -711,8 +822,16 @@ contains
       integer :: u,b
       call open_read(path,u)
       call record(u,header)
-      if (header=='FASTFARM_PHYSICS_STATE_1') call fail('unsupported FASTFARM_PHYSICS_STATE_1: missing shaft states')
-      if (header/='FASTFARM_PHYSICS_STATE_2') call fail('invalid initial state')
+      select case (header)
+      case ('FASTFARM_PHYSICS_STATE_1')
+         call unsupported(header,'missing shaft states, regenerate the state')
+      case ('FASTFARM_PHYSICS_STATE_2')
+         call unsupported(header,'missing edge mode 2, regenerate the state')
+      case ('FASTFARM_PHYSICS_STATE_3')
+         continue
+      case default
+         call fail('invalid initial state')
+      end select
       call vector(u,rotor)
       x%psi=rotor(1); x%omega=rotor(2); x%twist=rotor(3); x%gen_speed=rotor(4)
       do b=1,nblade
@@ -731,14 +850,17 @@ contains
       type(RotorState), intent(out) :: last
       type(RotorState) :: dx
       type(RotorInput) :: a,da,b,db
+      type(AirLoads) :: air,dair
+      character(200) :: message
       integer :: i,n
       n=size(p%u%data,2)
       allocate(x(n),y(p%m%ny,n),dy(p%m%ny,n))
       last=p%x0; dx=p%dx0
       do i=1,n
-         b=unpack(p%u%data(2:,i)); db=unpack(p%du%data(2:,i))
+         b=unpack(p%m,p%u,i); db=unpack(p%m,p%du,i)
          if (i>1) then
-            call advance_interval(p%m,h,dh,a,da,b,db,last,dx)
+            call advance_interval(p%m,h,dh,a,da,b,db,last,dx,message)
+            call check_step(b%time,message)
          else
             if (p%m%prescribed) then
                last%psi=b%psi; last%omega=b%omega
@@ -747,7 +869,11 @@ contains
             if (p%static) call static_start(p%m,h,dh,b,db,last,dx)
          endif
          if (.not.all(ieee_is_finite([last%twist,last%gen_speed,dx%twist,dx%gen_speed]))) call fail('nonfinite shaft state')
-         call observe_rotor(p%m,b,db,last,dx,y(:,i),dy(:,i))
+         if (any(p%m%kind==out_moment)) then
+            call sample_loads(p%m,h,dh,sampled(p%m,p%u,i),sampled(p%m,p%du,i),last,dx,air,dair,message)
+            call check_step(b%time,message)
+         endif
+         call observe_rotor(p%m,b,db,last,dx,air,dair,y(:,i),dy(:,i))
          x(i)=last
          a=b; da=db
       end do
@@ -771,10 +897,11 @@ contains
       character(*), intent(in) :: path
       type(RotorState), allocatable :: x(:)
       type(RotorState) :: last,lambda
-      type(RotorInput) :: here,before,bar,earlier
+      type(RotorInput) :: here,before,bar,earlier,later,sample
       real(wp), allocatable :: y(:,:),dy(:,:),gu(:,:)
-      real(wp) :: seed(p%m%ny),gh,full(9+nblade*nmode)
-      integer :: ids(size(cot%name)-1),i,j,n,cols,out
+      real(wp) :: seed(p%m%ny),gh,momentbar(nblade)
+      character(200) :: message
+      integer :: ids(size(cot%name)-1),i,j,k,n,cols,out
       call same_times(p%u,cot,p%dt)
       call channel_indices(p%output_name,cot,ids)
       call simulate_physics(p,h,0._wp,x,y,dy,last)
@@ -785,14 +912,29 @@ contains
          bar=RotorInput()
          seed=0
          seed(ids)=cot%data(2:,i)
-         here=unpack(p%u%data(2:,i))
-         call reverse_observe(p%m,here,x(i),seed,lambda,bar)
+         momentbar=0
+         here=unpack(p%m,p%u,i)
+         call reverse_observe(p%m,here,x(i),seed,lambda,momentbar,bar)
+         if (any(p%m%kind==out_moment)) then
+            sample=RotorInput()
+            call reverse_sample(p%m,h,sampled(p%m,p%u,i),x(i),momentbar,lambda,gh,sample,message)
+            call check_step(here%time,message)
+            k=max(i,2)
+            if (n==1) then
+               call add_cotangent(p%m,sample,gu(:,1))
+            else
+               earlier=RotorInput(); later=RotorInput()
+               call scatter(sample,merge(0._wp,1._wp,i==1),p%m%dt,earlier,later)
+               call add_cotangent(p%m,earlier,gu(:,k-1))
+               call add_cotangent(p%m,later,gu(:,k))
+            endif
+         endif
          if (i>1) then
-            before=unpack(p%u%data(2:,i-1))
+            before=unpack(p%m,p%u,i-1)
             earlier=RotorInput()
-            call reverse_interval(p%m,h,before,here,x(i-1),lambda,gh,earlier,bar)
-            full=pack_cotangent(earlier)
-            gu(:,i-1)=gu(:,i-1)+full(:cols)
+            call reverse_interval(p%m,h,before,here,x(i-1),lambda,gh,earlier,bar,message)
+            call check_step(here%time,message)
+            call add_cotangent(p%m,earlier,gu(:,i-1))
          else
             if (p%static) call reverse_start(p%m,h,here,x(1),lambda,gh,bar)
             if (p%m%prescribed) then
@@ -800,14 +942,13 @@ contains
                lambda%psi=0; lambda%omega=0
             endif
          endif
-         full=pack_cotangent(bar)
-         gu(:,i)=gu(:,i)+full(:cols)
+         call add_cotangent(p%m,bar,gu(:,i))
       end do
       if (.not.ieee_is_finite(gh) .or. .not.all(ieee_is_finite(gu))) call fail('nonfinite adjoint')
       if (.not.all(ieee_is_finite([lambda%psi,lambda%omega,lambda%twist,lambda%gen_speed, &
                                   lambda%q,lambda%v]))) call fail('nonfinite state adjoint')
       call open_new(path,out)
-      write(out,'(a)') 'FASTFARM_PHYSICS_ADJOINT_2'
+      write(out,'(a)') 'FASTFARM_PHYSICS_ADJOINT_3'
       write(out,'(a,1x,es24.16e3)') 'd_stiffness',gh
       write(out,'(i0)') n
       write(out,'(a)',advance='no') 'Time'
@@ -822,25 +963,33 @@ contains
       close(out)
    end subroutine
 
-   subroutine physics_cli(mode,n,required)
-      character(*), intent(in) :: mode
+   subroutine physics_cli(mode,n,required,wind)
+      character(*), intent(in) :: mode,wind
       integer, intent(in) :: n,required
       type(PhysicsResponse) :: p
       type(RotorState), allocatable :: x(:)
       type(RotorState) :: last
       type(Table) :: obs
       character(:), allocatable :: outfile
+      character(200) :: message
       real(wp), parameter :: degree=acos(-1._wp)/180
       real(wp) :: h,dh
       real(wp), allocatable :: y(:,:),dy(:,:)
       integer :: unit,i,azimuth
       if (mode=='basis') call fail('basis needs a modal model')
       call load_physics(arg(3),p%m)
+      if (allocated(p%m%air)) then
+         if (wind=='') call fail('this model computes its loads and needs --wind SECTION')
+         call read_wind_section(wind,p%m%air%wind,message)
+         if (message/='') call fail(message)
+      else if (wind/='') then
+         call fail('this model takes given loads, not --wind')
+      endif
       h=number(arg(4))
       if (h<p%m%hmin .or. h>p%m%hmax) call fail('stiffness outside model range')
       call load_table(arg(5),.false.,p%u)
       call check_physics_drivers(p%m,p%u)
-      p%m%prescribed=size(p%u%name)==size(physics_drivers())+1
+      p%m%prescribed=p%u%name(size(p%u%name))=='RotSpeed_rpm'
       p%static=n==required
       p%x0%psi=p%m%psi0; p%x0%omega=p%m%omega0
       if (n>=required+1) call load_physics_state(arg(required+1),p%x0)
@@ -894,12 +1043,19 @@ contains
       type(ModeState) :: x0(2),dx0(2),last(2)
       type(Table) :: u,du,obs
       type(ModalResponse) :: response
-      character(:), allocatable :: mode,outfile
+      character(:), allocatable :: mode,outfile,wind
       real(wp) :: h,dh
       real(wp), allocatable :: y(:,:),dy(:,:)
       integer :: n,required,b
       n=command_argument_count()
       if (n<2) call fail('use --world-model help for usage')
+      wind=''
+      if (n>3) then
+         if (arg(n-1)=='--wind') then
+            wind=arg(n)
+            n=n-2
+         endif
+      endif
       mode=arg(2)
       if (mode=='help' .or. mode=='-h' .or. mode=='--help') then
          write(*,'(a)') 'FAST.Farm --world-model MODE MODEL H DRIVERS OUTPUT [arguments]'
@@ -907,6 +1063,7 @@ contains
          write(*,'(a)') '  tangent                   DH DRIVER_DIRECTIONS [INITIAL_STATE [STATE_DIRECTION]]'
          write(*,'(a)') '  adjoint                   OUTPUT_COTANGENTS [INITIAL_STATE]'
          write(*,'(a)') '  infer | infer-delta       OBSERVATIONS [INITIAL_STATE]'
+         write(*,'(a)') 'A physics model that computes its aerodynamic loads also needs --wind SECTION at the end.'
          write(*,'(a)') 'The first line of MODEL selects the modal or the physics model. basis needs a modal model.'
          return
       endif
@@ -922,9 +1079,10 @@ contains
       end select
       if (n<required .or. n>required+merge(2,1,mode=='tangent')) call fail('wrong argument count; see --world-model help')
       if (is_physics(arg(3))) then
-         call physics_cli(mode,n,required)
+         call physics_cli(mode,n,required,wind)
          return
       endif
+      if (wind/='') call fail('a modal model takes no --wind')
       call load_model(arg(3),m)
       if (mode/='basis' .and. m%ny==0) call fail('model has no calibrated output channels')
       h=number(arg(4))

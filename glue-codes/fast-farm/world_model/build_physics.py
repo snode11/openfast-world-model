@@ -3,7 +3,7 @@
 Stiffness, its derivative and mass come from BeamDyn's own finite-element matrices. Damping, the
 stiffening by centrifugal force and blade weight, the inertia integrals and the rotor inertia
 follow from the same mesh and the input files. None of them depends on the pitch angle, and
-nothing is fitted to trajectories. Mode order: flap 1, edge 1, flap 2, flap 3.
+nothing is fitted to trajectories. Mode order: flap 1, edge 1, flap 2, flap 3, edge 2.
 """
 
 import argparse
@@ -18,7 +18,7 @@ from scipy.special import roots_jacobi
 
 from material_case import inside, lines, scalar
 
-HEADER = "FASTFARM_PHYSICS_2"
+HEADER = "FASTFARM_PHYSICS_3"
 ZONE = (0.35, 0.55)
 FLAP, EDGE = range(2)
 
@@ -163,7 +163,7 @@ class Blade:
 
 
 def pick_modes(blade):
-    """Mass-normalized flap 1, edge 1, flap 2, flap 3, each positive at the tip."""
+    """Mass-normalized flap 1, edge 1, flap 2, flap 3, edge 2, with positive tips on their respective axes."""
     values, vectors = eigh(blade.stiffness[6:, 6:], blade.mass[6:, 6:])
     shapes = np.vstack([np.zeros((6, vectors.shape[1])), vectors])
     flap, edge = [], []
@@ -172,11 +172,15 @@ def pick_modes(blade):
         share = [blade.field(np.eye(3)[a] * nodal[:, :3]) @ blade.mass @ shapes[:, k] for a in range(3)]
         if max(share[FLAP], share[EDGE]) > 0.5:
             (flap if share[FLAP] > share[EDGE] else edge).append(k)
-        if len(flap) >= 3 and edge:
+        if len(flap) >= 3 and len(edge) >= 2:
             break
-    chosen = [flap[0], edge[0], flap[1], flap[2]]
-    axes = [FLAP, EDGE, FLAP, FLAP]
+    else:
+        raise ValueError(f"need three flap and two edge modes, found {len(flap)} flap and {len(edge)} edge")
+    chosen = [flap[0], edge[0], flap[1], flap[2], edge[1]]
+    axes = [FLAP, EDGE, FLAP, FLAP, EDGE]
     signs = [np.sign(shapes[-6 + a, k]) for a, k in zip(axes, chosen)]
+    if 0 in signs:
+        raise ValueError("a selected mode has zero tip displacement on its own axis")
     return values[chosen], shapes[:, chosen] * signs
 
 
@@ -212,7 +216,8 @@ def structure(turbine, archive, zone=ZONE):
     )
 
     # Translational inertia only: rotary inertia of the slender sections is left out here.
-    modes = phi.reshape(len(blade.nodes), 6, 4)[:, :3]
+    nodal = phi.reshape(len(blade.nodes), 6, -1)
+    modes = nodal[:, :3]
     mass = blade.mass[0::6, 0::6]
     radius = turbine.hub + blade.height
     result["pair"] = np.einsum("aki,ab,blj->klij", modes, mass, modes)
@@ -236,7 +241,7 @@ def structure(turbine, archive, zone=ZONE):
     blade_inertia = turning @ blade.mass @ turning
     result["rotor_inertia"] = 3 * blade_inertia + turbine.hub_inertia
     result["shapes"] = np.einsum("jk,kai->jai", blade.shape, modes)
-    result["rotations"] = np.einsum("jk,kai->jai", blade.shape, phi.reshape(-1, 6, 4)[:, 3:])
+    result["rotations"] = np.einsum("jk,kai->jai", blade.shape, nodal[:, 3:])
     result["frequency_hz"] = np.sqrt(squares) / (2 * np.pi)
     result["checks"] = dict(
         rebuilt_matrix_mismatch=mismatch,
@@ -248,9 +253,21 @@ def structure(turbine, archive, zone=ZONE):
     return result
 
 
-def output_channels(shapes, stations):
-    """Channels: name, kind, blade, modal weights. Stations are one-based BeamDyn output nodes."""
-    zero = np.zeros(4)
+def air_records(fst, archive, station):
+    """Model file records of the blade element loads, the static torsion and the moment station."""
+    from aero_data import aero_lines, aero_values
+    from blade_data import blade_lines, blade_values
+
+    records = [f"moment_station {station}", *aero_lines(aero_values(fst))]
+    return [*records, "blade", *blade_lines(blade_values(fst, archive))]
+
+
+def output_channels(shapes, stations, moment_station=None):
+    """Channels: name, kind, blade, modal weights. Stations are one-based BeamDyn output nodes.
+
+    The flapwise section moment of blade 1 (N m) exists only in models that compute their loads.
+    """
+    zero = np.zeros(shapes.shape[-1])
     rows = []
     for station in stations:
         for kind, tag in (("displacement", "TD{}r"), ("velocity", "V{}Rel")):
@@ -260,20 +277,25 @@ def output_channels(shapes, stations):
     for b in (2, 3):
         for a, axis in ((FLAP, "x"), (EDGE, "y")):
             rows.append((f"B{b}N{tip:03d}_TD{axis}r", "displacement", b, shapes[-1, a]))
+    if moment_station is not None:
+        rows.append((f"B1N{moment_station:03d}_MyL", "moment", 1, zero))
     rows += [("ShaftTwist_rad", "twist", 0, zero), ("GenSpeed", "gen_speed", 0, zero)]
     rows += [("Azimuth", "azimuth", 0, zero), ("RotSpeed", "speed", 0, zero), ("GenPwr", "power", 0, zero)]
     return rows
 
 
-def write_physics(path, model, channels):
-    """Write a model file. `model` holds the scalars and matrices of the equations."""
+def write_physics(path, model, channels, air=()):
+    """Write a model file. `model` holds the scalars and matrices of the equations.
+
+    With the records `air` the model computes its aerodynamic loads, otherwise the drivers give them.
+    """
 
     def vector(values):
         return " ".join(f"{x:.17g}" for x in np.ravel(values))
 
     text = [
         HEADER,
-        "aerodynamics given",
+        "aerodynamics " + ("blade_element" if air else "given"),
         f"outputs {len(channels)}",
         "step_range " + vector([model["dt"], *model["stiffness_range"]]),
         f"substeps {model['substeps']}",
@@ -289,6 +311,7 @@ def write_physics(path, model, channels):
         blocks |= {f"pair {a}{b}": model["pair"][i, j] for j, b in enumerate("xyz")}
     for name, rows in blocks.items():
         text += [name, *map(vector, rows)]
+    text += air
     with Path(path).open("x") as stream:
         stream.write("\n".join(text) + "\n")
 
@@ -307,6 +330,11 @@ def main():
     parser.add_argument("--dt", type=float, default=0.025, help="interval of the driver rows")
     parser.add_argument("--substeps", type=int, default=4, help="structural steps per interval")
     parser.add_argument("--stations", type=int, nargs="+", default=[25, 49], help="blade 1 output nodes")
+    parser.add_argument(
+        "--aerodynamics", choices=("given", "blade_element"), default="given",
+        help="loads from the driver table, or computed from a wind section",
+    )
+    parser.add_argument("--moment-station", type=int, default=25, help="node of the moment with blade_element")
     args = parser.parse_args()
     turbine = Turbine(args.fst)
     matrices = structure(turbine, args.matrices)
@@ -314,10 +342,17 @@ def main():
         parser.error("dt and substeps must be positive")
     if not all(1 <= x <= len(turbine.eta) for x in args.stations) or len(set(args.stations)) != len(args.stations):
         parser.error("output nodes must be distinct BeamDyn stations")
+    station, air = None, ()
+    if args.aerodynamics == "blade_element":
+        station = args.moment_station
+        if not 1 <= station <= len(turbine.eta):
+            parser.error("the moment station must be a BeamDyn station")
+        air = air_records(args.fst, args.matrices, station)
     write_physics(
         args.output,
         model_values(turbine, matrices, args.dt, args.substeps),
-        output_channels(matrices["shapes"], args.stations),
+        output_channels(matrices["shapes"], args.stations, station),
+        air,
     )
     shown = {k: matrices[k] for k in ("frequency_hz", "kz", "kt", "kw", "arm", "part", "rotor_inertia", "checks")}
     shown["damping_ratio"] = np.diag(matrices["c0"]) / (4 * np.pi * matrices["frequency_hz"])

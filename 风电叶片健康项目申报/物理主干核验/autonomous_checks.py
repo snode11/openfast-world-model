@@ -21,9 +21,8 @@ import tempfile
 from types import SimpleNamespace
 
 import numpy as np
-from scipy.linalg import eigh
 
-from fortran_checks import DRIVERS, PERTURBATIONS, Backend, drivers, gate, start_checks
+from fortran_checks import DRIVERS, NMODE, PERTURBATIONS, Backend, drivers, gate, start_checks
 from moment_budget import SPANS
 from moment_checks import DT, STATION, error, rms
 from physics_checks import RPM
@@ -31,7 +30,7 @@ from refined_moment import EDGE as BRANCH_EDGE, TILT, Model, SkewedElement, root
 from structure_checks import (
     MATRICES, SUBSTEPS, Blade, Case, Structure, Turbine, compare, half_difference, native_seen, seen, shaft, simulate,
 )
-from build_physics import EDGE, pick_modes, structure
+from build_physics import pick_modes, structure
 
 LAST = 400  # last compared sample, 10 s
 SEEDS = {"diagnostics": 73}  # folder of the seed 73 runs; the others are named after their seed
@@ -44,9 +43,9 @@ class NodeElement(SkewedElement):
     """The blade element model of refined_moment.py for all nodes at once, with AeroDyn's skewed wake.
 
     AeroDyn measures the skew angle and its direction from the relative flow averaged over the nodes
-    of all blades, and does not correct the tip node, whose induction is fixed. With `fixed_skew`
-    the angle is the shaft tilt, the direction is vertical and the tip node is corrected, as in
-    refined_moment.py.
+    of all blades, does not correct the tip node, whose induction is fixed, and bounds the induction
+    factors and the skew correction. With `fixed_skew` the angle is the shaft tilt, the direction is
+    vertical, the tip node is corrected and nothing is bounded, as in refined_moment.py.
     """
 
     def __init__(self, folder, fixed_skew=False):
@@ -94,7 +93,11 @@ class NodeElement(SkewedElement):
         axial[:, i], swirl[:, i], used[:, i] = self.solve(
             i, vx[:, i], vy[:, i], theta[:, i], None if branch is None else branch[:, i]
         )
+        if not self.fixed_skew:
+            axial, swirl = np.clip(axial, -1, 1.5), np.clip(swirl, -1, 1)
         chi = (0.6 * axial + 1) * skew[0][:, None]
+        if not self.fixed_skew:
+            chi = np.minimum(chi, np.pi / 2)
         lean = np.tan(chi / 2) * self.bem.r / self.bem.r[-1] * skew[1][:, None]
         lean[:, -1] *= self.fixed_skew
         axial = axial * (1 + 15 * np.pi / 32 * lean)
@@ -110,16 +113,8 @@ class NodeElement(SkewedElement):
 
 
 def mode_shapes(blade, count):
-    """The four modes of the compiled model, and the second edgewise mode as the fifth."""
-    chosen = pick_modes(blade)[1]
-    if count == 5:
-        _, vectors = eigh(blade.stiffness[6:, 6:], blade.mass[6:, 6:])
-        shapes = np.vstack([np.zeros((6, vectors.shape[1])), vectors])
-        extra = shapes[:, 3]
-        nodal = extra.reshape(-1, 6)[:, :3]
-        if blade.field(np.eye(3)[EDGE] * nodal) @ blade.mass @ extra < 0.5:
-            raise ValueError("the fourth beam mode is not edgewise")
-        chosen = np.column_stack([chosen, extra * np.sign(extra[-6 + EDGE])])
+    """First count mass-normalized shapes in the physics model's mode order."""
+    chosen = pick_modes(blade)[1][:, :count]
     return chosen.reshape(len(blade.nodes), 6, -1)
 
 
@@ -607,14 +602,14 @@ def given_load_checks(rotor, cases, executable):
         ),
         free_rotor=rotor_errors(rotor, states, 1, base),
     )
-    if modal.shape[1] == 4:
+    if modal.shape[1] == NMODE:
         offline = simulate(m, m.generalized(base.force, base.moment), base.speed, base.azimuth)[0][:n]
         out["largest_difference_from_structure_checks_m"] = abs((states.q[:, 0, 0] - offline) @ m.shape[-1, :2].T).max()
         np.random.seed(0)  # as in fortran_checks.py
         rows = drivers(base, m.generalized(base.force, base.moment))[:n]
         with tempfile.TemporaryDirectory(prefix="physics-autonomous-") as folder:
             backend = Backend(executable, folder, rotor.turbine, structure(rotor.turbine, MATRICES))
-            y = backend.series("rollout", 0.0, backend.table(rows[:, :19], DRIVERS[:19]))
+            y = backend.series("rollout", 0.0, backend.table(rows[:, :-2], DRIVERS[:-2]))
         gaps = {k: abs(ours[k] - y[:, backend.names.index(k)]).max() for k in ("RotSpeed", "GenSpeed", "GenPwr")}
         tip = states.q[:, 1, 0] @ m.shape[-1, 0]
         out["largest_difference_from_compiled_free_rotor"] = gaps | {

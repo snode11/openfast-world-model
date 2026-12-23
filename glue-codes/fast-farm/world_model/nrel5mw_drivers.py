@@ -2,6 +2,8 @@
 
 import argparse
 from pathlib import Path
+import sys
+from typing import NamedTuple
 
 import numpy as np
 
@@ -127,6 +129,108 @@ def bracket(grid, positions):
     return i, (positions - grid[i]) / (grid[i + 1] - grid[i])
 
 
+class WindSection(NamedTuple):
+    """Periodic box rows in (time, y, z, component) order and their native grid."""
+
+    speed: float
+    step: float
+    first: int
+    y: np.ndarray
+    z: np.ndarray
+    values: np.ndarray
+    x0: float
+    dx: float
+    grid_dt: float
+    farm_step: float
+    first_step_offset: bool
+    duration: float
+    x_range: tuple[float, float]
+
+
+def cut_wind_section(
+    box, duration, x_range, *, lateral=(-70.0, 70.0), vertical=(20.0, 160.0),
+    x0=-76.4, dx=4.8, grid_dt=0.1, farm_step=3.0, first_step_offset=True,
+):
+    """Cover [0, duration] and the closed ground x range (m), including delayed neighbors."""
+    if box["ID"] != 8:
+        raise ValueError("wind sections require a periodic TurbSim box")
+    speed, step = float(box["uRef"]), float(box["dt"])
+    xmin, xmax = x_range
+    intervals = (speed, step, dx, grid_dt, farm_step, duration)
+    if (not np.isfinite([*intervals, x0, xmin, xmax]).all()
+            or min(intervals) <= 0 or xmin >= xmax or first_step_offset not in (False, True)):
+        raise ValueError("invalid wind section range, grid, clock or advection speed")
+
+    def select(axis, limits):
+        grid = np.asarray(box[axis], dtype=float)
+        lo, hi = limits
+        if (grid.ndim != 1 or grid.size < 2 or not np.isfinite(grid).all()
+                or not grid[0] <= lo < hi <= grid[-1]):
+            raise ValueError(f"invalid wind section {axis} range")
+        delta = grid[1] - grid[0]
+        if delta <= 0 or np.any(np.abs(np.diff(grid) / delta - 1) > 1e-9):
+            raise ValueError(f"nonuniform {axis} grid")
+        indices = np.flatnonzero((grid >= lo) & (grid <= hi))
+        if len(indices) < 2:
+            raise ValueError(f"too few {axis} points")
+        return grid[indices], indices
+
+    y, j = select("y", lateral)
+    z, k = select("z", vertical)
+    u = np.asarray(box["u"])
+    if (u.ndim != 4 or u.shape[0] != 3 or not u.shape[1]
+            or u.shape[2:] != (len(box["y"]), len(box["z"]))):
+        raise ValueError("invalid TurbSim velocity dimensions")
+
+    # The offset can take a short simulation beyond its nominal end in box time.
+    end = max(duration, farm_step + min(duration, farm_step)) if first_step_offset else duration
+    last_time = (np.floor(end / grid_dt + 1e-9) + 1) * grid_dt
+    last_plane = np.ceil((xmax - x0) / dx - 1e-9)
+    left = x0 + dx * min(np.floor((xmin - x0) / dx + 1e-9), last_plane - 1)
+    right = x0 + dx * last_plane
+    first = int(np.floor(-right / speed / step))
+    last = int(np.floor((last_time - left / speed) / step + 1e-9)) + 1
+    rows = np.arange(first, last + 1) % u.shape[1]
+    values = u[:, rows[:, None, None], j[:, None], k]
+    if not np.isfinite(values).all():
+        raise ValueError("nonfinite wind section")
+    return WindSection(speed, step, first, y, z, np.moveaxis(values, 0, -1),
+                       x0, dx, grid_dt, farm_step, first_step_offset, duration, (xmin, xmax))
+
+
+def write_wind_section(path, section):
+    """After the signature, write nt ny nz first_row offset, then
+    uRef row_dt x0 dx grid_dt farm_step duration xmin xmax, then y and z on
+    separate lines. Each time row runs over y, then z, with u v w adjacent.
+    """
+    s = section
+    with Path(path).open("x") as stream:
+        print("FASTFARM_WIND_SECTION_1", file=stream)
+        print(len(s.values), len(s.y), len(s.z), s.first, int(s.first_step_offset), file=stream)
+        grid = [s.speed, s.step, s.x0, s.dx, s.grid_dt, s.farm_step, s.duration, *s.x_range]
+        for line in (grid, s.y, s.z):
+            print(*(format(v, ".17g") for v in line), file=stream)
+        np.savetxt(stream, s.values.reshape(len(s.values), -1), fmt="%.17g")
+
+
+def section_cli():
+    from openfast_toolbox.io import TurbSimFile
+
+    parser = argparse.ArgumentParser(description="Cut a periodic TurbSim wind section.")
+    parser.add_argument("--wind-section", action="store_true", required=True)
+    parser.add_argument("wind_bts", type=Path)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--duration", required=True, type=float, help="simulation duration in s")
+    parser.add_argument("--x-range", required=True, type=float, nargs=2, metavar=("MIN_M", "MAX_M"))
+    parser.add_argument("--no-first-step-offset", action="store_true")
+    args = parser.parse_args()
+    section = cut_wind_section(
+        TurbSimFile(str(args.wind_bts)), args.duration, args.x_range,
+        first_step_offset=not args.no_first_step_offset,
+    )
+    write_wind_section(args.output, section)
+
+
 def sector_winds(box, time, rpm=9.0, azimuth=0.0, *, rotor_azimuth=None):
     """Longitudinal wind averaged at four radial points per blade on a prescribed rotor plane."""
     if not np.isfinite([rpm, azimuth]).all():
@@ -220,7 +324,11 @@ def prepare(
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
+    if "--wind-section" in sys.argv[1:]:
+        sys.exit(section_cli())
+    parser = argparse.ArgumentParser(
+        description=__doc__, epilog="For periodic section tables use --wind-section --help."
+    )
     parser.add_argument("wind_bts", type=Path)
     parser.add_argument("controls", type=Path)
     parser.add_argument("output", type=Path)

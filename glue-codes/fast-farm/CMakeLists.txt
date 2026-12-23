@@ -21,6 +21,10 @@ endif()
 
 add_executable(FAST.Farm
   src/FAST_Farm_WorldModel.f90
+  src/FAST_Farm_WorldModel_Wind.f90
+  src/FAST_Farm_WorldModel_Aero.f90
+  src/FAST_Farm_WorldModel_Blade.f90
+  src/FAST_Farm_WorldModel_Loads.f90
   src/FAST_Farm_WorldModel_Physics.f90
   src/FAST_Farm_WorldModel_IO.f90
   src/FAST_Farm_IO.f90
@@ -32,6 +36,13 @@ add_executable(FAST.Farm
   src/FASTWrapper_Types.f90
 ) 
 target_link_libraries(FAST.Farm openfastlib_static wdlib awaelib)
+# The blade element loads and the static torsion take most of the time of the physics world model.
+set_source_files_properties(
+  src/FAST_Farm_WorldModel_Aero.f90
+  src/FAST_Farm_WorldModel_Blade.f90
+  src/FAST_Farm_WorldModel_Loads.f90
+  PROPERTIES COMPILE_OPTIONS "$<$<AND:$<Fortran_COMPILER_ID:GNU>,$<CONFIG:Release>>:-O3>"
+)
 set_property(TARGET FAST.Farm PROPERTY LINKER_LANGUAGE Fortran)
 
 if (APPLE AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(arm64|aarch64)$" AND CMAKE_Fortran_COMPILER_ID STREQUAL "GNU")
