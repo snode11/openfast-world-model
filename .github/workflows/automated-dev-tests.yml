@@ -379,6 +379,7 @@ jobs:
         uses: actions/upload-artifact@v4
         if: failure()
         with:
+          retention-days: 3
           name: rtest-uadriver
           path: |
             ${{runner.workspace}}/openfast/build/reg_tests/modules/unsteadyaero
@@ -437,6 +438,7 @@ jobs:
         uses: actions/upload-artifact@v4
         if: failure()
         with:
+          retention-days: 3
           name: rtest-module-drivers
           path: |
             ${{runner.workspace}}/openfast/build/reg_tests/modules
@@ -494,6 +496,7 @@ jobs:
         uses: actions/upload-artifact@v4
         if: failure()
         with:
+          retention-days: 3
           name: rtest-modules-debug
           path: |
             ${{runner.workspace}}/openfast/build/reg_tests/modules
@@ -536,6 +539,7 @@ jobs:
         uses: actions/upload-artifact@v4
         if: failure()
         with:
+          retention-days: 3
           name: rtest-interfaces
           path: |
             ${{runner.workspace}}/openfast/build/reg_tests/glue-codes/openfast-cpp
@@ -587,6 +591,7 @@ jobs:
         uses: actions/upload-artifact@v4
         if: failure()
         with:
+          retention-days: 3
           name: rtest-OF
           path: |
             ${{runner.workspace}}/openfast/build/reg_tests/modules
@@ -636,6 +641,7 @@ jobs:
         uses: actions/upload-artifact@v4
         if: failure()
         with:
+          retention-days: 3
           name: rtest-OF-5MW_OC4Semi_WSt_WavesWN
           path: |
             ${{runner.workspace}}/openfast/build/reg_tests/modules
@@ -685,6 +691,7 @@ jobs:
         uses: actions/upload-artifact@v4
         if: failure()
         with:
+          retention-days: 3
           name: rtest-OF-5MW_OC3Mnpl_DLL_WTurb_WavesIrr
           path: |
             ${{runner.workspace}}/openfast/build/reg_tests/modules
@@ -734,6 +741,7 @@ jobs:
         uses: actions/upload-artifact@v4
         if: failure()
         with:
+          retention-days: 3
           name: rtest-OF-5MW_OC4Jckt_DLL_WTurb_WavesIrr_MGrowth
           path: |
             ${{runner.workspace}}/openfast/build/reg_tests/modules
@@ -783,6 +791,7 @@ jobs:
         uses: actions/upload-artifact@v4
         if: failure()
         with:
+          retention-days: 3
           name: rtest-OF-5MW_OC3Trpd_DLL_WSt_WavesReg
           path: |
             ${{runner.workspace}}/openfast/build/reg_tests/modules
@@ -832,6 +841,7 @@ jobs:
         uses: actions/upload-artifact@v4
         if: failure()
         with:
+          retention-days: 3
           name: rtest-OF-5MW_Land_BD_DLL_WTurb
           path: |
             ${{runner.workspace}}/openfast/build/reg_tests/modules
@@ -881,6 +891,7 @@ jobs:
         uses: actions/upload-artifact@v4
         if: failure()
         with:
+          retention-days: 3
           name: rtest-OF-linearization
           path: |
             ${{runner.workspace}}/openfast/build/reg_tests/modules
@@ -932,6 +943,7 @@ jobs:
         uses: actions/upload-artifact@v4
         if: failure()
         with:
+          retention-days: 3
           name: rtest-FF
           path: |
             ${{runner.workspace}}/openfast/build/reg_tests/glue-codes/fast-farm
