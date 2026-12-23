@@ -580,7 +580,7 @@ contains
       character(48) :: parts(4+nmode)
       character(line_size) :: line
       real(wp) :: v(3),count(1),values(sum(blade_sizes))
-      logical :: computed
+      logical :: computed,moment
       integer :: unit,i,j,last
       call open_read(path,unit)
       call record(unit,line)
@@ -620,14 +620,18 @@ contains
          case('speed');        m%kind(i)=out_speed
          case('twist');        m%kind(i)=out_twist
          case('gen_speed');    m%kind(i)=out_gen_speed
-         case('moment');       m%kind(i)=out_moment
          case('power');        m%kind(i)=out_power
+         case('moment');       m%kind(i)=out_moment
+         case('physical_moment'); m%kind(i)=out_physical_moment
          case default;         call fail('unknown physics output kind: '//trim(parts(3)))
          end select
          j=0
          if (verify(trim(parts(4)),'0123')==0) j=int(number(trim(parts(4))))
-         if (any(m%kind(i)==[out_displacement,out_velocity,out_moment]) .and. (j<1 .or. j>nblade)) call fail('invalid output blade')
-         if (m%kind(i)==out_moment .and. .not.computed) call fail('a section moment needs computed aerodynamic loads')
+         moment=any(m%kind(i)==[out_moment,out_physical_moment])
+         if ((moment .or. any(m%kind(i)==[out_displacement,out_velocity])) .and. (j<1 .or. j>nblade)) &
+            call fail('invalid output blade')
+         if (moment .and. .not.computed) call fail('a section moment needs computed aerodynamic loads')
+         m%moments=m%moments .or. moment
          m%blade(i)=max(j,1)
          do j=1,nmode
             m%weight(j,i)=number(trim(parts(4+j)))
@@ -869,7 +873,7 @@ contains
             if (p%static) call static_start(p%m,h,dh,b,db,last,dx)
          endif
          if (.not.all(ieee_is_finite([last%twist,last%gen_speed,dx%twist,dx%gen_speed]))) call fail('nonfinite shaft state')
-         if (any(p%m%kind==out_moment)) then
+         if (p%m%moments) then
             call sample_loads(p%m,h,dh,sampled(p%m,p%u,i),sampled(p%m,p%du,i),last,dx,air,dair,message)
             call check_step(b%time,message)
          endif
@@ -899,7 +903,7 @@ contains
       type(RotorState) :: last,lambda
       type(RotorInput) :: here,before,bar,earlier,later,sample
       real(wp), allocatable :: y(:,:),dy(:,:),gu(:,:)
-      real(wp) :: seed(p%m%ny),gh,momentbar(nblade)
+      real(wp) :: seed(p%m%ny),gh,momentbar(2,nblade)
       character(200) :: message
       integer :: ids(size(cot%name)-1),i,j,k,n,cols,out
       call same_times(p%u,cot,p%dt)
@@ -915,7 +919,7 @@ contains
          momentbar=0
          here=unpack(p%m,p%u,i)
          call reverse_observe(p%m,here,x(i),seed,lambda,momentbar,bar)
-         if (any(p%m%kind==out_moment)) then
+         if (p%m%moments) then
             sample=RotorInput()
             call reverse_sample(p%m,h,sampled(p%m,p%u,i),x(i),momentbar,lambda,gh,sample,message)
             call check_step(here%time,message)

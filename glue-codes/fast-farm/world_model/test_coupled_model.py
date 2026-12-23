@@ -22,7 +22,8 @@ from test_aero import Rotor, turbine  # also puts the folder of the Python refer
 from autonomous_checks import MATRICES
 
 DT, NMODE, RPM, STATION = 0.025, 5, np.pi / 30, 25
-MOMENT = f"B1N{STATION:03d}_MyL"
+# Each section moment of the compiled model and its name in the Python rotor.
+MOMENTS = {f"B1N{STATION:03d}_MyL": "station_25_moment", f"B1N{STATION:03d}_MyPhys": "station_25_physical_moment"}
 GIVEN = [f"PitchB{b}_deg" for b in (1, 2, 3)] + ["GenTq_kNm"]
 ROTOR = ["Azimuth_deg", "RotSpeed_rpm"]
 
@@ -53,7 +54,7 @@ class Commands:
         # Turns, 10 rpm, MW and 10 MN m bring every channel to order one, where a central difference
         # in double precision can resolve the tolerances.
         self.size = np.r_[np.ones(len(outputs) - 5), 0.01, 1000, 360, 10, 1000]
-        self.size[outputs.index(MOMENT)] = 1e7
+        self.size[[outputs.index(x) for x in MOMENTS]] = 1e7
 
     def path(self, kind):
         return self.folder / f"{kind}{next(self.serial)}"
@@ -181,7 +182,7 @@ def check_derivatives(commands, pool, rng):
 
 def check_restart(commands, pool, rng):
     """A run continued from its saved state repeats the whole run, also across the inflow clock jump at 3 s."""
-    count, first, h, moment = 40, 104, -0.012, commands.outputs.index(MOMENT)
+    count, first, h, moments = 40, 104, -0.012, [commands.outputs.index(x) for x in MOMENTS]
     given = moving_drivers(rng, count, first, 200.0)
     ramp = given[0] + np.arange(count)[:, None] * [0.01, -0.02, 0.015, 0.1, 0, 0.002]
     ramp[:, 4] = 200 + 6 * DT * np.r_[0, np.cumsum((ramp[1:, 5] + ramp[:-1, 5]) / 2)]
@@ -202,9 +203,9 @@ def check_restart(commands, pool, rng):
     for steady, job in jobs:
         whole, again = job.result()
         if not steady:
-            # The moment of a sample contains the pitch and rotor accelerations of the interval that ends
+            # The moments of a sample contain the pitch and rotor accelerations of the interval that ends
             # there, and at the first row of a table those of the interval that starts there.
-            again[0, moment] = whole[0, moment]
+            again[0, moments] = whole[0, moments]
         np.testing.assert_allclose(whole, again, rtol=1e-13, atol=1e-13)
         largest = max(largest, (abs(whole - again) / commands.size).max())
     print(f"restart: largest scaled difference {largest:.3g}")
@@ -227,7 +228,7 @@ def reference_rotor(folder, wind, pitch):
 
 
 def check_reference(commands, pool, folder, wind, values):
-    """Motion and section moment of free and prescribed rotors at two pitch angles against the Python rotor."""
+    """Motion and section moments of free and prescribed rotors at two pitch angles against the Python rotor."""
     count, h = 31, 0.013
     time = DT * np.arange(count)
     # A constant rotor acceleration has the same slope at the samples in both programs.
@@ -242,7 +243,8 @@ def check_reference(commands, pool, folder, wind, values):
         runs = [pool.submit(commands.values, h, commands.table(drivers[:, :n])) for n in (4, 6)]
         rotor = reference_rotor(folder, wind, np.deg2rad(pitch))
         states = rotor.run([(case, h, False), (case, h, True)], last=count - 1)
-        moment = rotor.settle(states, [0, 1])["station_25_moment"]
+        settled = rotor.settle(states, [0, 1])
+        moments = {x: settled[name] for x, name in MOMENTS.items()}
         # Tip displacements of the three blades along the pitched root axes, which the outputs use.
         cos, sin = np.cos(np.deg2rad(pitch)), np.sin(np.deg2rad(pitch))
         tip = np.einsum("ba,ai,tkni->tknb", [[cos, -sin], [sin, cos]], rotor.model.shape[-1, :2], states.q)
@@ -251,15 +253,18 @@ def check_reference(commands, pool, folder, wind, values):
             ours = np.stack([[y[f"B{b}N049_TD{a}r"] for a in "xy"] for b in (1, 2, 3)]).transpose(2, 0, 1)
             errors = (
                 abs(ours - tip[:, k]).max(), abs(y["RotSpeed"] - states.omega[:, k] / RPM).max(),
-                abs(y[MOMENT] - moment[:, k]).max(),
+                *(abs(y[x] - v[:, k]).max() for x, v in moments.items()),
             )
             print(f"Python rotor, pitch {pitch:g} deg, {'prescribed' if k else 'free'}: tip {errors[0]:.3g} m of "
-                  f"{abs(tip[:, k]).max():.3g}, speed {errors[1]:.3g} rpm, moment {errors[2]:.3g} of "
-                  f"{abs(moment[:, k]).max():.3g} N m")
+                  f"{abs(tip[:, k]).max():.3g}, speed {errors[1]:.3g} rpm, " + ", ".join(
+                      f"{x} {e:.3g} of {abs(v[:, k]).max():.3g} N m"
+                      for e, (x, v) in zip(errors[2:], moments.items())))
             # The Python iterations stop at 1e-7 in the modal speeds and 1e-9 rad in the section angles.
-            assert errors[0] < 1e-7 and errors[1] < 1e-7 and errors[2] < 1, errors
-        turned[pitch] = moment
-    assert abs(turned[4.0] - turned[0.0]).max() > 1e4
+            assert errors[0] < 1e-7 and errors[1] < 1e-7 and max(errors[2:]) < 1, errors
+        turned[pitch] = moments
+        assert min(abs(np.subtract(*moments.values()))[1:].ravel()) > 1e3
+    for x in MOMENTS:
+        assert abs(turned[4.0][x] - turned[0.0][x]).max() > 1e4
 
 
 def check_errors(commands, t, matrices, pool):
@@ -338,6 +343,8 @@ def main():
     parser.add_argument("fastfarm", type=Path)
     parser.add_argument("--fst", type=Path, help="NREL 5 MW turbine input file")
     args = parser.parse_args()
+    # SciPy's barycentric interpolators permute the abscissae, which moves the model data by round-off.
+    np.random.seed(12)
     rng = np.random.default_rng(12)
     with TemporaryDirectory(prefix="fastfarm-coupled-test-") as folder, ThreadPoolExecutor(
         max(2, (os.cpu_count() or 4) * 2 // 3)

@@ -28,6 +28,7 @@ module FAST_Farm_WorldModel_Physics
    public :: nmode, nblade, nstation, AirModel, AirLoads
    integer, parameter, public :: out_displacement = 1, out_velocity = 2, out_azimuth = 3, out_speed = 4, out_power = 5
    integer, parameter, public :: out_twist = 6, out_gen_speed = 7, out_moment = 8
+   integer, parameter, public :: out_physical_moment = 9
    public :: RotorModel, RotorState, RotorInput, between, scatter, advance_interval, reverse_interval
    public :: static_start, reverse_start, observe_rotor, reverse_observe, sample_loads, reverse_sample
    real(wp), parameter :: pi = acos(-1._wp), rpm = pi/30, degree = pi/180
@@ -50,6 +51,8 @@ module FAST_Farm_WorldModel_Physics
       type(AirModel), allocatable :: air
       ! Prescribed rotors read psi and Omega from the inputs instead of integrating them.
       logical :: prescribed = .false.
+      ! Some output is a section moment, which needs the loads at the samples.
+      logical :: moments = .false.
       integer :: ny = 0
       character(48), allocatable :: output_name(:)
       real(wp), allocatable :: output_scale(:), weight(:,:)
@@ -494,7 +497,7 @@ contains
    ! section moments in the loads.
    subroutine reverse_motion(m, half, u, x, e, sbar, momentbar, xbar, hbar, ubar, message)
       type(RotorModel), intent(in) :: m
-      real(wp), intent(in) :: half, momentbar(nblade)
+      real(wp), intent(in) :: half, momentbar(2,nblade)
       type(RotorInput), intent(in) :: u
       type(RotorState), intent(in) :: x
       type(Solved), intent(in) :: e
@@ -654,6 +657,7 @@ contains
       real(wp), intent(inout) :: hbar
       type(RotorInput), intent(inout) :: ubar
       character(*), intent(out) :: message
+      real(wp), parameter :: unread(2,nblade) = 0  ! a step passes on no section moments
       type(RotorMotion) :: sbar
       real(wp) :: z(nmode,nmode), part(4)
       integer :: b
@@ -675,7 +679,7 @@ contains
          sbar%omega = sbar%omega+2*half*lambda%psi
          sbar%accel = 2*half*lambda%omega
       end if
-      call reverse_motion(m, half, u, x, e, sbar, spread(0._wp,1,nblade), lambda, hbar, ubar, message)
+      call reverse_motion(m, half, u, x, e, sbar, unread, lambda, hbar, ubar, message)
    end subroutine
 
    ! One driver interval from row a to row b, in equal structural steps. Given loads vary linearly,
@@ -775,7 +779,7 @@ contains
    ! Transpose of sample_loads for the section moments.
    subroutine reverse_sample(m, h, u, x, momentbar, xbar, hbar, ubar, message)
       type(RotorModel), intent(in) :: m
-      real(wp), intent(in) :: h, momentbar(nblade)
+      real(wp), intent(in) :: h, momentbar(2,nblade)
       type(RotorInput), intent(in) :: u
       type(RotorState), intent(in) :: x
       type(RotorState), intent(inout) :: xbar
@@ -890,8 +894,11 @@ contains
             y(i) = x%gen_speed/rpm
             dy(i) = dx%gen_speed/rpm
          case (out_moment)
-            y(i) = air%moment(m%blade(i))
-            dy(i) = dair%moment(m%blade(i))
+            y(i) = air%moment(1,m%blade(i))
+            dy(i) = dair%moment(1,m%blade(i))
+         case (out_physical_moment)
+            y(i) = air%moment(2,m%blade(i))
+            dy(i) = dair%moment(2,m%blade(i))
          case (out_power)
             y(i) = gain*u%generator*x%gen_speed
             dy(i) = gain*(du%generator*x%gen_speed+u%generator*dx%gen_speed)
@@ -905,7 +912,7 @@ contains
       type(RotorState), intent(in) :: x
       real(wp), intent(in) :: seed(:)
       type(RotorState), intent(inout) :: lambda
-      real(wp), intent(inout) :: momentbar(nblade)
+      real(wp), intent(inout) :: momentbar(2,nblade)
       type(RotorInput), intent(inout) :: ubar
       real(wp) :: gain
       integer :: i, b
@@ -926,7 +933,9 @@ contains
          case (out_gen_speed)
             lambda%gen_speed = lambda%gen_speed+seed(i)/rpm
          case (out_moment)
-            momentbar(b) = momentbar(b)+seed(i)
+            momentbar(1,b) = momentbar(1,b)+seed(i)
+         case (out_physical_moment)
+            momentbar(2,b) = momentbar(2,b)+seed(i)
          case (out_power)
             lambda%gen_speed = lambda%gen_speed+seed(i)*gain*u%generator
             ubar%generator = ubar%generator+seed(i)*gain*x%gen_speed

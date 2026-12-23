@@ -265,7 +265,8 @@ def air_records(fst, archive, station):
 def output_channels(shapes, stations, moment_station=None):
     """Channels: name, kind, blade, modal weights. Stations are one-based BeamDyn output nodes.
 
-    The flapwise section moment of blade 1 (N m) exists only in models that compute their loads.
+    The flapwise section moment of blade 1 (N m) exists only in models that compute their loads. MyL is
+    formed like the BeamDyn channel of this name, MyPhys is the integral of the loads outboard of the station.
     """
     zero = np.zeros(shapes.shape[-1])
     rows = []
@@ -279,6 +280,7 @@ def output_channels(shapes, stations, moment_station=None):
             rows.append((f"B{b}N{tip:03d}_TD{axis}r", "displacement", b, shapes[-1, a]))
     if moment_station is not None:
         rows.append((f"B1N{moment_station:03d}_MyL", "moment", 1, zero))
+        rows.append((f"B1N{moment_station:03d}_MyPhys", "physical_moment", 1, zero))
     rows += [("ShaftTwist_rad", "twist", 0, zero), ("GenSpeed", "gen_speed", 0, zero)]
     rows += [("Azimuth", "azimuth", 0, zero), ("RotSpeed", "speed", 0, zero), ("GenPwr", "power", 0, zero)]
     return rows
@@ -334,7 +336,7 @@ def main():
         "--aerodynamics", choices=("given", "blade_element"), default="given",
         help="loads from the driver table, or computed from a wind section",
     )
-    parser.add_argument("--moment-station", type=int, default=25, help="node of the moment with blade_element")
+    parser.add_argument("--moment-station", type=int, default=25, help="node of the moments with blade_element")
     args = parser.parse_args()
     turbine = Turbine(args.fst)
     matrices = structure(turbine, args.matrices)

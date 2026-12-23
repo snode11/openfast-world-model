@@ -27,7 +27,7 @@ INPUT = {
 OUTPUT = {
     "motion": dict(position=STATIONS, velocity=STATIONS, acceleration=STATIONS, bent=BENT),
     "nodes": dict(position=NODES, velocity=NODES, relative=NODES, vx=19, vy=19, theta=19),
-    "loads": dict(modal=5, torque=(), rigid_torque=(), moments=STATIONS, angle=49, myl=()),
+    "loads": dict(modal=5, torque=(), rigid_torque=(), moments=STATIONS, angle=49, myl=(), physical=()),
 }
 
 
@@ -191,13 +191,15 @@ def reference(probe, fst, rng):
             compare(errors, "relative", nodes["relative"], (wind[b]-velocity).T)
             station = (25, 1, 37)[b]
             result = probe("loads", loads, station=station)
-            # Rotor.settle reports this projection of the converged local moment.
+            # Rotor.settle reports this projection of the converged local moments.
             j = station-1
-            local = out.axes[b, j].T @ out.moments[b, j]
             twist = rotor.sections.twist[j]
-            myl = np.sin(twist)*local[0]+np.cos(twist)*local[1]
+            nodal = rotor.beam.moments(*(v[[b]] for v in out.density))[0, j]
+            chosen = out.axes[b, j] @ [np.sin(twist), np.cos(twist), 0]
+            myl, physical = nodal @ chosen, out.moments[b, j] @ chosen
+            assert station == 1 or abs(myl/physical-1) > 1e-3
             for key, value in dict(modal=out.modal[0, b], torque=out.torque[0, b], moments=out.moments[b].T,
-                                   angle=out.angle[b], myl=myl).items():
+                                   angle=out.angle[b], myl=myl, physical=physical).items():
                 compare(errors, key, result[key], value)
             assert np.all(result["moments"][:, -1] == 0) and result["angle"][0] == 0
             if b == 0:
@@ -269,7 +271,8 @@ def pitched(probe, data, cases):
     turned = probe("loads", dict(loads, angle=np.full(49, beta)))
     compare(errors, "rotated moments", turned["moments"], rot @ baseline["moments"])
     compare(errors, "rotated torque", turned["torque"], baseline["torque"])
-    compare(errors, "rotated MyL", turned["myl"], baseline["myl"])
+    for key in ("myl", "physical"):
+        compare(errors, "rotated "+key, turned[key], baseline[key])
 
     x = dict(cases["motion"], pitch=beta, pitch_rate=rate)
     motion = probe("motion", x)
@@ -288,7 +291,7 @@ def pitched(probe, data, cases):
     for key, value in pitched_nodes.items():
         compare(errors, "coned "+key, value, unpitched[key])
     compare(errors, "coned moments", bent["moments"], rot @ base["moments"])
-    for key in ("modal", "torque", "angle", "myl"):
+    for key in ("modal", "torque", "angle", "myl", "physical"):
         compare(errors, "coned "+key, bent[key], base[key])
     # Differentiate ground position and velocity along a physical trajectory.
     dq = x["v"]+rate*data["spin"] @ x["q"]
@@ -327,7 +330,7 @@ def derivatives(probe, cases, rng):
                 direction = dict(zeros(INPUT[op]), angle=direction["angle"])
             seed = {k: rng.normal(size=shape) for k, shape in fields.items()}
             if op == "loads":
-                for k in ("moments", "myl", "torque", "rigid_torque"):
+                for k in ("moments", "myl", "physical", "torque", "rigid_torque"):
                     seed[k] *= 1e-6
                 seed["modal"] *= .001
             _, tangent, bar = probe.run(op, x, direction, seed)

@@ -126,6 +126,33 @@ def outer_integral(density, s):
     return out
 
 
+class BeamElement:
+    """Section moments as BeamDyn forms them, with the fifth-order element that spans the blade.
+
+    The loads per length become forces and couples at the six nodes of the element. Their moments
+    about each node are summed from the tip and interpolated to the stations with the shape functions.
+    """
+
+    def __init__(self, s, order=5):
+        inner = np.polynomial.legendre.Legendre.basis(order).deriv().roots()
+        self.s, self.nodes = s, (np.concatenate([[-1], np.sort(inner.real), [1]]) + 1) / 2 * s[-1]
+        n = self.nodes
+        self.shape = np.stack([
+            np.prod([(s - n[j]) / (n[i] - n[j]) for j in range(order + 1) if j != i], 0) for i in range(order + 1)
+        ])
+        self.weight = np.zeros(len(s))
+        self.weight[1:] += np.diff(s) / 2
+        self.weight[:-1] += np.diff(s) / 2
+        self.fit = np.linalg.pinv(self.shape.T)  # nodal values of a quintic given at the stations
+
+    def moments(self, force, couple, place):
+        """Moments (row, station, 3) of loads per length; all arguments have this shape."""
+        f, m = (np.einsum("ij,j,rjc->ric", self.shape, self.weight, x) for x in (force, couple))
+        r = np.einsum("ik,rkc->ric", self.fit, place)
+        nodal = [(np.cross(r[:, i:] - r[:, [i]], f[:, i:]) + m[:, i:]).sum(1) for i in range(len(self.nodes))]
+        return np.einsum("ij,irc->rjc", self.shape, np.array(nodal))
+
+
 def radial_weights(radii, count):
     """Map nodal wind to equal-width band means and interpolate the means back to the nodes.
 
@@ -163,6 +190,7 @@ class Rotor:
             self.radial = radial_weights(self.element.bem.r, bands)
         self.sections = self.static.blade
         s, span = self.sections.s, self.element.span
+        self.beam = BeamElement(s)
         self.outward = np.stack([np.interp(s, span, x) for x in np.eye(19)], 1)
         self.inward = np.stack([np.interp(span, s, x) for x in np.eye(49)], 1)
         self.axis = shaft(t)
@@ -386,7 +414,7 @@ class Rotor:
         h[::3] = state.h
         return SimpleNamespace(
             modal=modal, torque=torque, moments=moments, axes=axes, used=used, vx=vx,
-            angle=self.torsion(moments, axes, h),
+            angle=self.torsion(moments, axes, h), density=(total, couple, place),
         )
 
     def coupled_loads(self, memory):
@@ -470,7 +498,11 @@ class Rotor:
         return out
 
     def settle(self, states, runs):
-        """Loads, accelerations and moments at the samples of the chosen runs, from the continuous equations."""
+        """Loads, accelerations and moments at the samples of the chosen runs, from the continuous equations.
+
+        `station_25_moment` is formed as BeamDyn forms the native channel, `station_25_physical_moment`
+        is the integral of the loads outboard of the station.
+        """
         t, times = self.turbine, len(states.psi)
 
         def flat(x):
@@ -507,14 +539,18 @@ class Rotor:
         else:
             raise ValueError(f"sampled loads not converged: {moved:.1e} rad")
         first = slice(0, None, 3)  # blade 1
-        axes, moments, twist = out.axes[first], out.moments[first], self.sections.twist[STATION]
-        local = np.einsum("rba,rb->ra", axes[:, STATION], moments[:, STATION])
+        axes, moments, twist = out.axes[first, STATION], out.moments[first], self.sections.twist[STATION]
+        nodal = self.beam.moments(*(x[first] for x in out.density))
 
         def runwise(x):
             return x.reshape(times, len(runs), *x.shape[1:])
 
+        def flapwise(moments):
+            x, y, _ = np.einsum("rba,rb->ar", axes, moments[:, STATION])
+            return runwise(np.sin(twist) * x + np.cos(twist) * y)
+
         return dict(
-            station_25_moment=runwise(np.sin(twist) * local[:, 0] + np.cos(twist) * local[:, 1]),
+            station_25_moment=flapwise(nodal), station_25_physical_moment=flapwise(moments),
             root_moment=runwise(moments[:, 0, 1]), modal=runwise(out.modal[:, 0]), torque=runwise(out.torque),
             torsion=runwise(angle[first]), vx=runwise(out.vx[first]),
         )

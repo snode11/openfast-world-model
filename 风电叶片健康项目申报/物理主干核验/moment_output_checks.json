@@ -1,0 +1,545 @@
+{
+ "native loads and motion, seed 73": {
+  "largest_residual_of_a_quintic_through_the_native_moments_nm": 0.32005033548921347,
+  "station 13": {
+   "integral of the outboard loads": {
+    "0.05-10 s": {
+     "healthy_bias_nm": 16996.633883742914,
+     "healthy_rmse_nm": 20481.8436755227,
+     "healthy_relative_error": 0.005215676755917059,
+     "healthy_rmse_over_native_std": 0.029557368682977432,
+     "half_difference_error_+-1%": 0.00887159855268626,
+     "half_difference_error_+-2%": 0.008899319031010313
+    },
+    "0.05-1 s": {
+     "healthy_bias_nm": 21020.796174432824,
+     "healthy_rmse_nm": 21331.04780163204,
+     "healthy_relative_error": 0.005435774223676358,
+     "healthy_rmse_over_native_std": 0.014580326605764889,
+     "half_difference_error_+-1%": 0.0060739536118073235,
+     "half_difference_error_+-2%": 0.006170180770211313
+    },
+    "1-10 s": {
+     "healthy_bias_nm": 16560.682968918172,
+     "healthy_rmse_nm": 20387.7231445494,
+     "healthy_relative_error": 0.0051913110451259166,
+     "healthy_rmse_over_native_std": 0.03758144569916263,
+     "half_difference_error_+-1%": 0.013012766984754775,
+     "half_difference_error_+-2%": 0.01298419269953458
+    }
+   },
+   "nodal sums and interpolation": {
+    "0.05-10 s": {
+     "healthy_bias_nm": -2182.371748772378,
+     "healthy_rmse_nm": 2261.074069771841,
+     "healthy_relative_error": 0.0005757797811536523,
+     "healthy_rmse_over_native_std": 0.003262958206229986,
+     "half_difference_error_+-1%": 0.0008350328016406722,
+     "half_difference_error_+-2%": 0.0007675512636501876
+    },
+    "0.05-1 s": {
+     "healthy_bias_nm": -1989.718247694496,
+     "healthy_rmse_nm": 2011.2377469032922,
+     "healthy_relative_error": 0.0005125221416205055,
+     "healthy_rmse_over_native_std": 0.0013747333700808208,
+     "half_difference_error_+-1%": 0.0007324867342743429,
+     "half_difference_error_+-2%": 0.0007493714436740962
+    },
+    "1-10 s": {
+     "healthy_bias_nm": -2203.242544722482,
+     "healthy_rmse_nm": 2286.5013970527284,
+     "healthy_relative_error": 0.0005822101797762082,
+     "healthy_rmse_over_native_std": 0.004214792769410828,
+     "half_difference_error_+-1%": 0.0010225872527840092,
+     "half_difference_error_+-2%": 0.0008056525219778998
+    }
+   }
+  },
+  "station 19": {
+   "integral of the outboard loads": {
+    "0.05-10 s": {
+     "healthy_bias_nm": 33945.717114015024,
+     "healthy_rmse_nm": 35525.710703464894,
+     "healthy_relative_error": 0.012090934506673874,
+     "healthy_rmse_over_native_std": 0.07045070712816384,
+     "half_difference_error_+-1%": 0.012410302885872467,
+     "half_difference_error_+-2%": 0.012416805717907042
+    },
+    "0.05-1 s": {
+     "healthy_bias_nm": 41677.372820107266,
+     "healthy_rmse_nm": 42398.34701965917,
+     "healthy_relative_error": 0.014721500164319447,
+     "healthy_rmse_over_native_std": 0.038089562661021155,
+     "half_difference_error_+-1%": 0.01056050431367494,
+     "half_difference_error_+-2%": 0.010587593709052406
+    },
+    "1-10 s": {
+     "healthy_bias_nm": 33108.12107918837,
+     "healthy_rmse_nm": 34699.5516663139,
+     "healthy_relative_error": 0.011784753259468553,
+     "healthy_rmse_over_native_std": 0.09248263406691799,
+     "half_difference_error_+-1%": 0.015346048285148671,
+     "half_difference_error_+-2%": 0.015332746491752036
+    }
+   },
+   "nodal sums and interpolation": {
+    "0.05-10 s": {
+     "healthy_bias_nm": -1976.5084744463225,
+     "healthy_rmse_nm": 2042.4171027606947,
+     "healthy_relative_error": 0.0006951227979904041,
+     "healthy_rmse_over_native_std": 0.004050298397721083,
+     "half_difference_error_+-1%": 0.0008778198767340168,
+     "half_difference_error_+-2%": 0.0008184668488994301
+    },
+    "0.05-1 s": {
+     "healthy_bias_nm": -1718.2071835993586,
+     "healthy_rmse_nm": 1740.5373418129702,
+     "healthy_relative_error": 0.0006043471636199121,
+     "healthy_rmse_over_native_std": 0.0015636530856755382,
+     "half_difference_error_+-1%": 0.0008241624603447244,
+     "half_difference_error_+-2%": 0.0008475908732142869
+    },
+    "1-10 s": {
+     "healthy_bias_nm": -2004.491114288077,
+     "healthy_rmse_nm": 2072.4825704578293,
+     "healthy_relative_error": 0.0007038619969002377,
+     "healthy_rmse_over_native_std": 0.005523663504845444,
+     "half_difference_error_+-1%": 0.0009724708118219535,
+     "half_difference_error_+-2%": 0.0007593311459656272
+    }
+   }
+  },
+  "station 25": {
+   "integral of the outboard loads": {
+    "0.05-10 s": {
+     "healthy_bias_nm": 64134.83335098226,
+     "healthy_rmse_nm": 65035.732881964155,
+     "healthy_relative_error": 0.04321023656426422,
+     "healthy_rmse_over_native_std": 0.24717968657761524,
+     "half_difference_error_+-1%": 0.04402298728982845,
+     "half_difference_error_+-2%": 0.04395324055326097
+    },
+    "0.05-1 s": {
+     "healthy_bias_nm": 72648.59290610717,
+     "healthy_rmse_nm": 75440.96917821471,
+     "healthy_relative_error": 0.0533377280347767,
+     "healthy_rmse_over_native_std": 0.12868249844003832,
+     "half_difference_error_+-1%": 0.023112608950268378,
+     "half_difference_error_+-2%": 0.02288442554173616
+    },
+    "1-10 s": {
+     "healthy_bias_nm": 63212.50939917706,
+     "healthy_rmse_nm": 63806.71160828873,
+     "healthy_relative_error": 0.04212777038703686,
+     "healthy_rmse_over_native_std": 0.34135547465417193,
+     "half_difference_error_+-1%": 0.06588425241423816,
+     "half_difference_error_+-2%": 0.06592119804395226
+    }
+   },
+   "nodal sums and interpolation": {
+    "0.05-10 s": {
+     "healthy_bias_nm": -1409.0788724411832,
+     "healthy_rmse_nm": 1455.2516629806369,
+     "healthy_relative_error": 0.0009668802953609943,
+     "healthy_rmse_over_native_std": 0.0055309386702838605,
+     "half_difference_error_+-1%": 0.0010422092723826645,
+     "half_difference_error_+-2%": 0.0010068091900662397
+    },
+    "0.05-1 s": {
+     "healthy_bias_nm": -1038.5844413971092,
+     "healthy_rmse_nm": 1085.5747285914113,
+     "healthy_relative_error": 0.000767515187911395,
+     "healthy_rmse_over_native_std": 0.001851705642705996,
+     "half_difference_error_+-1%": 0.00106266520163084,
+     "half_difference_error_+-2%": 0.0010892702823436832
+    },
+    "1-10 s": {
+     "healthy_bias_nm": -1449.2157691376244,
+     "healthy_rmse_nm": 1489.8030970546067,
+     "healthy_relative_error": 0.0009836282298939197,
+     "healthy_rmse_over_native_std": 0.007970202985202388,
+     "half_difference_error_+-1%": 0.0010062336430891698,
+     "half_difference_error_+-2%": 0.0008469939559347563
+    }
+   }
+  },
+  "station 31": {
+   "integral of the outboard loads": {
+    "0.05-10 s": {
+     "healthy_bias_nm": 70119.30112196079,
+     "healthy_rmse_nm": 71236.7470906835,
+     "healthy_relative_error": 0.14010771399815145,
+     "healthy_rmse_over_native_std": 0.7642630657010453,
+     "half_difference_error_+-1%": 0.14695446251313074,
+     "half_difference_error_+-2%": 0.1467636961048522
+    },
+    "0.05-1 s": {
+     "healthy_bias_nm": 71016.14954524928,
+     "healthy_rmse_nm": 76735.12150410873,
+     "healthy_relative_error": 0.1705792179265968,
+     "healthy_rmse_over_native_std": 0.37821200890947126,
+     "half_difference_error_+-1%": 0.10224663990932707,
+     "half_difference_error_+-2%": 0.10246091204674168
+    },
+    "1-10 s": {
+     "healthy_bias_nm": 70022.1425427712,
+     "healthy_rmse_nm": 70615.39225250352,
+     "healthy_relative_error": 0.1372799482106875,
+     "healthy_rmse_over_native_std": 1.1152781779222511,
+     "half_difference_error_+-1%": 0.21151215270726265,
+     "half_difference_error_+-2%": 0.21080353453619455
+    }
+   },
+   "nodal sums and interpolation": {
+    "0.05-10 s": {
+     "healthy_bias_nm": -624.9011898689332,
+     "healthy_rmse_nm": 653.5373928114816,
+     "healthy_relative_error": 0.0012853707371360838,
+     "healthy_rmse_over_native_std": 0.007011472474235052,
+     "half_difference_error_+-1%": 0.0017132286907279503,
+     "half_difference_error_+-2%": 0.0017174256447402545
+    },
+    "0.05-1 s": {
+     "healthy_bias_nm": -331.9358132357102,
+     "healthy_rmse_nm": 428.02397987835985,
+     "healthy_relative_error": 0.0009514808123105749,
+     "healthy_rmse_over_native_std": 0.0021096442687271125,
+     "half_difference_error_+-1%": 0.0013955625436840543,
+     "half_difference_error_+-2%": 0.0014181585503203814
+    },
+    "1-10 s": {
+     "healthy_bias_nm": -656.6391056708657,
+     "healthy_rmse_nm": 673.4495811999984,
+     "healthy_relative_error": 0.0013092205634015622,
+     "healthy_rmse_over_native_std": 0.010636259289724606,
+     "half_difference_error_+-1%": 0.002233032954959729,
+     "half_difference_error_+-2%": 0.0022126100273165395
+    }
+   }
+  },
+  "station 37": {
+   "integral of the outboard loads": {
+    "0.05-10 s": {
+     "healthy_bias_nm": 36230.28407012071,
+     "healthy_rmse_nm": 36888.96187766097,
+     "healthy_relative_error": 1.1307024631893816,
+     "healthy_rmse_over_native_std": 6.291649505637054,
+     "half_difference_error_+-1%": 1.0219856520050514,
+     "half_difference_error_+-2%": 1.0212802935972287
+    },
+    "0.05-1 s": {
+     "healthy_bias_nm": 29195.08094934998,
+     "healthy_rmse_nm": 32584.154350186403,
+     "healthy_relative_error": 1.1335134018186992,
+     "healthy_rmse_over_native_std": 2.345194414831935,
+     "half_difference_error_+-1%": 0.9611580850883096,
+     "half_difference_error_+-2%": 0.959900994347919
+    },
+    "1-10 s": {
+     "healthy_bias_nm": 36992.43107487087,
+     "healthy_rmse_nm": 37325.52189045885,
+     "healthy_relative_error": 1.1304713289564117,
+     "healthy_rmse_over_native_std": 11.043061876021147,
+     "half_difference_error_+-1%": 1.2268998514510712,
+     "half_difference_error_+-2%": 1.2273683837477445
+    }
+   },
+   "nodal sums and interpolation": {
+    "0.05-10 s": {
+     "healthy_bias_nm": -41.4575135838461,
+     "healthy_rmse_nm": 48.79425694490708,
+     "healthy_relative_error": 0.0014956177595909163,
+     "healthy_rmse_over_native_std": 0.00832217408566494,
+     "half_difference_error_+-1%": 0.005630964557299267,
+     "half_difference_error_+-2%": 0.005502794519302946
+    },
+    "0.05-1 s": {
+     "healthy_bias_nm": -18.201730175047942,
+     "healthy_rmse_nm": 53.75791503630511,
+     "healthy_relative_error": 0.0018700904891562487,
+     "healthy_rmse_over_native_std": 0.003869143287907093,
+     "half_difference_error_+-1%": 0.003129785776057844,
+     "half_difference_error_+-2%": 0.0031376659659886133
+    },
+    "1-10 s": {
+     "healthy_bias_nm": -43.97689011979924,
+     "healthy_rmse_nm": 48.225866188824504,
+     "healthy_relative_error": 0.0014606080847456389,
+     "healthy_rmse_over_native_std": 0.014268018164912476,
+     "half_difference_error_+-1%": 0.010743207200495023,
+     "half_difference_error_+-2%": 0.010399984691067815
+    }
+   }
+  },
+  "first sample, integral of the outboard loads": {
+   "healthy_nm": 112592.62686704444,
+   "native_nm": 101901.2656,
+   "healthy_relative_error": 0.1049188271028152,
+   "half_difference_1pct_nm": 33.54326315601793,
+   "native_half_difference_1pct_nm": 31.21484999999666,
+   "half_difference_relative_error": 0.07459312333781898
+  },
+  "first sample, nodal sums and interpolation": {
+   "healthy_nm": 101905.26145000353,
+   "native_nm": 101901.2656,
+   "healthy_relative_error": 3.921295756237342e-05,
+   "half_difference_1pct_nm": 31.22088628259371,
+   "native_half_difference_1pct_nm": 31.21484999999666,
+   "half_difference_relative_error": 0.00019337855530476844
+  },
+  "first sample, integral at the nodes and interpolation": {
+   "healthy_nm": 113073.8834769613,
+   "native_nm": 101901.2656,
+   "healthy_relative_error": 0.10964160073161344,
+   "half_difference_1pct_nm": 32.85576001484151,
+   "native_half_difference_1pct_nm": 31.21484999999666,
+   "half_difference_relative_error": 0.052568249241788045
+  }
+ },
+ "free rotor with its own loads": {
+  "73": {
+   "integral of the outboard loads": {
+    "0.05-10 s": {
+     "healthy_bias_nm": 66739.27530350047,
+     "healthy_rmse_nm": 67786.15829639143,
+     "healthy_relative_error": 0.045039990161562696,
+     "healthy_rmse_over_native_std": 0.25774341436657927,
+     "half_difference_error_+-1%": 0.05550536375687361,
+     "half_difference_error_+-2%": 0.05779108429786804
+    },
+    "0.05-1 s": {
+     "healthy_bias_nm": 72093.43036949777,
+     "healthy_rmse_nm": 75496.69295898365,
+     "healthy_relative_error": 0.05338664617621976,
+     "healthy_rmse_over_native_std": 0.12880838100124267,
+     "half_difference_error_+-1%": 0.05719662850007899,
+     "half_difference_error_+-2%": 0.05960551268061841
+    },
+    "1-10 s": {
+     "healthy_bias_nm": 66159.24183801743,
+     "healthy_rmse_nm": 66897.5183087869,
+     "healthy_relative_error": 0.044170224107833785,
+     "healthy_rmse_over_native_std": 0.3581727323466606,
+     "half_difference_error_+-1%": 0.05248375253711129,
+     "half_difference_error_+-2%": 0.0545401550073918
+    },
+    "first sample": {
+     "healthy_nm": 115341.79781575156,
+     "native_nm": 101901.2656,
+     "healthy_relative_error": 0.13189759849019533,
+     "half_difference_1pct_nm": 33.54356595027639,
+     "native_half_difference_1pct_nm": 31.21484999999666,
+     "half_difference_relative_error": 0.0746028236650178
+    }
+   },
+   "nodal sums and interpolation": {
+    "0.05-10 s": {
+     "healthy_bias_nm": 1269.9266869425414,
+     "healthy_rmse_nm": 2933.2679691589083,
+     "healthy_relative_error": 0.001948987282838498,
+     "healthy_rmse_over_native_std": 0.011153169328720994,
+     "half_difference_error_+-1%": 0.0682818453268387,
+     "half_difference_error_+-2%": 0.05550645321098568
+    },
+    "0.05-1 s": {
+     "healthy_bias_nm": -1436.8139664797106,
+     "healthy_rmse_nm": 5332.423602710236,
+     "healthy_relative_error": 0.0037707640027925112,
+     "healthy_rmse_over_native_std": 0.009097893220979645,
+     "half_difference_error_+-1%": 0.07646095216067447,
+     "half_difference_error_+-2%": 0.05334297114938578
+    },
+    "1-10 s": {
+     "healthy_bias_nm": 1563.1569243966187,
+     "healthy_rmse_nm": 2540.8142903559096,
+     "healthy_relative_error": 0.001677615843735509,
+     "healthy_rmse_over_native_std": 0.01360364957877195,
+     "half_difference_error_+-1%": 0.05133968115287,
+     "half_difference_error_+-2%": 0.05903132571469908
+    },
+    "first sample": {
+     "healthy_nm": 100705.13223056583,
+     "native_nm": 101901.2656,
+     "healthy_relative_error": 0.011738160094394101,
+     "half_difference_1pct_nm": 31.114426655694842,
+     "native_half_difference_1pct_nm": 31.21484999999666,
+     "half_difference_relative_error": 0.0032171656856216924
+    }
+   }
+  },
+  "91": {
+   "integral of the outboard loads": {
+    "0.05-10 s": {
+     "healthy_bias_nm": 67911.38659011966,
+     "healthy_rmse_nm": 68487.96994403016,
+     "healthy_relative_error": 0.047712662123114,
+     "healthy_rmse_over_native_std": 0.34307732555149345,
+     "half_difference_error_+-1%": 0.15628582248982362,
+     "half_difference_error_+-2%": 0.060989197130275695
+    },
+    "0.05-1 s": {
+     "healthy_bias_nm": 66005.50675756109,
+     "healthy_rmse_nm": 68369.6076817657,
+     "healthy_relative_error": 0.05409472016162761,
+     "healthy_rmse_over_native_std": 0.1334287057980324,
+     "half_difference_error_+-1%": 0.21064448329015073,
+     "half_difference_error_+-2%": 0.06468016838190227
+    },
+    "1-10 s": {
+     "healthy_bias_nm": 68117.8569053135,
+     "healthy_rmse_nm": 68500.78024427722,
+     "healthy_relative_error": 0.04715108346641129,
+     "healthy_rmse_over_native_std": 0.8060831718489656,
+     "half_difference_error_+-1%": 0.06339078202757255,
+     "half_difference_error_+-2%": 0.05612427684889439
+    },
+    "first sample": {
+     "healthy_nm": 116118.75551520566,
+     "native_nm": 101901.25,
+     "healthy_relative_error": 0.1395223857921828,
+     "half_difference_1pct_nm": 33.469223809515825,
+     "native_half_difference_1pct_nm": 31.21484999999666,
+     "half_difference_relative_error": 0.07222119630622625
+    }
+   },
+   "nodal sums and interpolation": {
+    "0.05-10 s": {
+     "healthy_bias_nm": 878.053654172062,
+     "healthy_rmse_nm": 2887.7118458568198,
+     "healthy_relative_error": 0.002011746292420076,
+     "healthy_rmse_over_native_std": 0.014465437621374271,
+     "half_difference_error_+-1%": 0.1514910644440534,
+     "half_difference_error_+-2%": 0.05595953294173428
+    },
+    "0.05-1 s": {
+     "healthy_bias_nm": -974.5363133836922,
+     "healthy_rmse_nm": 6102.30940867607,
+     "healthy_relative_error": 0.004828208483197692,
+     "healthy_rmse_over_native_std": 0.011909140250865579,
+     "half_difference_error_+-1%": 0.20343948043522134,
+     "half_difference_error_+-2%": 0.06034011320504338
+    },
+    "1-10 s": {
+     "healthy_bias_nm": 1078.7509006572686,
+     "healthy_rmse_nm": 2282.1310566652483,
+     "healthy_relative_error": 0.0015708573179807272,
+     "healthy_rmse_over_native_std": 0.026854985215813507,
+     "half_difference_error_+-1%": 0.06391624416223682,
+     "half_difference_error_+-2%": 0.0500568485105621
+    },
+    "first sample": {
+     "healthy_nm": 100852.01763823864,
+     "native_nm": 101901.25,
+     "healthy_relative_error": 0.01029656026556458,
+     "half_difference_1pct_nm": 31.04400969359267,
+     "native_half_difference_1pct_nm": 31.21484999999666,
+     "half_difference_relative_error": 0.005473045886941863
+    }
+   }
+  },
+  "137": {
+   "integral of the outboard loads": {
+    "0.05-10 s": {
+     "healthy_bias_nm": 69202.22653113172,
+     "healthy_rmse_nm": 70246.82930444519,
+     "healthy_relative_error": 0.04807188006972749,
+     "healthy_rmse_over_native_std": 0.28070881406744463,
+     "half_difference_error_+-1%": 0.07061759248474689,
+     "half_difference_error_+-2%": 0.05887084893842131
+    },
+    "0.05-1 s": {
+     "healthy_bias_nm": 70184.94828072928,
+     "healthy_rmse_nm": 73253.9535067141,
+     "healthy_relative_error": 0.05362618162243387,
+     "healthy_rmse_over_native_std": 0.12825635163887347,
+     "half_difference_error_+-1%": 0.07643864895143224,
+     "half_difference_error_+-2%": 0.058995740497545496
+    },
+    "1-10 s": {
+     "healthy_bias_nm": 69095.76500825865,
+     "healthy_rmse_nm": 69913.29287516762,
+     "healthy_relative_error": 0.047520024655071644,
+     "healthy_rmse_over_native_std": 0.40828568368211354,
+     "half_difference_error_+-1%": 0.0608014478745267,
+     "half_difference_error_+-2%": 0.05868070072118642
+    },
+    "first sample": {
+     "healthy_nm": 115762.29191012363,
+     "native_nm": 101901.2422,
+     "healthy_relative_error": 0.13602434485458748,
+     "half_difference_1pct_nm": 33.65194607683952,
+     "native_half_difference_1pct_nm": 31.218699999997625,
+     "half_difference_relative_error": 0.07794194110715957
+    }
+   },
+   "nodal sums and interpolation": {
+    "0.05-10 s": {
+     "healthy_bias_nm": 1391.285389891361,
+     "healthy_rmse_nm": 3020.051518481909,
+     "healthy_relative_error": 0.002066706153692176,
+     "healthy_rmse_over_native_std": 0.012068232667150382,
+     "half_difference_error_+-1%": 0.07592391305665765,
+     "half_difference_error_+-2%": 0.046671066916802506
+    },
+    "0.05-1 s": {
+     "healthy_bias_nm": -875.5111225696825,
+     "healthy_rmse_nm": 5352.492375831356,
+     "healthy_relative_error": 0.003918337707912472,
+     "healthy_rmse_over_native_std": 0.00937138695505486,
+     "half_difference_error_+-1%": 0.08680817045806696,
+     "half_difference_error_+-2%": 0.038586673033708115
+    },
+    "1-10 s": {
+     "healthy_bias_nm": 1636.8550120746406,
+     "healthy_rmse_nm": 2646.720165202213,
+     "healthy_relative_error": 0.0017989741626110313,
+     "healthy_rmse_over_native_std": 0.01545654492478704,
+     "half_difference_error_+-1%": 0.055634619072002206,
+     "half_difference_error_+-2%": 0.05678716520175494
+    },
+    "first sample": {
+     "healthy_nm": 100910.81924768613,
+     "native_nm": 101901.2422,
+     "healthy_relative_error": 0.009719439438922395,
+     "half_difference_1pct_nm": 31.203472586850694,
+     "native_half_difference_1pct_nm": 31.218699999997625,
+     "half_difference_relative_error": 0.0004877657668939106
+    }
+   }
+  }
+ },
+ "relative error for known moments": {
+  "uniform load": {
+   "integral of the outboard loads": {
+    "station 13": 2.220446049250313e-16,
+    "station 19": 2.220446049250313e-16,
+    "station 25": -1.1102230246251565e-16,
+    "station 31": 2.220446049250313e-16,
+    "station 37": 0.0
+   },
+   "nodal sums and interpolation": {
+    "station 13": -0.012654354692876124,
+    "station 19": -0.023794677280218446,
+    "station 25": -0.054200130622408804,
+    "station 31": -0.12255591380228414,
+    "station 37": -0.42067665262278153
+   }
+  },
+  "load rising linearly to the tip": {
+   "integral of the outboard loads": {
+    "station 13": 0.0004742572992046945,
+    "station 19": 0.0005591285572326132,
+    "station 25": 0.000666441097432191,
+    "station 31": 0.0008454628462659652,
+    "station 37": 0.0004264394836066554
+   },
+   "nodal sums and interpolation": {
+    "station 13": -0.0023122206836962977,
+    "station 19": -0.008211615745191359,
+    "station 25": -0.03129566428525421,
+    "station 31": -0.09498944518760088,
+    "station 37": -0.3970952461481345
+   }
+  }
+ }
+}

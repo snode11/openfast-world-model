@@ -43,7 +43,8 @@ def blade_values(fst, archive):
     outward = interpolation(span, b.s)
     nodal = pick_modes(b)[1].reshape(6, 6, 5)
     slopes = np.einsum("jk,kai->aij", b.slope, nodal[:, :2])
-    # The torsion block omits all six clamped root coordinates.
+    # The torsion block omits all six clamped root coordinates. `nodal` holds the shape functions of all
+    # six nodes, and `fit` the nodal values of a quintic that is given at the stations.
     data = dict(
         hub=t.hub, tilt=tilt, cone=cone, gravity=t.gravity, apex=apex,
         spin=m["pair"][1, 0] - m["pair"][0, 1],
@@ -52,7 +53,7 @@ def blade_values(fst, archive):
         zone=((t.eta >= ZONE[0]) & (t.eta <= ZONE[1])).astype(int),
         shape=m["shapes"].transpose(1, 2, 0), slope=slopes, rotation=m["rotations"].transpose(1, 2, 0),
         stiffness=b.stiffness[11::6, 11::6], dk=b.stiffness_slope[11::6, 11::6],
-        torsion=b.shape[:, 1:], gradient=b.slope[:, 1:],
+        nodal=b.shape, gradient=b.slope[:, 1:], fit=np.linalg.pinv(b.shape),
         offset=np.vstack((outward @ curve, outward @ sweep, np.zeros(len(b.s)))),
         span=span, twist=np.deg2rad(twist), inward=interpolation(b.s, span), outward=outward,
     )
@@ -65,8 +66,8 @@ def blade_lines(model):
     """Records of the arrays of make_blade in its order, up to 10 values each."""
     records = []
     for name in ("hub", "apex", "s", "weight", "mass", "principal",
-                 "rigidity", "zone", "shape", "slope", "rotation", "stiffness", "dk", "torsion",
-                 "gradient", "offset", "span", "twist", "inward", "outward"):
+                 "rigidity", "zone", "shape", "slope", "rotation", "stiffness", "dk", "nodal",
+                 "gradient", "offset", "span", "twist", "inward", "outward", "fit"):
         values = np.ravel(model[name], order="F")
         for start in range(0, len(values), 10):
             records.append(" ".join(f"{v:.17g}" for v in values[start:start + 10]))

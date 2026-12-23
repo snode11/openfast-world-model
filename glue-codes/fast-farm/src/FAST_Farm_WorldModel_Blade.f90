@@ -8,7 +8,7 @@ module FAST_Farm_WorldModel_Blade
    use, intrinsic :: ieee_arithmetic, only: finite => ieee_is_finite
    implicit none
    private
-   integer, parameter :: ns=49, nn=19, nm=5, nx=3*nm+4
+   integer, parameter :: ns=49, nn=19, nm=5, ne=nm+1, nx=3*nm+4
    real(wp), parameter :: z(3)=[0._wp,0._wp,1._wp], eye(3,3)=reshape( &
       [1._wp,0._wp,0._wp, 0._wp,1._wp,0._wp, 0._wp,0._wp,1._wp],[3,3])
    public :: BladeModel, blade_sizes, make_blade, MotionInput, MotionOutput, NodeInput, NodeOutput, LoadInput, LoadOutput
@@ -16,9 +16,9 @@ module FAST_Farm_WorldModel_Blade
    public :: motion, motion_jvp, motion_vjp, node_positions, nodes, nodes_jvp, nodes_vjp, loads, loads_jvp, loads_vjp
 
    ! Lengths of the arrays that make_blade takes: hub, apex, s, weight, mass, principal, rigidity, zone,
-   ! shape, slope, rotation, stiffness, dk, torsion, gradient, offset, span, twist, inward, outward.
-   integer, parameter :: blade_sizes(20) = [1,3,ns,ns,ns,ns,3*ns,ns, 3*nm*ns,2*nm*ns,3*nm*ns, &
-      nm*nm,nm*nm,ns*nm,ns*nm, 3*ns,nn,nn,nn*ns,ns*nn]
+   ! shape, slope, rotation, stiffness, dk, nodal, gradient, offset, span, twist, inward, outward, fit.
+   integer, parameter :: blade_sizes(21) = [1,3,ns,ns,ns,ns,3*ns,ns, 3*nm*ns,2*nm*ns,3*nm*ns, &
+      nm*nm,nm*nm,ns*ne,ns*nm, 3*ns,nn,nn,nn*ns,ns*nn, ne*ns]
 
    type BladeModel
       private
@@ -26,7 +26,10 @@ module FAST_Farm_WorldModel_Blade
       real(wp) :: s(ns), weight(ns), mass(ns), principal(ns), rigidity(3,ns)
       integer :: zone(ns)
       real(wp) :: shape(3,nm,ns), slope(2,nm,ns), rotation(3,nm,ns)
-      real(wp) :: stiffness(nm,nm), dk(nm,nm), torsion(ns,nm), gradient(ns,nm)
+      real(wp) :: stiffness(nm,nm), dk(nm,nm), gradient(ns,nm)
+      ! Shape functions of the element nodes at the stations, and the nodal values of a polynomial of
+      ! the element order that is given at the stations. The first node is the clamped root.
+      real(wp) :: nodal(ns,ne), fit(ne,ns)
       real(wp) :: offset(3,ns), span(nn), twist(nn), inward(nn,ns), outward(ns,nn)
       logical :: ready=.false.
    end type
@@ -62,8 +65,10 @@ module FAST_Farm_WorldModel_Blade
       real(wp) :: position(3,ns)=0, acceleration(3,ns)=0, bent(3,3,ns)=0, angle(ns)=0
       real(wp) :: pitch=0, azimuth=0, h=0, load(3,nn)=0
    end type
+   ! moments, the static torsion and `physical` come from the loads outboard of each station. `myl` is
+   ! the same component of the moment that BeamDyn reports, see node_levers.
    type LoadOutput
-      real(wp) :: modal(nm)=0, torque=0, rigid_torque=0, moments(3,ns)=0, angle(ns)=0, myl=0
+      real(wp) :: modal(nm)=0, torque=0, rigid_torque=0, moments(3,ns)=0, angle(ns)=0, myl=0, physical=0
    end type
    type Section
       ! Columns of the local derivatives: bent (column major), angle, pitch, three densities.
@@ -75,6 +80,7 @@ module FAST_Farm_WorldModel_Blade
       private
       type(Section), allocatable :: station(:)
       real(wp) :: dg(3,2), inverse(nm,nm), drift(nm), my(3)
+      real(wp) :: lever(ne,ns), carry(ns), arm(3,ne), push(3,ne), reported(3)
       integer :: index=0
    end type
 contains
@@ -109,13 +115,14 @@ contains
       m%rotation = reshape(next(),shape(m%rotation))
       m%stiffness = reshape(next(),shape(m%stiffness))
       m%dk = reshape(next(),shape(m%dk))
-      m%torsion = reshape(next(),shape(m%torsion))
+      m%nodal = reshape(next(),shape(m%nodal))
       m%gradient = reshape(next(),shape(m%gradient))
       m%offset = reshape(next(),shape(m%offset))
       m%span = next()
       m%twist = next()
       m%inward = reshape(next(),shape(m%inward))
       m%outward = reshape(next(),shape(m%outward))
+      m%fit = reshape(next(),shape(m%fit))
       if (any(m%s(2:)<=m%s(:ns-1)).or.any(m%span(2:)<=m%span(:nn-1)).or.any(m%weight<=0).or.any(m%mass<=0)) return
       if (any(m%rigidity<=0).or.any(zone/=0.and.zone/=1).or.m%hub<=0) return
       m%zone = nint(zone)
@@ -600,6 +607,38 @@ contains
       end if
    end function
 
+   ! BeamDyn lumps the loads at the element nodes with the shape functions N, sums the moments of these
+   ! forces about each node from the tip and interpolates the nodal moments to the station. The result
+   ! is sum_j arm_j x force_j plus the couples weighted with `carry`, where arm_j, the sum over i<=j of
+   ! N_i(station)*(r_j-r_i), is `lever` applied to the station positions.
+   pure subroutine node_levers(m,station,lever,carry)
+      type(BladeModel), intent(in) :: m
+      integer, intent(in) :: station
+      real(wp), intent(out) :: lever(ne,ns), carry(ns)
+      real(wp) :: share, passed(ns)
+      integer :: j
+      share = 0
+      passed = 0
+      carry = 0
+      do j=1,ne
+         share = share+m%nodal(station,j)
+         passed = passed+m%nodal(station,j)*m%fit(j,:)
+         lever(j,:) = share*m%fit(j,:)-passed
+         carry = carry+share*m%weight*m%nodal(:,j)
+      end do
+   end subroutine
+
+   ! Forces at the element nodes of a force per length given at the stations.
+   pure function lumped(m,density) result(force)
+      type(BladeModel), intent(in) :: m
+      real(wp), intent(in) :: density(3,ns)
+      real(wp) :: force(3,ne)
+      integer :: j
+      do j=1,ne
+         force(:,j) = matmul(density,m%weight*m%nodal(:,j))
+      end do
+   end function
+
    ! Five independent torsion loads. Pivot the augmented matrix to obtain
    ! the compliance used for both K du = db - dh dK u and its transpose.
    subroutine compliance(k,inverse,message)
@@ -657,11 +696,11 @@ contains
          end associate
       end do
       lin%my = [sin(m%principal(station)),cos(m%principal(station)),0._wp]
-      y%myl = dot_product(lin%my,local(:,station))
+      y%physical = dot_product(lin%my,local(:,station))
       drive = matmul(local(3,:)*m%weight,m%gradient)
       u = matmul(lin%inverse,drive)
       lin%drift = matmul(m%dk,u)
-      y%angle = matmul(m%torsion,u)
+      y%angle = matmul(m%nodal(:,2:),u)
       r = eye
       plain = 0
       do j=2,ns
@@ -702,7 +741,7 @@ contains
       type(LoadLinearization), target :: own
       type(LoadLinearization), pointer :: work
       real(wp) :: f(3,3), df(3,3), g(3), density(3,ns), force(3), couple(3), rigid
-      real(wp) :: total(3,ns), first(3,ns), outboard(3,ns), aero(3)
+      real(wp) :: total(3,ns), first(3,ns), outboard(3,ns), couples(3,ns), aero(3)
       integer :: j
       message = 'invalid blade load input'
       if (.not.m%ready.or..not.all(finite([x%pitch,x%azimuth,x%h,x%angle]))) return
@@ -727,6 +766,7 @@ contains
             total(:,j) = force+m%mass(j)*(g-x%acceleration(:,j))
             p%total = total(:,j)
             first(:,j) = matmul(skew(p%position),total(:,j))+couple
+            couples(:,j) = couple
          end associate
       end do
       outboard = outer(m%s,total,.false.)
@@ -739,7 +779,16 @@ contains
          end associate
       end do
       call torsion(m,x%h,x%pitch,station,present(lin),y,work,message)
-      if (message=='') work%index = station
+      if (message/='') return
+      call node_levers(m,station,work%lever,work%carry)
+      work%arm = matmul(x%position,transpose(work%lever))
+      work%push = lumped(m,total)
+      work%reported = matmul(couples,work%carry)
+      do j=1,ne
+         work%reported = work%reported+matmul(skew(work%arm(:,j)),work%push(:,j))
+      end do
+      y%myl = dot_product(work%my,matmul(work%reported,work%station(station)%axes))
+      work%index = station
    end subroutine
 
    subroutine loads_jvp(m,lin,x,y,message)
@@ -749,8 +798,8 @@ contains
       type(LoadOutput), intent(out) :: y
       character(*), intent(out) :: message
       real(wp) :: g(3), density(3,ns), d(14), pair(6), force(3), couple(3), aero(3), axes(3,3,ns)
-      real(wp) :: total(3,ns), first(3,ns), outboard(3,ns), curv(3,ns), local(3,ns)
-      real(wp) :: drive(nm), r(3,3), step(3), plain
+      real(wp) :: total(3,ns), first(3,ns), outboard(3,ns), couples(3,ns), curv(3,ns), local(3,ns)
+      real(wp) :: drive(nm), r(3,3), step(3), plain, arm(3,ne), push(3,ne), reported(3)
       integer :: j
       message = 'invalid load tangent'
       if (.not.m%ready.or.lin%index==0) return
@@ -769,6 +818,7 @@ contains
             y%rigid_torque = y%rigid_torque+m%weight(j)*dot_product(p%rigid,d)
             total(:,j) = force+m%mass(j)*(g-x%acceleration(:,j))
             first(:,j) = matmul(skew(dr),p%total)+matmul(skew(p%position),total(:,j))+couple
+            couples(:,j) = couple
          end associate
       end do
       outboard = outer(m%s,total,.false.)
@@ -780,9 +830,16 @@ contains
             curv(:,j) = matmul(p%compliance,local(:,j))+x%h*p%dh
          end associate
       end do
-      y%myl = dot_product(lin%my,local(:,lin%index))
+      y%physical = dot_product(lin%my,local(:,lin%index))
+      arm = matmul(x%position,transpose(lin%lever))
+      push = lumped(m,total)
+      reported = matmul(couples,lin%carry)
+      do j=1,ne
+         reported = reported+matmul(skew(arm(:,j)),lin%push(:,j))+matmul(skew(lin%arm(:,j)),push(:,j))
+      end do
+      y%myl = dot_product(lin%my,matmul(reported,lin%station(lin%index)%axes)+matmul(lin%reported,axes(:,:,lin%index)))
       drive = matmul(local(3,:)*m%weight,m%gradient)-x%h*lin%drift
-      y%angle = matmul(m%torsion,matmul(lin%inverse,drive))
+      y%angle = matmul(m%nodal(:,2:),matmul(lin%inverse,drive))
       r = 0
       plain = 0
       do j=2,ns
@@ -793,7 +850,7 @@ contains
             y%angle(j) = y%angle(j)+dot_product(p%dangle,[flat(r),x%pitch])-plain
          end associate
       end do
-      if (all(finite([y%modal,y%angle,y%torque,y%rigid_torque,y%myl])).and.all(finite(y%moments))) message = ''
+      if (all(finite([y%modal,y%angle,y%torque,y%rigid_torque,y%myl,y%physical])).and.all(finite(y%moments))) message = ''
    end subroutine
 
    subroutine loads_vjp(m,lin,y,x,message)
@@ -804,11 +861,11 @@ contains
       character(*), intent(out) :: message
       real(wp) :: curv(3,ns), local(3,ns), drive(nm), r(3,3), step(3), plain, axes(3,3)
       real(wp) :: moment(3,ns), outboard(3,ns), first(3,ns), total(3,ns), density(3,ns)
-      real(wp) :: aero(3), force(3), couple(3), g(3), d(14)
+      real(wp) :: aero(3), force(3), couple(3), g(3), d(14), reported(3)
       integer :: j
       message = 'invalid load adjoint'
       if (.not.m%ready.or.lin%index==0) return
-      if (.not.all(finite([y%modal,y%angle,y%torque,y%rigid_torque,y%myl])).or..not.all(finite(y%moments))) return
+      if (.not.all(finite([y%modal,y%angle,y%torque,y%rigid_torque,y%myl,y%physical])).or..not.all(finite(y%moments))) return
       curv = 0
       r = 0
       plain = 0
@@ -824,11 +881,11 @@ contains
             curv(:,j-1) = curv(:,j-1)+step
          end associate
       end do
-      drive = matmul(matmul(y%angle,m%torsion),lin%inverse)
+      drive = matmul(matmul(y%angle,m%nodal(:,2:)),lin%inverse)
       x%h = -dot_product(lin%drift,drive)
       local = 0
       local(3,:) = m%weight*matmul(m%gradient,drive)
-      local(:,lin%index) = local(:,lin%index)+y%myl*lin%my
+      local(:,lin%index) = local(:,lin%index)+y%physical*lin%my
       do j=1,ns
          associate(p=>lin%station(j))
             x%h = x%h+dot_product(p%dh,curv(:,j))
@@ -840,6 +897,11 @@ contains
       end do
       first = outer(m%s,moment,.true.)
       total = outer(m%s,outboard,.true.)
+      reported = matmul(lin%station(lin%index)%axes,y%myl*lin%my)
+      do j=1,ne
+         x%position = x%position+outer_product(matmul(skew(lin%push(:,j)),reported),lin%lever(j,:))
+         total = total+outer_product(matmul(skew(reported),lin%arm(:,j)),m%weight*m%nodal(:,j))
+      end do
       g = 0
       do j=1,ns
          associate(p=>lin%station(j))
@@ -849,9 +911,10 @@ contains
             x%acceleration(:,j) = -m%mass(j)*total(:,j)
             g = g-x%acceleration(:,j)
             force = total(:,j)-matmul(skew(p%position),aero)+m%weight(j)*matmul(m%shape(:,:,j),y%modal)
-            couple = first(:,j)+aero+m%weight(j)*matmul(m%rotation(:,:,j),y%modal)
+            couple = first(:,j)+lin%carry(j)*reported+aero+m%weight(j)*matmul(m%rotation(:,:,j),y%modal)
             d = matmul([force,couple],p%wrench)+m%weight(j)*y%rigid_torque*p%rigid
             axes = outer_product(p%moment,local(:,j))
+            if (j==lin%index) axes = axes+outer_product(lin%reported,y%myl*lin%my)
             d(:11) = d(:11)+matmul(flat(axes),p%da)
             x%bent(:,:,j) = square(d(:9))
             x%angle(j) = d(10)

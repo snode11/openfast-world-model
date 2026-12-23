@@ -10,7 +10,6 @@ Writes JSON to stdout.
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
-import copy
 import itertools
 import json
 from pathlib import Path
@@ -32,7 +31,8 @@ from nrel5mw_drivers import cut_wind_section, write_wind_section
 N, X_RANGE = LAST + 1, (-14.0, 5.0)  # samples of 0-10 s; streamwise range of the blades in m
 FREE, PRESCRIBED = "free rotor", "native rotor motion"
 COLUMNS = {FREE: DRIVERS[:4], PRESCRIBED: DRIVERS[:4] + DRIVERS[-2:]}
-MOMENT, TWIST = "station_25_moment", "ShaftTwist_rad"
+MOMENT, PHYSICAL, TWIST = "station_25_moment", "station_25_physical_moment", "ShaftTwist_rad"
+MOMENTS = {MOMENT: f"B1N{STATION + 1:03d}_MyL", PHYSICAL: f"B1N{STATION + 1:03d}_MyPhys"}
 ROTOR = ("RotSpeed", "GenSpeed", "GenPwr")
 STEADY_WIND, STEADY_RPM = 8.0, 9.0
 PITCHES, PITCH_TORQUE, PITCH_RPM = (-6, -5, -4, -3, -2.5, -2, -1, 1, 2, 4), 20.0, 12.0  # deg, kNm, rpm
@@ -46,8 +46,8 @@ class CoupledBackend(Backend):
         self.count, self.models, self.wind = itertools.count(), {}, wind
         self.channels = output_channels(matrices["shapes"], [STATION + 1, 49], STATION + 1)
         self.names = [x[0] for x in self.channels]
-        self.scale = np.array([dict(moment=1e5, azimuth=360, speed=10, gen_speed=1000, power=1000, twist=0.01).get(
-            x[1], 1.0) for x in self.channels])
+        sizes = dict(azimuth=360, speed=10, gen_speed=1000, power=1000, twist=0.01, moment=1e5, physical_moment=1e5)
+        self.scale = np.array([sizes.get(x[1], 1.0) for x in self.channels])
         air = air_records(fst, MATRICES, STATION + 1)
         for n in (SUBSTEPS, 2 * SUBSTEPS, 4 * SUBSTEPS):
             self.models[n] = self.folder / f"model-{n}.wm"
@@ -57,7 +57,8 @@ class CoupledBackend(Backend):
         return super().call(*arguments, "--wind", self.wind, **options)
 
     def signals(self, rows, first=0):
-        return super().signals(rows, first) | {MOMENT: rows[:, first + self.names.index(f"B1N{STATION + 1:03d}_MyL")]}
+        """Outputs with a native channel."""
+        return super().signals(rows, first) | {MOMENT: rows[:, first + self.names.index(MOMENTS[MOMENT])]}
 
     def rotor(self, rows, turbine):
         """Rotor outputs, with the shaft torque in the units of the native channel."""
@@ -91,27 +92,6 @@ def moment_gate(response):
     }
 
 
-def native_start_balance(cases):
-    """First-sample section moment from the native displacement, with weight and rotation only.
-
-    Its distance from the native channel does not involve the model.
-    """
-    out = {}
-    for k in ("base", "plus1", "minus1"):
-        case, still = cases[k], copy.copy(cases[k].d)
-        for x in ("normal", "tangential", "pitching"):
-            setattr(still, x, 0 * getattr(still, x))
-        turning = np.cross(case.axis, np.cross(case.axis, case.radius + still.motion))
-        still.acceleration = case.speed[:, None, None] ** 2 * turning
-        out[k] = float(still.local(still.balance(STATION))[0])
-    half, native = (out["plus1"] - out["minus1"]) / 2, {k: float(cases[k].d.my[0]) for k in out}
-    return dict(
-        healthy_nm=out["base"], healthy_relative_error=abs(out["base"] / native["base"] - 1),
-        half_difference_1pct_nm=half,
-        half_difference_relative_error=abs(2 * half / (native["plus1"] - native["minus1"]) - 1),
-    )
-
-
 def moment_start(runs, truth):
     """Section moment of the first sample: healthy value and its response to +-1% stiffness."""
     ours, native = ({k: float(v[MOMENT][0]) for k, v in x.items()} for x in (runs, truth))
@@ -138,10 +118,10 @@ def offline_rotor(archive, wind, cases):
     order = list(itertools.product((FREE, PRESCRIBED), PERTURBATIONS))
     states = rotor.run([(cases[k], PERTURBATIONS[k], x == PRESCRIBED) for x, k in order])
     with mock.patch.object(np, "gradient", interval_rate):
-        moments = rotor.settle(states, list(range(len(order))))[MOMENT]
+        settled = rotor.settle(states, list(range(len(order))))
     return {
         (x, k): (
-            seen(rotor.model, states.q[:, i, 0], states.v[:, i, 0]) | {MOMENT: moments[:, i]},
+            seen(rotor.model, states.q[:, i, 0], states.v[:, i, 0]) | {m: settled[m][:, i] for m in MOMENTS},
             rotor_series(rotor, states, i),
         )
         for i, (x, k) in enumerate(order)
@@ -356,20 +336,19 @@ def main():
             runs = {n: {k: backend.signals(y) for k, y in v.items()} for n, v in raw.items()}
             rotors = {n: {k: backend.rotor(y, turbine) for k, y in v.items()} for n, v in raw.items()}
             ours, own = runs[SUBSTEPS], rotors[SUBSTEPS]
+            place = backend.names.index(MOMENTS[PHYSICAL])
+            every = {k: v | {PHYSICAL: raw[SUBSTEPS][k][:, place]} for k, v in ours.items()}
             response = compare(ours, truth)
             drift = raw[SUBSTEPS]["base"][:, backend.names.index("Azimuth")]
             drift = np.rad2deg(np.unwrap(np.deg2rad(drift))) - np.rad2deg(cases["base"].azimuth[:N])
             entry = dict(
                 thresholds=gate(response) | moment_gate(response),
-                initial_state=start_checks(ours, truth) | {
-                    MOMENT: moment_start(ours, truth),
-                    f"{MOMENT}_from_native_displacement": native_start_balance(cases),
-                },
+                initial_state=start_checks(ours, truth) | {MOMENT: moment_start(ours, truth)},
                 response=response,
                 rotor_errors={k: window_errors(own["base"][k], native_rotor[k]) for k in native_rotor} | dict(
                     azimuth_error_at_10_s_deg=float(drift[-1]), largest_azimuth_error_deg=float(abs(drift).max())
                 ),
-                largest_difference_from_offline_rotor=offline_differences(ours, own, reference, kind),
+                largest_difference_from_offline_rotor=offline_differences(every, own, reference, kind),
             )
             if kind == FREE:
                 entry["step_halving"] = step_checks(runs, rotors, truth, native_rotor)

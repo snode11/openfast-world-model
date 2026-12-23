@@ -22,7 +22,7 @@ module FAST_Farm_WorldModel_Loads
       real(wp) :: tilt = 0
       ! Modal matrix of phi_i . (z cross phi_j).
       real(wp) :: spin(nmode,nmode) = 0
-      ! Station of the bending moment in AirLoads.
+      ! Station of the bending moments in AirLoads.
       integer :: station = 1
    end type
 
@@ -34,8 +34,10 @@ module FAST_Farm_WorldModel_Loads
       real(wp) :: pitch(nblade) = 0, pitch_rate(nblade) = 0
    end type
 
+   ! The two rows of moment are the bending moment as BeamDyn reports it and the physical one, the
+   ! integral of the loads outboard of the station.
    type AirLoads
-      real(wp) :: modal(nmode,nblade) = 0, torque(nblade) = 0, angle(nstation,nblade) = 0, moment(nblade) = 0
+      real(wp) :: modal(nmode,nblade) = 0, torque(nblade) = 0, angle(nstation,nblade) = 0, moment(2,nblade) = 0
    end type
 
    type AirLinearization
@@ -179,7 +181,7 @@ contains
          y%modal(:,b) = lo%modal
          y%torque(b) = lo%torque
          y%angle(:,b) = lo%angle
-         y%moment(b) = lo%myl
+         y%moment(:,b) = [lo%myl,lo%physical]
       end do
    contains
       subroutine motion_of(tangent)
@@ -243,7 +245,7 @@ contains
          dy%modal(:,b) = lo%modal
          dy%torque(b) = lo%torque
          dy%angle(:,b) = lo%angle
-         dy%moment(b) = lo%myl
+         dy%moment(:,b) = [lo%myl,lo%physical]
       end do
    end subroutine
 
@@ -268,7 +270,8 @@ contains
          lo%modal = ybar%modal(:,b)
          lo%torque = ybar%torque(b)
          lo%angle = ybar%angle(:,b)
-         lo%myl = ybar%moment(b)
+         lo%myl = ybar%moment(1,b)
+         lo%physical = ybar%moment(2,b)
          call loads_vjp(m%blade, lin%loads(b), lo, li, message)
          if (message/='') return
          move(b)%position = li%position
