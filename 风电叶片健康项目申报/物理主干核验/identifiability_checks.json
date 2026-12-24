@@ -1,0 +1,2908 @@
+{
+ "assumptions": {
+  "window_s": [
+   20,
+   120
+  ],
+  "camera_noise_m": 0.01,
+  "camera_correlation_s": 0.2,
+  "moment_noise_nm": 10000.0,
+  "rotor_speed_noise_rpm": 0.01,
+  "torque_error_percent": 1.0,
+  "camera_scale_percent": 1.0,
+  "camera_turn_deg": 0.5,
+  "cross_wind_mps": 1.0,
+  "inflow_standard_deviation_over_mean_wind": 0.08,
+  "wind_difference_step_mps": 0.02
+ },
+ "limits": {
+  "flap, rotor speed": {
+   "5 m/s": {
+    "mean wind m/s": {
+     "alone": 0.009381907956682709,
+     "all_unknown": 0.04279052481661528,
+     "error_from_unresolved_turbulence": -0.03974568853428592,
+     "error_from_the_model": -0.0026316435537434607
+    },
+    "vertical shear m/s": {
+     "alone": 0.021751915797114586,
+     "all_unknown": 0.1968834142549169,
+     "error_from_unresolved_turbulence": -0.37221204872751734,
+     "error_from_the_model": 0.0010781283357651945
+    },
+    "common pitch deg": {
+     "alone": 0.041269415281788076,
+     "all_unknown": 0.5242075693413765,
+     "error_from_unresolved_turbulence": 0.7521243865721677,
+     "error_from_the_model": 0.09313035215969587
+    },
+    "pitch of blade 1 against the others deg": {
+     "alone": 0.0833460231228924,
+     "all_unknown": 0.5249264921887783,
+     "error_from_unresolved_turbulence": -0.24296042326039702,
+     "error_from_the_model": -0.015424669087061874
+    },
+    "target stiffness %": {
+     "alone": 2.119705281499986,
+     "all_unknown": 14.987318492695833,
+     "error_from_unresolved_turbulence": 8.431549986600608,
+     "error_from_the_model": 0.43327749248638736
+    },
+    "uniform stiffness %": {
+     "alone": 0.4149169724454801,
+     "all_unknown": 3.065757961791576,
+     "error_from_unresolved_turbulence": -9.797266481269263,
+     "error_from_the_model": -1.384941782308477
+    }
+   },
+   "8 m/s": {
+    "mean wind m/s": {
+     "alone": 0.0048999792514259725,
+     "all_unknown": 0.04881370146308568,
+     "error_from_unresolved_turbulence": -0.00309745797525278,
+     "error_from_the_model": -4.8248946326563664e-05
+    },
+    "vertical shear m/s": {
+     "alone": 0.023787406249820005,
+     "all_unknown": 0.14755859641403554,
+     "error_from_unresolved_turbulence": -0.06209815696120234,
+     "error_from_the_model": -0.021930193920692915
+    },
+    "common pitch deg": {
+     "alone": 0.03218676237369328,
+     "all_unknown": 0.5029578644607922,
+     "error_from_unresolved_turbulence": -0.5047265327628083,
+     "error_from_the_model": 0.1011793619200215
+    },
+    "pitch of blade 1 against the others deg": {
+     "alone": 0.06637586816087113,
+     "all_unknown": 0.4583798279859912,
+     "error_from_unresolved_turbulence": -0.5079332081876611,
+     "error_from_the_model": -0.03999353043986559
+    },
+    "target stiffness %": {
+     "alone": 1.4888736123712103,
+     "all_unknown": 12.10728402664622,
+     "error_from_unresolved_turbulence": 13.629960834594337,
+     "error_from_the_model": 1.0564795430679697
+    },
+    "uniform stiffness %": {
+     "alone": 0.2759241251183551,
+     "all_unknown": 2.6898210691396036,
+     "error_from_unresolved_turbulence": 0.6933274546329641,
+     "error_from_the_model": -1.708170307858882
+    }
+   },
+   "11 m/s": {
+    "mean wind m/s": {
+     "alone": 0.003745172764572641,
+     "all_unknown": 0.0656333168827203,
+     "error_from_unresolved_turbulence": -0.0034904595153714447,
+     "error_from_the_model": 0.010137634366213958
+    },
+    "vertical shear m/s": {
+     "alone": 0.043334008186328765,
+     "all_unknown": 0.142113415729545,
+     "error_from_unresolved_turbulence": -0.11390915183879732,
+     "error_from_the_model": -0.03109103459157327
+    },
+    "common pitch deg": {
+     "alone": 0.02626999695799518,
+     "all_unknown": 0.2678513448806358,
+     "error_from_unresolved_turbulence": 0.4167745469202471,
+     "error_from_the_model": -0.009618403094126303
+    },
+    "pitch of blade 1 against the others deg": {
+     "alone": 0.05960372610697469,
+     "all_unknown": 0.22406593802048627,
+     "error_from_unresolved_turbulence": -0.06488887772483985,
+     "error_from_the_model": -0.020672846593312862
+    },
+    "target stiffness %": {
+     "alone": 1.5970387153772845,
+     "all_unknown": 6.981004260387668,
+     "error_from_unresolved_turbulence": 2.4957512664357746,
+     "error_from_the_model": 0.672486229175514
+    },
+    "uniform stiffness %": {
+     "alone": 0.29950500543483555,
+     "all_unknown": 1.9378849590546297,
+     "error_from_unresolved_turbulence": -3.8876114530083132,
+     "error_from_the_model": -1.3068498900889756
+    }
+   },
+   "14 m/s": {
+    "mean wind m/s": {
+     "alone": 0.005511125750942854,
+     "all_unknown": 0.09220957883738327,
+     "error_from_unresolved_turbulence": -0.00394887596936902,
+     "error_from_the_model": 0.03725223191736118
+    },
+    "vertical shear m/s": {
+     "alone": 0.035492971307158894,
+     "all_unknown": 0.23191629360252214,
+     "error_from_unresolved_turbulence": -0.04932324895277446,
+     "error_from_the_model": 0.02429382229904306
+    },
+    "common pitch deg": {
+     "alone": 0.009928060882939481,
+     "all_unknown": 0.1403168463819611,
+     "error_from_unresolved_turbulence": 0.20544660628391925,
+     "error_from_the_model": -0.028369266588121715
+    },
+    "pitch of blade 1 against the others deg": {
+     "alone": 0.05649451733695716,
+     "all_unknown": 0.13025005300591683,
+     "error_from_unresolved_turbulence": -0.12054349809503842,
+     "error_from_the_model": -0.012236033239450748
+    },
+    "target stiffness %": {
+     "alone": 3.7895037583571627,
+     "all_unknown": 10.43950385369994,
+     "error_from_unresolved_turbulence": 10.030572167889318,
+     "error_from_the_model": 1.1728254507270464
+    },
+    "uniform stiffness %": {
+     "alone": 0.6665745409478037,
+     "all_unknown": 2.003918955231682,
+     "error_from_unresolved_turbulence": -5.999763807909173,
+     "error_from_the_model": -1.0562857338136715
+    }
+   },
+   "18 m/s": {
+    "mean wind m/s": {
+     "alone": 0.005794918562210446,
+     "all_unknown": 0.11721909779942973,
+     "error_from_unresolved_turbulence": -0.053975678424714124,
+     "error_from_the_model": 0.1096765138030534
+    },
+    "vertical shear m/s": {
+     "alone": 0.054636998840091607,
+     "all_unknown": 0.5219139488736162,
+     "error_from_unresolved_turbulence": -0.03467697022835165,
+     "error_from_the_model": -0.04259896060681947
+    },
+    "common pitch deg": {
+     "alone": 0.007461911602550745,
+     "all_unknown": 0.09249453220646359,
+     "error_from_unresolved_turbulence": 0.11836399944144406,
+     "error_from_the_model": 0.00017181893344111326
+    },
+    "pitch of blade 1 against the others deg": {
+     "alone": 0.07230920530687529,
+     "all_unknown": 0.07775216297202114,
+     "error_from_unresolved_turbulence": -0.010872149389460765,
+     "error_from_the_model": 0.0005156930092944188
+    },
+    "target stiffness %": {
+     "alone": 5.209134333737873,
+     "all_unknown": 8.737080769438299,
+     "error_from_unresolved_turbulence": 8.156534264167409,
+     "error_from_the_model": 0.717401483193027
+    },
+    "uniform stiffness %": {
+     "alone": 0.6309563749137315,
+     "all_unknown": 1.7048933185188064,
+     "error_from_unresolved_turbulence": -4.713076293932833,
+     "error_from_the_model": -1.2351804901732664
+    }
+   }
+  },
+  "edge, rotor speed": {
+   "5 m/s": {
+    "mean wind m/s": {
+     "alone": 0.010848517121726992,
+     "all_unknown": 0.04413621077992609,
+     "error_from_unresolved_turbulence": -0.007922234464314459,
+     "error_from_the_model": 0.004832056832731055
+    },
+    "vertical shear m/s": {
+     "alone": 0.03670724217657784,
+     "all_unknown": 0.19055969998247813,
+     "error_from_unresolved_turbulence": -0.2744341101187883,
+     "error_from_the_model": 0.020202466344336187
+    },
+    "common pitch deg": {
+     "alone": 0.09874044540558696,
+     "all_unknown": 0.19218129658954955,
+     "error_from_unresolved_turbulence": 0.14109490922153667,
+     "error_from_the_model": -0.08887281059646808
+    },
+    "pitch of blade 1 against the others deg": {
+     "alone": 0.11245296486530358,
+     "all_unknown": 0.18942465362950145,
+     "error_from_unresolved_turbulence": 0.04405257157351827,
+     "error_from_the_model": 0.0062647677831504205
+    },
+    "target stiffness %": {
+     "alone": 1.6235800355780639,
+     "all_unknown": 2.362530638371205,
+     "error_from_unresolved_turbulence": -0.21033094446450032,
+     "error_from_the_model": -0.12214916957407151
+    },
+    "uniform stiffness %": {
+     "alone": 0.2824503267002079,
+     "all_unknown": 0.9561976495636121,
+     "error_from_unresolved_turbulence": -0.9123751808790035,
+     "error_from_the_model": -0.4732967590932617
+    }
+   },
+   "8 m/s": {
+    "mean wind m/s": {
+     "alone": 0.005046701781110458,
+     "all_unknown": 0.05104408983834401,
+     "error_from_unresolved_turbulence": 0.0017335746989067835,
+     "error_from_the_model": 0.003016975121249104
+    },
+    "vertical shear m/s": {
+     "alone": 0.029294139712106336,
+     "all_unknown": 0.10003271724976759,
+     "error_from_unresolved_turbulence": -0.06648136299518292,
+     "error_from_the_model": -0.00862353057896847
+    },
+    "common pitch deg": {
+     "alone": 0.060116371010777866,
+     "all_unknown": 0.1641528185719282,
+     "error_from_unresolved_turbulence": 0.05242183703496736,
+     "error_from_the_model": 0.01961785838600269
+    },
+    "pitch of blade 1 against the others deg": {
+     "alone": 0.07416159784127145,
+     "all_unknown": 0.1168807334967609,
+     "error_from_unresolved_turbulence": 0.04709758778151939,
+     "error_from_the_model": 0.003077381108015635
+    },
+    "target stiffness %": {
+     "alone": 1.546217016655131,
+     "all_unknown": 2.631841154087691,
+     "error_from_unresolved_turbulence": -1.4895302294014834,
+     "error_from_the_model": -0.12404082275512351
+    },
+    "uniform stiffness %": {
+     "alone": 0.30233908346410104,
+     "all_unknown": 1.1295074436124648,
+     "error_from_unresolved_turbulence": 0.8872930043556783,
+     "error_from_the_model": -1.353306236939872
+    }
+   },
+   "11 m/s": {
+    "mean wind m/s": {
+     "alone": 0.0037602739837753678,
+     "all_unknown": 0.06576298572127728,
+     "error_from_unresolved_turbulence": -0.01635190769374547,
+     "error_from_the_model": 0.004853387026015548
+    },
+    "vertical shear m/s": {
+     "alone": 0.04609229888450229,
+     "all_unknown": 0.11685743569906643,
+     "error_from_unresolved_turbulence": -0.04128904104261315,
+     "error_from_the_model": 0.05410771983080187
+    },
+    "common pitch deg": {
+     "alone": 0.03242303943364541,
+     "all_unknown": 0.14402459492317254,
+     "error_from_unresolved_turbulence": 0.0708539519210032,
+     "error_from_the_model": -0.052830704223835484
+    },
+    "pitch of blade 1 against the others deg": {
+     "alone": 0.052257288785667814,
+     "all_unknown": 0.12125094000016205,
+     "error_from_unresolved_turbulence": -0.004191329141532528,
+     "error_from_the_model": 0.050766330857866714
+    },
+    "target stiffness %": {
+     "alone": 1.5884663795597376,
+     "all_unknown": 4.043688133017029,
+     "error_from_unresolved_turbulence": 0.4949194887903697,
+     "error_from_the_model": -1.8247663955531666
+    },
+    "uniform stiffness %": {
+     "alone": 0.3662623423449924,
+     "all_unknown": 0.9875453768919629,
+     "error_from_unresolved_turbulence": -0.6735589274804986,
+     "error_from_the_model": -0.267922253190778
+    }
+   },
+   "14 m/s": {
+    "mean wind m/s": {
+     "alone": 0.005543496715689532,
+     "all_unknown": 0.09358909316172674,
+     "error_from_unresolved_turbulence": -0.01742965737500055,
+     "error_from_the_model": 0.02707121128087812
+    },
+    "vertical shear m/s": {
+     "alone": 0.04314287799759557,
+     "all_unknown": 0.3067504225413356,
+     "error_from_unresolved_turbulence": -0.2109937844907352,
+     "error_from_the_model": 0.10740623365500435
+    },
+    "common pitch deg": {
+     "alone": 0.01027188661912953,
+     "all_unknown": 0.09176779282151165,
+     "error_from_unresolved_turbulence": 0.08722801519510076,
+     "error_from_the_model": -0.18438970876386163
+    },
+    "pitch of blade 1 against the others deg": {
+     "alone": 0.05300058029306109,
+     "all_unknown": 0.06445206852167201,
+     "error_from_unresolved_turbulence": -0.00032263403723795363,
+     "error_from_the_model": 0.011668574560491819
+    },
+    "target stiffness %": {
+     "alone": 2.081615816154626,
+     "all_unknown": 3.039896650149047,
+     "error_from_unresolved_turbulence": -1.1366120681593725,
+     "error_from_the_model": -0.6359638788523267
+    },
+    "uniform stiffness %": {
+     "alone": 0.365322584104726,
+     "all_unknown": 0.9132810192635427,
+     "error_from_unresolved_turbulence": -0.250273457091383,
+     "error_from_the_model": -0.5628100004112477
+    }
+   },
+   "18 m/s": {
+    "mean wind m/s": {
+     "alone": 0.00581291462998753,
+     "all_unknown": 0.11955286255332719,
+     "error_from_unresolved_turbulence": -0.07287628580644498,
+     "error_from_the_model": 0.09409611166535248
+    },
+    "vertical shear m/s": {
+     "alone": 0.06349511274059243,
+     "all_unknown": 0.5961132340610813,
+     "error_from_unresolved_turbulence": -0.3302376625509651,
+     "error_from_the_model": 0.0920374719524393
+    },
+    "common pitch deg": {
+     "alone": 0.0075251947145286305,
+     "all_unknown": 0.09009621651231664,
+     "error_from_unresolved_turbulence": 0.0408930030933595,
+     "error_from_the_model": -0.07979363935851179
+    },
+    "pitch of blade 1 against the others deg": {
+     "alone": 0.06543129492807115,
+     "all_unknown": 0.06816768384392273,
+     "error_from_unresolved_turbulence": 0.005026707631137319,
+     "error_from_the_model": 0.012128312702992911
+    },
+    "target stiffness %": {
+     "alone": 2.4740337456153143,
+     "all_unknown": 3.3089752459628574,
+     "error_from_unresolved_turbulence": 0.1138395461914337,
+     "error_from_the_model": -1.1946459235520002
+    },
+    "uniform stiffness %": {
+     "alone": 0.37437353372729215,
+     "all_unknown": 0.7402180711912074,
+     "error_from_unresolved_turbulence": -0.1412842963825224,
+     "error_from_the_model": -0.5388913075184968
+    }
+   }
+  },
+  "flap and edge, rotor speed": {
+   "5 m/s": {
+    "mean wind m/s": {
+     "alone": 0.00936104193472283,
+     "all_unknown": 0.04089760977927459,
+     "error_from_unresolved_turbulence": -0.00687720192398001,
+     "error_from_the_model": -0.010465165220109086
+    },
+    "vertical shear m/s": {
+     "alone": 0.021685499984539745,
+     "all_unknown": 0.17138920090305157,
+     "error_from_unresolved_turbulence": -0.25510316606868244,
+     "error_from_the_model": -0.04566239315737653
+    },
+    "common pitch deg": {
+     "alone": 0.04104961716887506,
+     "all_unknown": 0.13320319777744982,
+     "error_from_unresolved_turbulence": 0.13173139928967942,
+     "error_from_the_model": 0.13247852338625224
+    },
+    "pitch of blade 1 against the others deg": {
+     "alone": 0.08226185967504056,
+     "all_unknown": 0.1565429355803103,
+     "error_from_unresolved_turbulence": 0.03702594278573859,
+     "error_from_the_model": 0.012304065379296139
+    },
+    "target stiffness %": {
+     "alone": 1.2407315819573792,
+     "all_unknown": 1.9161005349671132,
+     "error_from_unresolved_turbulence": 0.043904647881079895,
+     "error_from_the_model": -0.19412474632327292
+    },
+    "uniform stiffness %": {
+     "alone": 0.21157641930822743,
+     "all_unknown": 0.3644263384545359,
+     "error_from_unresolved_turbulence": 0.14027660452970325,
+     "error_from_the_model": -1.553501079757015
+    }
+   },
+   "8 m/s": {
+    "mean wind m/s": {
+     "alone": 0.004891851865055814,
+     "all_unknown": 0.04817452271618798,
+     "error_from_unresolved_turbulence": -0.004109034679390876,
+     "error_from_the_model": 0.009514524132155238
+    },
+    "vertical shear m/s": {
+     "alone": 0.023369772910674984,
+     "all_unknown": 0.08865268272959517,
+     "error_from_unresolved_turbulence": -0.06595762289067841,
+     "error_from_the_model": -0.052999174453945426
+    },
+    "common pitch deg": {
+     "alone": 0.031661774350835704,
+     "all_unknown": 0.10399517946963717,
+     "error_from_unresolved_turbulence": 0.09863581942461211,
+     "error_from_the_model": 0.23234647260923588
+    },
+    "pitch of blade 1 against the others deg": {
+     "alone": 0.06392048107545201,
+     "all_unknown": 0.10195268166034865,
+     "error_from_unresolved_turbulence": 0.006264142810704985,
+     "error_from_the_model": 0.022742228441395992
+    },
+    "target stiffness %": {
+     "alone": 1.0689244210376962,
+     "all_unknown": 1.909875967612498,
+     "error_from_unresolved_turbulence": -0.11946925208374569,
+     "error_from_the_model": -0.42189211068386356
+    },
+    "uniform stiffness %": {
+     "alone": 0.1859845531854634,
+     "all_unknown": 0.3507664477633412,
+     "error_from_unresolved_turbulence": 0.07916679636944189,
+     "error_from_the_model": -2.086332604985874
+    }
+   },
+   "11 m/s": {
+    "mean wind m/s": {
+     "alone": 0.003742844895800511,
+     "all_unknown": 0.06460054450401546,
+     "error_from_unresolved_turbulence": -0.01636427671817312,
+     "error_from_the_model": 0.023300937856879055
+    },
+    "vertical shear m/s": {
+     "alone": 0.039559057505485176,
+     "all_unknown": 0.1001226509495109,
+     "error_from_unresolved_turbulence": -0.021127693947585895,
+     "error_from_the_model": -0.07374936093622216
+    },
+    "common pitch deg": {
+     "alone": 0.02623240642046439,
+     "all_unknown": 0.07791308448976757,
+     "error_from_unresolved_turbulence": 0.07161220252350443,
+     "error_from_the_model": 0.2324643666052455
+    },
+    "pitch of blade 1 against the others deg": {
+     "alone": 0.05526352942817694,
+     "all_unknown": 0.07954081380304164,
+     "error_from_unresolved_turbulence": -0.0006541664545937765,
+     "error_from_the_model": 0.05814550493739598
+    },
+    "target stiffness %": {
+     "alone": 1.1518399737798115,
+     "all_unknown": 1.9891634977143446,
+     "error_from_unresolved_turbulence": 0.5820832492089298,
+     "error_from_the_model": -1.5005413044128275
+    },
+    "uniform stiffness %": {
+     "alone": 0.20569850791593278,
+     "all_unknown": 0.36330439525355085,
+     "error_from_unresolved_turbulence": -0.10318619865640281,
+     "error_from_the_model": -2.792285557765124
+    }
+   },
+   "14 m/s": {
+    "mean wind m/s": {
+     "alone": 0.005504813316917374,
+     "all_unknown": 0.09113431913037955,
+     "error_from_unresolved_turbulence": -0.017106862996648944,
+     "error_from_the_model": 0.0722425921461819
+    },
+    "vertical shear m/s": {
+     "alone": 0.03526987929472873,
+     "all_unknown": 0.1399005300086936,
+     "error_from_unresolved_turbulence": -0.020484831611583636,
+     "error_from_the_model": -0.08993332196857691
+    },
+    "common pitch deg": {
+     "alone": 0.009903445901759334,
+     "all_unknown": 0.07182993012440621,
+     "error_from_unresolved_turbulence": 0.11057295779654336,
+     "error_from_the_model": 0.06959931602960688
+    },
+    "pitch of blade 1 against the others deg": {
+     "alone": 0.05272573335766708,
+     "all_unknown": 0.06031524405251697,
+     "error_from_unresolved_turbulence": -0.020480305671015026,
+     "error_from_the_model": 0.03551081449189214
+    },
+    "target stiffness %": {
+     "alone": 1.528957301320263,
+     "all_unknown": 2.1605850087042935,
+     "error_from_unresolved_turbulence": 1.2804758198128618,
+     "error_from_the_model": -1.4195310791212101
+    },
+    "uniform stiffness %": {
+     "alone": 0.2684301109419149,
+     "all_unknown": 0.3784518540299121,
+     "error_from_unresolved_turbulence": -0.28233930046520334,
+     "error_from_the_model": -1.767670252672938
+    }
+   },
+   "18 m/s": {
+    "mean wind m/s": {
+     "alone": 0.005787648136421488,
+     "all_unknown": 0.11634498329235579,
+     "error_from_unresolved_turbulence": -0.0694428608512516,
+     "error_from_the_model": 0.11624001824836375
+    },
+    "vertical shear m/s": {
+     "alone": 0.05355726627241532,
+     "all_unknown": 0.31676809116511007,
+     "error_from_unresolved_turbulence": 0.051512611379157816,
+     "error_from_the_model": -0.7643621277032978
+    },
+    "common pitch deg": {
+     "alone": 0.0074435157426167055,
+     "all_unknown": 0.08074999001596814,
+     "error_from_unresolved_turbulence": 0.1086409483821208,
+     "error_from_the_model": -0.053460952499606196
+    },
+    "pitch of blade 1 against the others deg": {
+     "alone": 0.06492512973832829,
+     "all_unknown": 0.0676810195440036,
+     "error_from_unresolved_turbulence": 0.008059834177760105,
+     "error_from_the_model": 0.0017769849213944873
+    },
+    "target stiffness %": {
+     "alone": 1.5780730410287758,
+     "all_unknown": 2.2186131994034453,
+     "error_from_unresolved_turbulence": 1.542333773118771,
+     "error_from_the_model": -1.1793168053322036
+    },
+    "uniform stiffness %": {
+     "alone": 0.28515969736459523,
+     "all_unknown": 0.4258501291565249,
+     "error_from_unresolved_turbulence": -0.3291935915586079,
+     "error_from_the_model": -1.5222073334123971
+    }
+   }
+  },
+  "flap, edge and moment, rotor speed": {
+   "5 m/s": {
+    "mean wind m/s": {
+     "alone": 0.009218906776191802,
+     "all_unknown": 0.03933437150254128,
+     "error_from_unresolved_turbulence": 0.007443519769116131,
+     "error_from_the_model": -0.01896821694409267
+    },
+    "vertical shear m/s": {
+     "alone": 0.019521708794941906,
+     "all_unknown": 0.15067842370598378,
+     "error_from_unresolved_turbulence": -0.15726466471953388,
+     "error_from_the_model": -0.12493483160146991
+    },
+    "common pitch deg": {
+     "alone": 0.03894766519234221,
+     "all_unknown": 0.11926196744710413,
+     "error_from_unresolved_turbulence": 0.187768956399254,
+     "error_from_the_model": 0.10585955186899747
+    },
+    "pitch of blade 1 against the others deg": {
+     "alone": 0.08059863126930153,
+     "all_unknown": 0.1423079545566102,
+     "error_from_unresolved_turbulence": 0.11381962246629887,
+     "error_from_the_model": -0.004020132763795292
+    },
+    "target stiffness %": {
+     "alone": 0.6942797463147872,
+     "all_unknown": 1.3274369280537872,
+     "error_from_unresolved_turbulence": -0.33738146627438476,
+     "error_from_the_model": -0.33122151387524057
+    },
+    "uniform stiffness %": {
+     "alone": 0.1550804753958474,
+     "all_unknown": 0.3445467412634014,
+     "error_from_unresolved_turbulence": 0.05732248673876604,
+     "error_from_the_model": -1.3325959505283127
+    }
+   },
+   "8 m/s": {
+    "mean wind m/s": {
+     "alone": 0.0048779677819500555,
+     "all_unknown": 0.04679626808488451,
+     "error_from_unresolved_turbulence": -0.00880364363279318,
+     "error_from_the_model": 0.030576185933031068
+    },
+    "vertical shear m/s": {
+     "alone": 0.021636720642691128,
+     "all_unknown": 0.08385257112039834,
+     "error_from_unresolved_turbulence": -0.06532260475133146,
+     "error_from_the_model": -0.11952381356605102
+    },
+    "common pitch deg": {
+     "alone": 0.03064505785984393,
+     "all_unknown": 0.08818418453497241,
+     "error_from_unresolved_turbulence": 0.0833507607595005,
+     "error_from_the_model": 0.19676916625238497
+    },
+    "pitch of blade 1 against the others deg": {
+     "alone": 0.06499542112668409,
+     "all_unknown": 0.08644194534559872,
+     "error_from_unresolved_turbulence": 0.0029971486470454067,
+     "error_from_the_model": -0.035843322555184694
+    },
+    "target stiffness %": {
+     "alone": 0.565329215919295,
+     "all_unknown": 1.2236958482157858,
+     "error_from_unresolved_turbulence": -0.7816217150520477,
+     "error_from_the_model": 0.8711519975481239
+    },
+    "uniform stiffness %": {
+     "alone": 0.13212143992165862,
+     "all_unknown": 0.32245054917733557,
+     "error_from_unresolved_turbulence": 0.05093778520012384,
+     "error_from_the_model": -1.7945692250831462
+    }
+   },
+   "11 m/s": {
+    "mean wind m/s": {
+     "alone": 0.0037330575089768716,
+     "all_unknown": 0.0640726212336623,
+     "error_from_unresolved_turbulence": -0.008108691639149332,
+     "error_from_the_model": 0.029531774786582737
+    },
+    "vertical shear m/s": {
+     "alone": 0.035813456456188275,
+     "all_unknown": 0.09526144872345906,
+     "error_from_unresolved_turbulence": -0.028202469674361137,
+     "error_from_the_model": -0.1228357710119438
+    },
+    "common pitch deg": {
+     "alone": 0.02462803335540341,
+     "all_unknown": 0.05867653319944957,
+     "error_from_unresolved_turbulence": 0.12763057258945118,
+     "error_from_the_model": 0.1418195797811049
+    },
+    "pitch of blade 1 against the others deg": {
+     "alone": 0.055186994431174925,
+     "all_unknown": 0.06382292622664709,
+     "error_from_unresolved_turbulence": 0.04775382851979254,
+     "error_from_the_model": 0.011099495429773412
+    },
+    "target stiffness %": {
+     "alone": 0.5842938481650107,
+     "all_unknown": 1.2113322731617473,
+     "error_from_unresolved_turbulence": -0.08635936796433485,
+     "error_from_the_model": -0.11955049036606974
+    },
+    "uniform stiffness %": {
+     "alone": 0.14548608880260117,
+     "all_unknown": 0.33226199690413455,
+     "error_from_unresolved_turbulence": -0.16555770627059027,
+     "error_from_the_model": -2.349614987064822
+    }
+   },
+   "14 m/s": {
+    "mean wind m/s": {
+     "alone": 0.005497387393875246,
+     "all_unknown": 0.09017890894373837,
+     "error_from_unresolved_turbulence": 0.0021850004575132906,
+     "error_from_the_model": 0.10731945072939823
+    },
+    "vertical shear m/s": {
+     "alone": 0.03174191243960433,
+     "all_unknown": 0.13421151829008213,
+     "error_from_unresolved_turbulence": -0.09049268045553147,
+     "error_from_the_model": -0.055321353173227415
+    },
+    "common pitch deg": {
+     "alone": 0.009867715085371678,
+     "all_unknown": 0.06866340335565545,
+     "error_from_unresolved_turbulence": 0.15174748811523833,
+     "error_from_the_model": 0.092951832815131
+    },
+    "pitch of blade 1 against the others deg": {
+     "alone": 0.05403858691309318,
+     "all_unknown": 0.057368037382497725,
+     "error_from_unresolved_turbulence": 0.005619364275905155,
+     "error_from_the_model": 0.027903232459518916
+    },
+    "target stiffness %": {
+     "alone": 0.7244410393717319,
+     "all_unknown": 1.374600875998474,
+     "error_from_unresolved_turbulence": 0.9425555105765381,
+     "error_from_the_model": 1.8054840374388281
+    },
+    "uniform stiffness %": {
+     "alone": 0.18257694380134987,
+     "all_unknown": 0.3558233414317061,
+     "error_from_unresolved_turbulence": -0.4036154855976172,
+     "error_from_the_model": -1.5482061430118845
+    }
+   },
+   "18 m/s": {
+    "mean wind m/s": {
+     "alone": 0.005785988446303821,
+     "all_unknown": 0.1160094251764939,
+     "error_from_unresolved_turbulence": -0.051714879558518036,
+     "error_from_the_model": 0.12188417456743189
+    },
+    "vertical shear m/s": {
+     "alone": 0.04757394092732808,
+     "all_unknown": 0.2831605447535741,
+     "error_from_unresolved_turbulence": -0.18125614774137666,
+     "error_from_the_model": -0.21442702579840162
+    },
+    "common pitch deg": {
+     "alone": 0.007439954071798808,
+     "all_unknown": 0.08160180624334216,
+     "error_from_unresolved_turbulence": 0.17506412546458622,
+     "error_from_the_model": -0.006407939906860941
+    },
+    "pitch of blade 1 against the others deg": {
+     "alone": 0.06721092740979198,
+     "all_unknown": 0.06971249989546728,
+     "error_from_unresolved_turbulence": 0.0536795309230368,
+     "error_from_the_model": 0.03062751272371106
+    },
+    "target stiffness %": {
+     "alone": 0.48800322840675475,
+     "all_unknown": 1.4442756194879889,
+     "error_from_unresolved_turbulence": 1.773849948816901,
+     "error_from_the_model": 3.312821052215448
+    },
+    "uniform stiffness %": {
+     "alone": 0.12608987903820323,
+     "all_unknown": 0.3718014764488796,
+     "error_from_unresolved_turbulence": -0.021269944691257515,
+     "error_from_the_model": -1.472000086465665
+    }
+   }
+  },
+  "flap": {
+   "5 m/s": {
+    "mean wind m/s": {
+     "alone": 0.01709991210097327,
+     "all_unknown": 0.5352204792228589,
+     "error_from_unresolved_turbulence": 2.147498325632845,
+     "error_from_the_model": -0.05990973702471604
+    },
+    "vertical shear m/s": {
+     "alone": 0.021839632026355523,
+     "all_unknown": 0.49702046271252753,
+     "error_from_unresolved_turbulence": -1.10336194999268,
+     "error_from_the_model": 0.005754048019360974
+    },
+    "common pitch deg": {
+     "alone": 0.041983999047105085,
+     "all_unknown": 1.2808731560248325,
+     "error_from_unresolved_turbulence": 5.496082749768705,
+     "error_from_the_model": -0.02235446882016974
+    },
+    "pitch of blade 1 against the others deg": {
+     "alone": 0.08344316085781335,
+     "all_unknown": 0.5904925105988778,
+     "error_from_unresolved_turbulence": -0.6133430038517987,
+     "error_from_the_model": -0.007257838058346797
+    },
+    "target stiffness %": {
+     "alone": 2.1211656007311737,
+     "all_unknown": 16.51194696918419,
+     "error_from_unresolved_turbulence": 18.783248250709203,
+     "error_from_the_model": 0.19087207581974985
+    },
+    "uniform stiffness %": {
+     "alone": 0.4149496284888734,
+     "all_unknown": 3.257935135229117,
+     "error_from_unresolved_turbulence": -5.758630680744829,
+     "error_from_the_model": -1.545353726597734
+    }
+   },
+   "8 m/s": {
+    "mean wind m/s": {
+     "alone": 0.017042982222170412,
+     "all_unknown": 0.550051117711284,
+     "error_from_unresolved_turbulence": -4.165009451824119,
+     "error_from_the_model": -0.07099578828422023
+    },
+    "vertical shear m/s": {
+     "alone": 0.02404577752883983,
+     "all_unknown": 0.45646844088619776,
+     "error_from_unresolved_turbulence": -0.8533033028321227,
+     "error_from_the_model": 0.0052217411144631996
+    },
+    "common pitch deg": {
+     "alone": 0.03226163172241563,
+     "all_unknown": 1.060190174639196,
+     "error_from_unresolved_turbulence": -7.657431015142054,
+     "error_from_the_model": -0.019270801747850376
+    },
+    "pitch of blade 1 against the others deg": {
+     "alone": 0.06641623738122407,
+     "all_unknown": 0.4945149666272245,
+     "error_from_unresolved_turbulence": -0.5990542660508814,
+     "error_from_the_model": -0.027341005072393232
+    },
+    "target stiffness %": {
+     "alone": 1.490431253481692,
+     "all_unknown": 13.068530284884396,
+     "error_from_unresolved_turbulence": 15.808119046528443,
+     "error_from_the_model": 0.7249984346491745
+    },
+    "uniform stiffness %": {
+     "alone": 0.2762745282449571,
+     "all_unknown": 2.8888247667043707,
+     "error_from_unresolved_turbulence": -3.234898141355879,
+     "error_from_the_model": -1.8166272708198272
+    }
+   },
+   "11 m/s": {
+    "mean wind m/s": {
+     "alone": 0.023324216861548595,
+     "all_unknown": 0.6329537936510081,
+     "error_from_unresolved_turbulence": -5.800353477853182,
+     "error_from_the_model": -0.23862251831756323
+    },
+    "vertical shear m/s": {
+     "alone": 0.04348158018509791,
+     "all_unknown": 0.44215767045487997,
+     "error_from_unresolved_turbulence": -0.1416164186131087,
+     "error_from_the_model": 0.035121617525656734
+    },
+    "common pitch deg": {
+     "alone": 0.02974604875732573,
+     "all_unknown": 0.8251366790059083,
+     "error_from_unresolved_turbulence": -6.496311436851306,
+     "error_from_the_model": -0.3687932782978196
+    },
+    "pitch of blade 1 against the others deg": {
+     "alone": 0.05966390822977038,
+     "all_unknown": 0.22901115787714618,
+     "error_from_unresolved_turbulence": -0.04831011112613265,
+     "error_from_the_model": -0.02568408178885845
+    },
+    "target stiffness %": {
+     "alone": 1.605289645212736,
+     "all_unknown": 7.141025809749187,
+     "error_from_unresolved_turbulence": 1.8699740205382485,
+     "error_from_the_model": 0.8207821387691372
+    },
+    "uniform stiffness %": {
+     "alone": 0.30327619752499907,
+     "all_unknown": 2.6442044853918705,
+     "error_from_unresolved_turbulence": -9.5455340726816,
+     "error_from_the_model": -1.1165157671303034
+    }
+   },
+   "14 m/s": {
+    "mean wind m/s": {
+     "alone": 0.031072628588095334,
+     "all_unknown": 1.5749027632182682,
+     "error_from_unresolved_turbulence": 4.737912975309809,
+     "error_from_the_model": -0.3467360511075746
+    },
+    "vertical shear m/s": {
+     "alone": 0.035634880278777224,
+     "all_unknown": 0.3064762014347466,
+     "error_from_unresolved_turbulence": 0.062200870424649786,
+     "error_from_the_model": -0.0022406948204737186
+    },
+    "common pitch deg": {
+     "alone": 0.02695027252785562,
+     "all_unknown": 1.3666655611203784,
+     "error_from_unresolved_turbulence": 4.335811195815922,
+     "error_from_the_model": -0.31129004575982566
+    },
+    "pitch of blade 1 against the others deg": {
+     "alone": 0.05651910421527363,
+     "all_unknown": 0.13790171005093976,
+     "error_from_unresolved_turbulence": -0.06029303946896797,
+     "error_from_the_model": -0.011207846500086237
+    },
+    "target stiffness %": {
+     "alone": 3.968250446714126,
+     "all_unknown": 11.134665158979223,
+     "error_from_unresolved_turbulence": 4.708939692530955,
+     "error_from_the_model": 1.0521283383515678
+    },
+    "uniform stiffness %": {
+     "alone": 0.7812751491044951,
+     "all_unknown": 2.549361404211018,
+     "error_from_unresolved_turbulence": -8.143129108937908,
+     "error_from_the_model": -1.7385699327994808
+    }
+   },
+   "18 m/s": {
+    "mean wind m/s": {
+     "alone": 0.03973938821798714,
+     "all_unknown": 1.7509365008129294,
+     "error_from_unresolved_turbulence": 8.548464514736482,
+     "error_from_the_model": 0.1348192764837614
+    },
+    "vertical shear m/s": {
+     "alone": 0.05764088259839246,
+     "all_unknown": 0.5516554139141381,
+     "error_from_unresolved_turbulence": -0.0717143690826016,
+     "error_from_the_model": -0.016952475382241372
+    },
+    "common pitch deg": {
+     "alone": 0.03337682092920762,
+     "all_unknown": 1.4745659250238718,
+     "error_from_unresolved_turbulence": 7.308526182046637,
+     "error_from_the_model": 0.06855358488021386
+    },
+    "pitch of blade 1 against the others deg": {
+     "alone": 0.07240000891875764,
+     "all_unknown": 0.07921834428198488,
+     "error_from_unresolved_turbulence": 0.002466644792221159,
+     "error_from_the_model": -0.0029229752361227043
+    },
+    "target stiffness %": {
+     "alone": 7.610726429812908,
+     "all_unknown": 9.890533722506499,
+     "error_from_unresolved_turbulence": 2.399036483816502,
+     "error_from_the_model": 1.2548405790899884
+    },
+    "uniform stiffness %": {
+     "alone": 1.350145572348899,
+     "all_unknown": 1.97999233824032,
+     "error_from_unresolved_turbulence": -5.255042035402347,
+     "error_from_the_model": -1.172794037344413
+    }
+   }
+  },
+  "edge": {
+   "5 m/s": {
+    "mean wind m/s": {
+     "alone": 0.042419472357178974,
+     "all_unknown": 0.6627254928963864,
+     "error_from_unresolved_turbulence": 3.048968544947348,
+     "error_from_the_model": -0.040847229460648254
+    },
+    "vertical shear m/s": {
+     "alone": 0.03713356337197948,
+     "all_unknown": 0.7315178749954685,
+     "error_from_unresolved_turbulence": -1.319808569558953,
+     "error_from_the_model": 0.07859752882136911
+    },
+    "common pitch deg": {
+     "alone": 0.10992938889490335,
+     "all_unknown": 1.6516325722893612,
+     "error_from_unresolved_turbulence": 8.14637205911377,
+     "error_from_the_model": -0.21464693289827605
+    },
+    "pitch of blade 1 against the others deg": {
+     "alone": 0.11269189434766146,
+     "all_unknown": 0.23462471403311924,
+     "error_from_unresolved_turbulence": 0.06305035206397,
+     "error_from_the_model": 0.022298662839915835
+    },
+    "target stiffness %": {
+     "alone": 1.624235964790231,
+     "all_unknown": 3.081820805388429,
+     "error_from_unresolved_turbulence": -0.3911996897841252,
+     "error_from_the_model": -0.356406140039478
+    },
+    "uniform stiffness %": {
+     "alone": 0.2824606276838156,
+     "all_unknown": 0.9822103896811647,
+     "error_from_unresolved_turbulence": -0.3907850656329996,
+     "error_from_the_model": -0.44895137901550375
+    }
+   },
+   "8 m/s": {
+    "mean wind m/s": {
+     "alone": 0.030769629922636196,
+     "all_unknown": 0.9220809971993118,
+     "error_from_unresolved_turbulence": -2.029626944726097,
+     "error_from_the_model": 0.2191027010248901
+    },
+    "vertical shear m/s": {
+     "alone": 0.029780807714510086,
+     "all_unknown": 0.6303627778983949,
+     "error_from_unresolved_turbulence": -0.0003659547160514559,
+     "error_from_the_model": 0.1892806055014378
+    },
+    "common pitch deg": {
+     "alone": 0.060608460764159745,
+     "all_unknown": 1.84268720482576,
+     "error_from_unresolved_turbulence": -4.111393699388545,
+     "error_from_the_model": 0.3720301084914761
+    },
+    "pitch of blade 1 against the others deg": {
+     "alone": 0.07421791689966266,
+     "all_unknown": 0.11995506462456777,
+     "error_from_unresolved_turbulence": 0.030971538807850547,
+     "error_from_the_model": 0.0041623865206125085
+    },
+    "target stiffness %": {
+     "alone": 1.547961869392895,
+     "all_unknown": 2.7069791548710733,
+     "error_from_unresolved_turbulence": -1.2933756123055096,
+     "error_from_the_model": -0.16271471106816549
+    },
+    "uniform stiffness %": {
+     "alone": 0.30280023951719476,
+     "all_unknown": 1.155521978530426,
+     "error_from_unresolved_turbulence": 0.7056355727791698,
+     "error_from_the_model": -1.3905312904946654
+    }
+   },
+   "11 m/s": {
+    "mean wind m/s": {
+     "alone": 0.028097377388021514,
+     "all_unknown": 0.8531905585900504,
+     "error_from_unresolved_turbulence": -2.2587273870575593,
+     "error_from_the_model": 0.5583386424518738
+    },
+    "vertical shear m/s": {
+     "alone": 0.046270001713269324,
+     "all_unknown": 0.5984793570319167,
+     "error_from_unresolved_turbulence": 0.4841152928131446,
+     "error_from_the_model": 0.4354382914104379
+    },
+    "common pitch deg": {
+     "alone": 0.039766204951574666,
+     "all_unknown": 1.189167715630388,
+     "error_from_unresolved_turbulence": -3.282384112796918,
+     "error_from_the_model": 0.5853533736945727
+    },
+    "pitch of blade 1 against the others deg": {
+     "alone": 0.05229783363792495,
+     "all_unknown": 0.12340085582070492,
+     "error_from_unresolved_turbulence": 0.028838933612444207,
+     "error_from_the_model": 0.02718694236745648
+    },
+    "target stiffness %": {
+     "alone": 1.5965844823971251,
+     "all_unknown": 4.112130767136217,
+     "error_from_unresolved_turbulence": -0.6775055869371576,
+     "error_from_the_model": -1.0996509185143033
+    },
+    "uniform stiffness %": {
+     "alone": 0.37322456687427324,
+     "all_unknown": 1.0205145777631153,
+     "error_from_unresolved_turbulence": -0.255070014999421,
+     "error_from_the_model": -0.3884666593362685
+    }
+   },
+   "14 m/s": {
+    "mean wind m/s": {
+     "alone": 0.03915327673286321,
+     "all_unknown": 1.3685597495544968,
+     "error_from_unresolved_turbulence": 9.550363595391774,
+     "error_from_the_model": 1.2606652425989875
+    },
+    "vertical shear m/s": {
+     "alone": 0.04339847615573651,
+     "all_unknown": 0.38386348458699027,
+     "error_from_unresolved_turbulence": -0.20949242748140287,
+     "error_from_the_model": 0.13850753739652505
+    },
+    "common pitch deg": {
+     "alone": 0.0375560772901548,
+     "all_unknown": 1.3045973657154375,
+     "error_from_unresolved_turbulence": 9.142754595246998,
+     "error_from_the_model": 0.9790610515671836
+    },
+    "pitch of blade 1 against the others deg": {
+     "alone": 0.05302088012166424,
+     "all_unknown": 0.0648861528150447,
+     "error_from_unresolved_turbulence": -0.017217293835191848,
+     "error_from_the_model": 0.004581295225589454
+    },
+    "target stiffness %": {
+     "alone": 2.109835033661653,
+     "all_unknown": 3.0764563293391376,
+     "error_from_unresolved_turbulence": 0.056218507813967644,
+     "error_from_the_model": -0.27694072715205875
+    },
+    "uniform stiffness %": {
+     "alone": 0.3812319870303447,
+     "all_unknown": 0.947905452342737,
+     "error_from_unresolved_turbulence": -0.661372970189151,
+     "error_from_the_model": -0.5501236053887639
+    }
+   },
+   "18 m/s": {
+    "mean wind m/s": {
+     "alone": 0.04718621250569224,
+     "all_unknown": 1.6471290790416202,
+     "error_from_unresolved_turbulence": 13.170675963060237,
+     "error_from_the_model": 0.6809794441083571
+    },
+    "vertical shear m/s": {
+     "alone": 0.06835321035098617,
+     "all_unknown": 0.6340930784576301,
+     "error_from_unresolved_turbulence": -0.21743474451021355,
+     "error_from_the_model": 0.17559916980445603
+    },
+    "common pitch deg": {
+     "alone": 0.04093201586756418,
+     "all_unknown": 1.426434927178731,
+     "error_from_unresolved_turbulence": 11.512482850752392,
+     "error_from_the_model": 0.4284574095619873
+    },
+    "pitch of blade 1 against the others deg": {
+     "alone": 0.06549855086850968,
+     "all_unknown": 0.06856109046041309,
+     "error_from_unresolved_turbulence": 0.004586469180785697,
+     "error_from_the_model": 0.005879698095758529
+    },
+    "target stiffness %": {
+     "alone": 2.6371753886164986,
+     "all_unknown": 3.3725289890517223,
+     "error_from_unresolved_turbulence": -0.5630957949922009,
+     "error_from_the_model": -1.0437140356657708
+    },
+    "uniform stiffness %": {
+     "alone": 0.43973084348015057,
+     "all_unknown": 0.7657866470411915,
+     "error_from_unresolved_turbulence": -0.6801550423674085,
+     "error_from_the_model": -0.4416435742833499
+    }
+   }
+  },
+  "flap and edge": {
+   "5 m/s": {
+    "mean wind m/s": {
+     "alone": 0.01697453974710745,
+     "all_unknown": 0.36921501735570045,
+     "error_from_unresolved_turbulence": 2.0049698082160057,
+     "error_from_the_model": -0.0660365584597908
+    },
+    "vertical shear m/s": {
+     "alone": 0.02177241197458175,
+     "all_unknown": 0.37287941633808624,
+     "error_from_unresolved_turbulence": -0.953060724156184,
+     "error_from_the_model": -0.25495189789382894
+    },
+    "common pitch deg": {
+     "alone": 0.04175264906632961,
+     "all_unknown": 0.9164628856432103,
+     "error_from_unresolved_turbulence": 5.290781755153301,
+     "error_from_the_model": 0.05862298661278419
+    },
+    "pitch of blade 1 against the others deg": {
+     "alone": 0.08235525158658279,
+     "all_unknown": 0.16385233161397664,
+     "error_from_unresolved_turbulence": 0.023396130249376028,
+     "error_from_the_model": 0.013680919649903006
+    },
+    "target stiffness %": {
+     "alone": 1.2410242396155133,
+     "all_unknown": 1.929630463575987,
+     "error_from_unresolved_turbulence": 0.1278620964717274,
+     "error_from_the_model": -0.19833355875507053
+    },
+    "uniform stiffness %": {
+     "alone": 0.211580748868735,
+     "all_unknown": 0.5826416673622946,
+     "error_from_unresolved_turbulence": -0.7167925128477263,
+     "error_from_the_model": -1.2819742134292582
+    }
+   },
+   "8 m/s": {
+    "mean wind m/s": {
+     "alone": 0.016710155820414414,
+     "all_unknown": 0.3368096922005226,
+     "error_from_unresolved_turbulence": -1.3112116366947486,
+     "error_from_the_model": 0.14524558141795724
+    },
+    "vertical shear m/s": {
+     "alone": 0.023614633765697765,
+     "all_unknown": 0.20378001065724358,
+     "error_from_unresolved_turbulence": -0.11785999670417396,
+     "error_from_the_model": -0.30896751404627687
+    },
+    "common pitch deg": {
+     "alone": 0.03173303156825467,
+     "all_unknown": 0.6624923574177386,
+     "error_from_unresolved_turbulence": -2.516340835312347,
+     "error_from_the_model": 0.5355561480550737
+    },
+    "pitch of blade 1 against the others deg": {
+     "alone": 0.06395653155516214,
+     "all_unknown": 0.10297667340194866,
+     "error_from_unresolved_turbulence": 0.01229826516342686,
+     "error_from_the_model": 0.01483299882611662
+    },
+    "target stiffness %": {
+     "alone": 1.0695003974470993,
+     "all_unknown": 1.9171836340827326,
+     "error_from_unresolved_turbulence": -0.3387917488421677,
+     "error_from_the_model": -0.27961838416627405
+    },
+    "uniform stiffness %": {
+     "alone": 0.18609174910454204,
+     "all_unknown": 0.7361065683229786,
+     "error_from_unresolved_turbulence": 1.3176512505486122,
+     "error_from_the_model": -1.445441421049367
+    }
+   },
+   "11 m/s": {
+    "mean wind m/s": {
+     "alone": 0.022780982637506716,
+     "all_unknown": 0.28756505809129856,
+     "error_from_unresolved_turbulence": -0.6251010429929782,
+     "error_from_the_model": 0.24983102478025457
+    },
+    "vertical shear m/s": {
+     "alone": 0.03967122971654605,
+     "all_unknown": 0.1725126609768249,
+     "error_from_unresolved_turbulence": -0.049137913066794894,
+     "error_from_the_model": -0.40617601675776344
+    },
+    "common pitch deg": {
+     "alone": 0.029691507701959913,
+     "all_unknown": 0.3819751450219474,
+     "error_from_unresolved_turbulence": -0.7773520041847898,
+     "error_from_the_model": 0.5416615855818923
+    },
+    "pitch of blade 1 against the others deg": {
+     "alone": 0.05531148850340542,
+     "all_unknown": 0.08041830881363654,
+     "error_from_unresolved_turbulence": 0.013445430415967217,
+     "error_from_the_model": 0.03360277053070948
+    },
+    "target stiffness %": {
+     "alone": 1.1549240067128546,
+     "all_unknown": 2.011942247273739,
+     "error_from_unresolved_turbulence": 0.3643313872674472,
+     "error_from_the_model": -0.770577150139026
+    },
+    "uniform stiffness %": {
+     "alone": 0.20690808787903037,
+     "all_unknown": 0.6498243134018087,
+     "error_from_unresolved_turbulence": 0.4524221489850053,
+     "error_from_the_model": -1.8900650653887463
+    }
+   },
+   "14 m/s": {
+    "mean wind m/s": {
+     "alone": 0.029997759693832268,
+     "all_unknown": 0.35419519994396226,
+     "error_from_unresolved_turbulence": 1.3432214232643116,
+     "error_from_the_model": 1.5784657141194176
+    },
+    "vertical shear m/s": {
+     "alone": 0.03540911865432047,
+     "all_unknown": 0.18010957597176797,
+     "error_from_unresolved_turbulence": 0.12233720670318733,
+     "error_from_the_model": -0.2478547260840385
+    },
+    "common pitch deg": {
+     "alone": 0.026469252300441025,
+     "all_unknown": 0.3033097074220209,
+     "error_from_unresolved_turbulence": 1.2158844566009548,
+     "error_from_the_model": 1.526513847431626
+    },
+    "pitch of blade 1 against the others deg": {
+     "alone": 0.05274571889378493,
+     "all_unknown": 0.0605371150151912,
+     "error_from_unresolved_turbulence": -0.03074867780749821,
+     "error_from_the_model": 0.016500980276982512
+    },
+    "target stiffness %": {
+     "alone": 1.540035457374294,
+     "all_unknown": 2.1694401792241487,
+     "error_from_unresolved_turbulence": 1.169574360751732,
+     "error_from_the_model": -1.0780933562253887
+    },
+    "uniform stiffness %": {
+     "alone": 0.2745552737207241,
+     "all_unknown": 0.5481767584022547,
+     "error_from_unresolved_turbulence": -1.1616911013419728,
+     "error_from_the_model": -1.745570093703465
+    }
+   },
+   "18 m/s": {
+    "mean wind m/s": {
+     "alone": 0.0375799885174306,
+     "all_unknown": 0.6337025132509503,
+     "error_from_unresolved_turbulence": 3.982957522699983,
+     "error_from_the_model": 1.1355029748623457
+    },
+    "vertical shear m/s": {
+     "alone": 0.05637729434884126,
+     "all_unknown": 0.33356606873333916,
+     "error_from_unresolved_turbulence": 0.5684703548024446,
+     "error_from_the_model": -0.57704527735806
+    },
+    "common pitch deg": {
+     "alone": 0.03183781769480073,
+     "all_unknown": 0.5592158738328259,
+     "error_from_unresolved_turbulence": 3.6473859173860745,
+     "error_from_the_model": 1.0359986240779775
+    },
+    "pitch of blade 1 against the others deg": {
+     "alone": 0.06499083531917935,
+     "all_unknown": 0.0679810318774719,
+     "error_from_unresolved_turbulence": 0.011332530283268177,
+     "error_from_the_model": 0.003145943970309815
+    },
+    "target stiffness %": {
+     "alone": 1.618031276018071,
+     "all_unknown": 2.2505312845283445,
+     "error_from_unresolved_turbulence": -0.20375507522013953,
+     "error_from_the_model": -1.5868115847396425
+    },
+    "uniform stiffness %": {
+     "alone": 0.3110697673892207,
+     "all_unknown": 0.5218643923016101,
+     "error_from_unresolved_turbulence": -1.529348660808812,
+     "error_from_the_model": -1.3607316573528847
+    }
+   }
+  },
+  "flap, edge and moment": {
+   "5 m/s": {
+    "mean wind m/s": {
+     "alone": 0.016168628598654776,
+     "all_unknown": 0.20959627890861646,
+     "error_from_unresolved_turbulence": 0.7629586203817836,
+     "error_from_the_model": -0.017888597019240025
+    },
+    "vertical shear m/s": {
+     "alone": 0.019585041715395265,
+     "all_unknown": 0.24647918248201678,
+     "error_from_unresolved_turbulence": -0.41464312882779947,
+     "error_from_the_model": -0.33468074722758573
+    },
+    "common pitch deg": {
+     "alone": 0.03954659243272067,
+     "all_unknown": 0.5234534076147627,
+     "error_from_unresolved_turbulence": 2.1135123508458626,
+     "error_from_the_model": 0.1749375193732645
+    },
+    "pitch of blade 1 against the others deg": {
+     "alone": 0.08068646616305901,
+     "all_unknown": 0.148733550700769,
+     "error_from_unresolved_turbulence": 0.09243237255942469,
+     "error_from_the_model": 0.000791370622757615
+    },
+    "target stiffness %": {
+     "alone": 0.6943310117127066,
+     "all_unknown": 1.3433623548096392,
+     "error_from_unresolved_turbulence": 0.03680346665153049,
+     "error_from_the_model": -0.3943149134597901
+    },
+    "uniform stiffness %": {
+     "alone": 0.1550821803284946,
+     "all_unknown": 0.42467386173536315,
+     "error_from_unresolved_turbulence": -0.3322121581841628,
+     "error_from_the_model": -1.1101674717780234
+    }
+   },
+   "8 m/s": {
+    "mean wind m/s": {
+     "alone": 0.016180665131695304,
+     "all_unknown": 0.16726111751074194,
+     "error_from_unresolved_turbulence": -0.1043438171127169,
+     "error_from_the_model": -0.010908771934466788
+    },
+    "vertical shear m/s": {
+     "alone": 0.0218306097153808,
+     "all_unknown": 0.12120619268717188,
+     "error_from_unresolved_turbulence": 0.013022944840431547,
+     "error_from_the_model": -0.36366267514335743
+    },
+    "common pitch deg": {
+     "alone": 0.03070965476969451,
+     "all_unknown": 0.3045460483705437,
+     "error_from_unresolved_turbulence": -0.12183308979546191,
+     "error_from_the_model": 0.20256611209850187
+    },
+    "pitch of blade 1 against the others deg": {
+     "alone": 0.06503332221608811,
+     "all_unknown": 0.0912404138305867,
+     "error_from_unresolved_turbulence": 0.0011147028884048553,
+     "error_from_the_model": -0.00041130341056608093
+    },
+    "target stiffness %": {
+     "alone": 0.5654143719081799,
+     "all_unknown": 1.3401972098741473,
+     "error_from_unresolved_turbulence": -0.8341341177952749,
+     "error_from_the_model": -0.06435076273776259
+    },
+    "uniform stiffness %": {
+     "alone": 0.13215985321510615,
+     "all_unknown": 0.4174973614962743,
+     "error_from_unresolved_turbulence": -0.056323642032643666,
+     "error_from_the_model": -1.0835229551086187
+    }
+   },
+   "11 m/s": {
+    "mean wind m/s": {
+     "alone": 0.02084383043354175,
+     "all_unknown": 0.17131045898644634,
+     "error_from_unresolved_turbulence": 0.16142973990515835,
+     "error_from_the_model": 0.2156347530319592
+    },
+    "vertical shear m/s": {
+     "alone": 0.03589662379166558,
+     "all_unknown": 0.12137699792885677,
+     "error_from_unresolved_turbulence": 0.04875542541296486,
+     "error_from_the_model": -0.3807268464611054
+    },
+    "common pitch deg": {
+     "alone": 0.027422269198392694,
+     "all_unknown": 0.20656436017790378,
+     "error_from_unresolved_turbulence": 0.2850406710129948,
+     "error_from_the_model": 0.4578751352135622
+    },
+    "pitch of blade 1 against the others deg": {
+     "alone": 0.05523475435313338,
+     "all_unknown": 0.06877772112489776,
+     "error_from_unresolved_turbulence": 0.004046634118923377,
+     "error_from_the_model": 0.038408558704881565
+    },
+    "target stiffness %": {
+     "alone": 0.5846952157708397,
+     "all_unknown": 1.3546396725291143,
+     "error_from_unresolved_turbulence": 0.9240093304376553,
+     "error_from_the_model": -0.9002935082558449
+    },
+    "uniform stiffness %": {
+     "alone": 0.1459121701781224,
+     "all_unknown": 0.4454661218155063,
+     "error_from_unresolved_turbulence": -0.5884237442468717,
+     "error_from_the_model": -1.7574760094713997
+    }
+   },
+   "14 m/s": {
+    "mean wind m/s": {
+     "alone": 0.02886161068987829,
+     "all_unknown": 0.24330244965954384,
+     "error_from_unresolved_turbulence": 1.1418024046359667,
+     "error_from_the_model": 1.559861602847982
+    },
+    "vertical shear m/s": {
+     "alone": 0.03184329430835701,
+     "all_unknown": 0.15431215191363784,
+     "error_from_unresolved_turbulence": 0.04823479066032539,
+     "error_from_the_model": -0.1555362011177545
+    },
+    "common pitch deg": {
+     "alone": 0.02580890636320894,
+     "all_unknown": 0.1949982873009387,
+     "error_from_unresolved_turbulence": 1.0398406910240614,
+     "error_from_the_model": 1.4541452657810154
+    },
+    "pitch of blade 1 against the others deg": {
+     "alone": 0.05406010344733976,
+     "all_unknown": 0.05845615819920397,
+     "error_from_unresolved_turbulence": -0.04531897543150404,
+     "error_from_the_model": -0.0254073258190457
+    },
+    "target stiffness %": {
+     "alone": 0.7256095700579734,
+     "all_unknown": 1.4673013216904358,
+     "error_from_unresolved_turbulence": 2.8229144848675847,
+     "error_from_the_model": 2.9267059568763125
+    },
+    "uniform stiffness %": {
+     "alone": 0.1844693005626655,
+     "all_unknown": 0.4327863593761221,
+     "error_from_unresolved_turbulence": -1.1880687901702405,
+     "error_from_the_model": -1.8223738034822263
+    }
+   },
+   "18 m/s": {
+    "mean wind m/s": {
+     "alone": 0.03713352702976178,
+     "all_unknown": 0.46277724802077996,
+     "error_from_unresolved_turbulence": 3.1371418051994397,
+     "error_from_the_model": 0.8954925504080157
+    },
+    "vertical shear m/s": {
+     "alone": 0.049517592227472124,
+     "all_unknown": 0.2880036285292219,
+     "error_from_unresolved_turbulence": 0.07088428418333412,
+     "error_from_the_model": -0.14062002894037287
+    },
+    "common pitch deg": {
+     "alone": 0.031562521867097224,
+     "all_unknown": 0.37496455822326796,
+     "error_from_unresolved_turbulence": 2.9575360696878037,
+     "error_from_the_model": 0.730664181942966
+    },
+    "pitch of blade 1 against the others deg": {
+     "alone": 0.06728382794260276,
+     "all_unknown": 0.07037531145698529,
+     "error_from_unresolved_turbulence": 0.004726491377842079,
+     "error_from_the_model": 0.012606072214649417
+    },
+    "target stiffness %": {
+     "alone": 0.48914547541189896,
+     "all_unknown": 1.5020122816804045,
+     "error_from_unresolved_turbulence": 3.272761773537454,
+     "error_from_the_model": 3.3829078464283713
+    },
+    "uniform stiffness %": {
+     "alone": 0.1281050704325037,
+     "all_unknown": 0.40891213099095897,
+     "error_from_unresolved_turbulence": -0.7729729371186953,
+     "error_from_the_model": -1.5332003465223625
+    }
+   }
+  }
+ },
+ "five_windows_together": {
+  "flap, rotor speed": {
+   "common pitch deg": 0.06500735278253758,
+   "pitch of blade 1 against the others deg": 0.054485248232385236,
+   "target stiffness %": 2.107343872248871,
+   "uniform stiffness %": 0.5733666428549764
+  },
+  "edge, rotor speed": {
+   "common pitch deg": 0.04870630108819909,
+   "pitch of blade 1 against the others deg": 0.03721470502122049,
+   "target stiffness %": 1.1899135434548966,
+   "uniform stiffness %": 0.38462139824374875
+  },
+  "flap and edge, rotor speed": {
+   "common pitch deg": 0.036814008622759006,
+   "pitch of blade 1 against the others deg": 0.03469296589834238,
+   "target stiffness %": 0.8518074683298836,
+   "uniform stiffness %": 0.16190178228367005
+  },
+  "flap, edge and moment, rotor speed": {
+   "common pitch deg": 0.03350065630961026,
+   "pitch of blade 1 against the others deg": 0.03213973558420071,
+   "target stiffness %": 0.562704010403925,
+   "uniform stiffness %": 0.14853629650249253
+  },
+  "flap": {
+   "common pitch deg": 0.48190087145102967,
+   "pitch of blade 1 against the others deg": 0.05531737287381424,
+   "target stiffness %": 2.14841677045224,
+   "uniform stiffness %": 1.0977124185351594
+  },
+  "edge": {
+   "common pitch deg": 0.6364813064164904,
+   "pitch of blade 1 against the others deg": 0.03837157398392848,
+   "target stiffness %": 1.254278354947393,
+   "uniform stiffness %": 0.4172653752219933
+  },
+  "flap and edge": {
+   "common pitch deg": 0.198672989146384,
+   "pitch of blade 1 against the others deg": 0.03493447844568152,
+   "target stiffness %": 0.8556417130812652,
+   "uniform stiffness %": 0.2550606461833031
+  },
+  "flap, edge and moment": {
+   "common pitch deg": 0.11689434196991873,
+   "pitch of blade 1 against the others deg": 0.03311700356428038,
+   "target stiffness %": 0.5977664560014939,
+   "uniform stiffness %": 0.17824857710450748
+  }
+ },
+ "conditions": {
+  "5 m/s": {
+   "target_stiffness_limit_with_known": {
+    "inflow": 1.8905944312727883,
+    "pitch": 1.6947455604506163,
+    "uniform stiffness": 1.6752164666073537,
+    "pitch and uniform stiffness": 1.4938142754423929
+   },
+   "false_target_stiffness_percent": {
+    "mean wind +0.1 m/s": -0.11435316500157519,
+    "pitch of blade 1 +0.1 deg": 0.5953369908244253,
+    "common pitch +0.1 deg": 0.08792278888844157,
+    "uniform stiffness -1%": -2.55223789088636
+   },
+   "readings_percent": {
+    "camera calibrated": {
+     "limit": 1.9161005349671132,
+     "healthy": -0.15022009844218953,
+     "noise_standard_deviation": 0.7977678612310065,
+     "loss of 1%": -1.1534394903367833,
+     "loss of 5%": -5.193013408123974
+    },
+    "calibration common to the blades unknown": {
+     "limit": 1.9191925700314811,
+     "healthy": 0.0572928261640433,
+     "noise_standard_deviation": 0.7958426735577774,
+     "loss of 1%": -0.9459073866031247,
+     "loss of 5%": -4.982902421600245
+    },
+    "calibration of blade 1 also unknown": {
+     "limit": 4.7828899915372025,
+     "healthy": -1.098475784359013,
+     "noise_standard_deviation": 1.4009147604685048,
+     "loss of 1%": -2.099505651189872,
+     "loss of 5%": -5.845756961302942
+    },
+    "stiffness of the neighbouring segments also unknown": {
+     "limit": 11.654444383972221,
+     "healthy": 0.7639025959463099,
+     "noise_standard_deviation": 5.365053819624037,
+     "loss of 1%": -0.24131347386854873,
+     "loss of 5%": -4.471203577201207
+    },
+    "whole blade 1 in place of the target segment": {
+     "limit": 0.5153506967066153,
+     "healthy": 0.03055830641809565,
+     "loss of 1% in the target segment": -0.23329589484933333,
+     "loss of 5% in the target segment": -1.293326270123117
+    }
+   },
+   "readings_percent_without_rotor_speed": {
+    "camera calibrated": {
+     "limit": 1.929630463575987,
+     "healthy": -0.07047146228334267,
+     "noise_standard_deviation": 0.8096045635500766,
+     "loss of 1%": -1.0736658808683348,
+     "loss of 5%": -5.112099797977546
+    },
+    "calibration common to the blades unknown": {
+     "limit": 1.932904504629222,
+     "healthy": 0.004274418440893157,
+     "noise_standard_deviation": 0.8082019918810872,
+     "loss of 1%": -0.9988923096974185,
+     "loss of 5%": -5.034573564660166
+    },
+    "calibration of blade 1 also unknown": {
+     "limit": 4.808643337201276,
+     "healthy": -0.8447892541989792,
+     "noise_standard_deviation": 1.3899446333347694,
+     "loss of 1%": -1.8458857255206942,
+     "loss of 5%": -5.59163558389822
+    },
+    "stiffness of the neighbouring segments also unknown": {
+     "limit": 11.766326674753582,
+     "healthy": -4.7204374900456605,
+     "noise_standard_deviation": 5.382588691836576,
+     "loss of 1%": -5.724525992715135,
+     "loss of 5%": -9.921119186302901
+    },
+    "whole blade 1 in place of the target segment": {
+     "limit": 0.518235522284348,
+     "healthy": 0.05974969131197749,
+     "loss of 1% in the target segment": -0.20371779120464018,
+     "loss of 5% in the target segment": -1.2621388031673944
+    }
+   },
+   "held_out_turbulence": {
+    "errors": [
+     0.14134769899377875,
+     0.43542972203668756,
+     -0.5403694380930739,
+     -0.04962552878613316,
+     -0.3178801481101344,
+     -0.4691425923004368
+    ],
+    "twice_their_rms": 0.7417019158884991,
+    "limit": 1.929630463575987
+   },
+   "camera_noise": {
+    "5 mm": {
+     "mean wind m/s": 0.04049748958405962,
+     "vertical shear m/s": 0.15580455047310915,
+     "common pitch deg": 0.20946907003373727,
+     "pitch of blade 1 against the others deg": 0.144610677985257,
+     "target stiffness %": 1.031128260088357,
+     "uniform stiffness %": 0.8539445814226143,
+     "target stiffness %, neighbouring segments unknown": 6.334852467957923
+    },
+    "10 mm": {
+     "mean wind m/s": 0.04181645218337884,
+     "vertical shear m/s": 0.1733252824186223,
+     "common pitch deg": 0.22578101804726702,
+     "pitch of blade 1 against the others deg": 0.15669851968837106,
+     "target stiffness %": 1.9191925700314811,
+     "uniform stiffness %": 0.8729684475391456,
+     "target stiffness %, neighbouring segments unknown": 11.654444383972221
+    },
+    "20 mm": {
+     "mean wind m/s": 0.04274087576588054,
+     "vertical shear m/s": 0.18768886620124864,
+     "common pitch deg": 0.25017403771164465,
+     "pitch of blade 1 against the others deg": 0.18766984997618302,
+     "target stiffness %": 3.5575132208690836,
+     "uniform stiffness %": 1.076409627984833,
+     "target stiffness %, neighbouring segments unknown": 20.957646306504635
+    },
+    "50 mm": {
+     "mean wind m/s": 0.04417135973755322,
+     "vertical shear m/s": 0.21026469346397633,
+     "common pitch deg": 0.3367156243773335,
+     "pitch of blade 1 against the others deg": 0.3067758180570475,
+     "target stiffness %": 7.89811612985712,
+     "uniform stiffness %": 1.8063218402525063,
+     "target stiffness %, neighbouring segments unknown": 45.56099780527467
+    },
+    "100 mm": {
+     "mean wind m/s": 0.045903495155894605,
+     "vertical shear m/s": 0.22686581035392267,
+     "common pitch deg": 0.490391377630603,
+     "pitch of blade 1 against the others deg": 0.5016655785631349,
+     "target stiffness %": 14.103897787069778,
+     "uniform stiffness %": 2.8735160114241114,
+     "target stiffness %, neighbouring segments unknown": 83.6069297279984
+    }
+   },
+   "derivative_checks": {
+    "relative_difference": {
+     "stiffness, 4 against 2 steps per interval": {
+      "B1N049_TDxr": 0.0009381971756263792,
+      "B1N049_TDyr": 0.027294415952402996,
+      "B1N025_TDxr": 0.001652228247724486,
+      "B1N025_TDyr": 0.046124429329560436,
+      "B1N025_MyL": 0.025324604009734714
+     },
+     "pitch, 4 against 2 steps per interval": {
+      "B1N049_TDxr": 5.8861302808147166e-05,
+      "B1N049_TDyr": 0.0016078953596581622,
+      "B2N049_TDxr": 5.9064804038491564e-05,
+      "B2N049_TDyr": 0.0016681208906271375,
+      "B3N049_TDxr": 5.161733995605507e-05,
+      "B3N049_TDyr": 0.001574868252806939,
+      "B1N025_TDxr": 8.310174974457796e-05,
+      "B1N025_TDyr": 0.0021400556359707974,
+      "B1N025_MyL": 0.00018175259667697625
+     },
+     "pitch, central difference against tangent": {
+      "B1N049_TDxr": 1.811103301678398e-06,
+      "B1N049_TDyr": 2.820556958826217e-06,
+      "B2N049_TDxr": 1.1824472708269634e-06,
+      "B2N049_TDyr": 1.5961237784715868e-06,
+      "B3N049_TDxr": 1.0687762975357224e-06,
+      "B3N049_TDyr": 1.5070268758388266e-06,
+      "B1N025_TDxr": 2.4042199856665075e-06,
+      "B1N025_TDyr": 3.4810187804705884e-06,
+      "B1N025_MyL": 2.6093777477199198e-06
+     },
+     "wind, constant change against the sum of the knots": {
+      "B1N049_TDxr": 0.0006328645138957579,
+      "B1N049_TDyr": 0.001593881723582196,
+      "B2N049_TDxr": 0.0006235640194437803,
+      "B2N049_TDyr": 0.0014954325975880963,
+      "B3N049_TDxr": 0.0006051425053801478,
+      "B3N049_TDyr": 0.0014859878057564863,
+      "B1N025_TDxr": 0.0007024606641171599,
+      "B1N025_TDyr": 0.0018568210995500913,
+      "B1N025_MyL": 0.0006732698738787644
+     },
+     "loss of 1% against tangent": {
+      "B1N049_TDxr": 0.005274997257257967,
+      "B1N049_TDyr": 0.026725312196021523,
+      "B1N025_TDxr": 0.005164718148723096,
+      "B1N025_TDyr": 0.04471580118342447,
+      "B1N025_MyL": 0.008171760560015569
+     },
+     "loss of 5% against tangent": {
+      "B1N049_TDxr": 0.026902812269715456,
+      "B1N049_TDyr": 0.12633126511377474,
+      "B1N025_TDxr": 0.026230122318364232,
+      "B1N025_TDyr": 0.21076006603813052,
+      "B1N025_MyL": 0.03991529842334395
+     }
+    },
+    "healthy_error": {
+     "B1N049_TDxr": {
+      "bias": -0.002324831317784638,
+      "rmse": 0.002904755683244235
+     },
+     "B1N049_TDyr": {
+      "bias": 0.001937128190205453,
+      "rmse": 0.005708891133222133
+     },
+     "B1N025_TDxr": {
+      "bias": -0.0002591681157792995,
+      "rmse": 0.00034308856667979377
+     },
+     "B1N025_TDyr": {
+      "bias": 5.75736358185612e-05,
+      "rmse": 0.00031049976795610924
+     },
+     "B1N025_MyL": {
+      "bias": -1025.4730086518568,
+      "rmse": 1312.2098002303637
+     }
+    }
+   },
+   "reading_per_percent_with_4_steps": 0.9997764776245837
+  },
+  "8 m/s": {
+   "target_stiffness_limit_with_known": {
+    "inflow": 1.9055550241307562,
+    "pitch": 1.3847826579947813,
+    "uniform stiffness": 1.6533716729839594,
+    "pitch and uniform stiffness": 1.2677670621355306
+   },
+   "false_target_stiffness_percent": {
+    "mean wind +0.1 m/s": -0.041358178604771756,
+    "pitch of blade 1 +0.1 deg": 1.2971863265210488,
+    "common pitch +0.1 deg": 0.02699343972520143,
+    "uniform stiffness -1%": -2.725538235201485
+   },
+   "readings_percent": {
+    "camera calibrated": {
+     "limit": 1.909875967612498,
+     "healthy": -0.5413613627676126,
+     "noise_standard_deviation": 0.9312501281327904,
+     "loss of 1%": -1.5448025929139177,
+     "loss of 5%": -5.6049962085679175
+    },
+    "calibration common to the blades unknown": {
+     "limit": 1.923871597881405,
+     "healthy": -0.15242599617979646,
+     "noise_standard_deviation": 0.9306178715012624,
+     "loss of 1%": -1.1559713768625128,
+     "loss of 5%": -5.2204909570068
+    },
+    "calibration of blade 1 also unknown": {
+     "limit": 4.396240947084703,
+     "healthy": -1.4556054334722122,
+     "noise_standard_deviation": 1.2223389361156194,
+     "loss of 1%": -2.4573685619542474,
+     "loss of 5%": -6.3725323595394645
+    },
+    "stiffness of the neighbouring segments also unknown": {
+     "limit": 10.601116797938333,
+     "healthy": 5.815218882246817,
+     "noise_standard_deviation": 4.337540313837654,
+     "loss of 1%": 4.812086299014112,
+     "loss of 5%": 0.6998944285563393
+    },
+    "whole blade 1 in place of the target segment": {
+     "limit": 0.5100783319127229,
+     "healthy": -0.08051869244177379,
+     "loss of 1% in the target segment": -0.3399521046609344,
+     "loss of 5% in the target segment": -1.3900103667190529
+    }
+   },
+   "readings_percent_without_rotor_speed": {
+    "camera calibrated": {
+     "limit": 1.9171836340827326,
+     "healthy": -0.6184101330084353,
+     "noise_standard_deviation": 0.9291276316280285,
+     "loss of 1%": -1.6218427271118587,
+     "loss of 5%": -5.6810037792991
+    },
+    "calibration common to the blades unknown": {
+     "limit": 1.930105032927169,
+     "healthy": 0.3507065653819428,
+     "noise_standard_deviation": 0.9239348709397383,
+     "loss of 1%": -0.6528356175870549,
+     "loss of 5%": -4.716663640720701
+    },
+    "calibration of blade 1 also unknown": {
+     "limit": 4.423393692993129,
+     "healthy": -1.4355023931774733,
+     "noise_standard_deviation": 1.2135504878082748,
+     "loss of 1%": -2.437276278385913,
+     "loss of 5%": -6.351418401703316
+    },
+    "stiffness of the neighbouring segments also unknown": {
+     "limit": 10.839636121054221,
+     "healthy": 13.20171910945818,
+     "noise_standard_deviation": 4.341243567989926,
+     "loss of 1%": 12.198860438282798,
+     "loss of 5%": 8.107487561481305
+    },
+    "whole blade 1 in place of the target segment": {
+     "limit": 0.5112359060628678,
+     "healthy": -0.014554991793790828,
+     "loss of 1% in the target segment": -0.2739981861998779,
+     "loss of 5% in the target segment": -1.3241968842135938
+    }
+   },
+   "held_out_turbulence": {
+    "errors": [
+     -0.3443367950133991,
+     -0.4555289365347535,
+     0.04542086372748266,
+     -0.35903078629440127,
+     -0.1577714057327091,
+     -0.05265672553040521
+    ],
+    "twice_their_rms": 0.5684511987262519,
+    "limit": 1.9171836340827326
+   },
+   "camera_noise": {
+    "5 mm": {
+     "mean wind m/s": 0.04739671008993792,
+     "vertical shear m/s": 0.0871234848526136,
+     "common pitch deg": 0.20302520545858133,
+     "pitch of blade 1 against the others deg": 0.08111202600677075,
+     "target stiffness %": 1.1327542753869453,
+     "uniform stiffness %": 0.6941477677171094,
+     "target stiffness %, neighbouring segments unknown": 5.921383909118887
+    },
+    "10 mm": {
+     "mean wind m/s": 0.048282750783906744,
+     "vertical shear m/s": 0.08988928364647711,
+     "common pitch deg": 0.24336637136348174,
+     "pitch of blade 1 against the others deg": 0.10260242627255242,
+     "target stiffness %": 1.923871597881405,
+     "uniform stiffness %": 0.8207564652331626,
+     "target stiffness %, neighbouring segments unknown": 10.601116797938333
+    },
+    "20 mm": {
+     "mean wind m/s": 0.04912621225309223,
+     "vertical shear m/s": 0.09698245278815468,
+     "common pitch deg": 0.283401997229174,
+     "pitch of blade 1 against the others deg": 0.14784279217419688,
+     "target stiffness %": 3.378785836630807,
+     "uniform stiffness %": 0.9737428589881606,
+     "target stiffness %, neighbouring segments unknown": 18.33206524844306
+    },
+    "50 mm": {
+     "mean wind m/s": 0.050676361897007964,
+     "vertical shear m/s": 0.1254503076023011,
+     "common pitch deg": 0.3517280754162627,
+     "pitch of blade 1 against the others deg": 0.2636908200689755,
+     "target stiffness %": 6.6677163340399055,
+     "uniform stiffness %": 1.4136967033158434,
+     "target stiffness %, neighbouring segments unknown": 36.12717995422691
+    },
+    "100 mm": {
+     "mean wind m/s": 0.052420963510396545,
+     "vertical shear m/s": 0.16268746725609595,
+     "common pitch deg": 0.46627578003945347,
+     "pitch of blade 1 against the others deg": 0.4305973229884751,
+     "target stiffness %": 11.148120314585976,
+     "uniform stiffness %": 2.2193001342352887,
+     "target stiffness %, neighbouring segments unknown": 60.86442404405853
+    }
+   },
+   "derivative_checks": {
+    "relative_difference": {
+     "stiffness, 4 against 2 steps per interval": {
+      "B1N049_TDxr": 0.0007462966700460608,
+      "B1N049_TDyr": 0.020399662594945852,
+      "B1N025_TDxr": 0.0012642407249054519,
+      "B1N025_TDyr": 0.03388413409862113,
+      "B1N025_MyL": 0.018484192905157314
+     },
+     "pitch, 4 against 2 steps per interval": {
+      "B1N049_TDxr": 4.6248016074992115e-05,
+      "B1N049_TDyr": 0.0009674383335076726,
+      "B2N049_TDxr": 4.4893646825357183e-05,
+      "B2N049_TDyr": 0.0008572243832146697,
+      "B3N049_TDxr": 4.926547899637752e-05,
+      "B3N049_TDyr": 0.0008888102123683687,
+      "B1N025_TDxr": 6.324707756539971e-05,
+      "B1N025_TDyr": 0.0012317752595903963,
+      "B1N025_MyL": 0.00012435514882277432
+     },
+     "pitch, central difference against tangent": {
+      "B1N049_TDxr": 4.913038029740772e-06,
+      "B1N049_TDyr": 6.2181907279258925e-06,
+      "B2N049_TDxr": 3.471466171551385e-06,
+      "B2N049_TDyr": 4.146482036583785e-06,
+      "B3N049_TDxr": 4.0717088963279055e-06,
+      "B3N049_TDyr": 5.553751477166365e-06,
+      "B1N025_TDxr": 5.506941593970811e-06,
+      "B1N025_TDyr": 7.2099680509310226e-06,
+      "B1N025_MyL": 6.784659931997108e-06
+     },
+     "wind, constant change against the sum of the knots": {
+      "B1N049_TDxr": 0.00038090752678025054,
+      "B1N049_TDyr": 0.0006720992386929438,
+      "B2N049_TDxr": 0.0004195562946670527,
+      "B2N049_TDyr": 0.0006273421187396281,
+      "B3N049_TDxr": 0.0004099720959303102,
+      "B3N049_TDyr": 0.0006487036310434314,
+      "B1N025_TDxr": 0.0004050018433874601,
+      "B1N025_TDyr": 0.0007850224012491871,
+      "B1N025_MyL": 0.0003977417303396668
+     },
+     "loss of 1% against tangent": {
+      "B1N049_TDxr": 0.005039045109417014,
+      "B1N049_TDyr": 0.026276383111721858,
+      "B1N025_TDxr": 0.0048625402948244975,
+      "B1N025_TDyr": 0.04267591782689897,
+      "B1N025_MyL": 0.006874810733159416
+     },
+     "loss of 5% against tangent": {
+      "B1N049_TDxr": 0.025697216276665397,
+      "B1N049_TDyr": 0.1264300844634536,
+      "B1N025_TDxr": 0.024721851431560388,
+      "B1N025_TDyr": 0.2049247375178048,
+      "B1N025_MyL": 0.03428789906312769
+     }
+    },
+    "healthy_error": {
+     "B1N049_TDxr": {
+      "bias": -0.012940607798622028,
+      "rmse": 0.0138931329857335
+     },
+     "B1N049_TDyr": {
+      "bias": 0.0033558575628826874,
+      "rmse": 0.00972613346763711
+     },
+     "B1N025_TDxr": {
+      "bias": -0.001736123436909916,
+      "rmse": 0.001869123782670156
+     },
+     "B1N025_TDyr": {
+      "bias": 0.00030220828998124707,
+      "rmse": 0.0012561746775259426
+     },
+     "B1N025_MyL": {
+      "bias": -2549.51912795408,
+      "rmse": 3020.0518605721545
+     }
+    }
+   },
+   "reading_per_percent_with_4_steps": 0.9998044199374917
+  },
+  "11 m/s": {
+   "target_stiffness_limit_with_known": {
+    "inflow": 1.9780598492787689,
+    "pitch": 1.410961221698268,
+    "uniform stiffness": 1.7152678636738952,
+    "pitch and uniform stiffness": 1.2487670867504534
+   },
+   "false_target_stiffness_percent": {
+    "mean wind +0.1 m/s": -0.2363213151340954,
+    "pitch of blade 1 +0.1 deg": 1.7687633062911634,
+    "common pitch +0.1 deg": 0.02577691644968602,
+    "uniform stiffness -1%": -2.772571016196147
+   },
+   "readings_percent": {
+    "camera calibrated": {
+     "limit": 1.9891634977143446,
+     "healthy": -0.9184580552038923,
+     "noise_standard_deviation": 0.614986005090364,
+     "loss of 1%": -1.922912726623581,
+     "loss of 5%": -6.027452937996216
+    },
+    "calibration common to the blades unknown": {
+     "limit": 2.017760432461632,
+     "healthy": 0.4453644263637244,
+     "noise_standard_deviation": 0.6249077040428039,
+     "loss of 1%": -0.5591709680148931,
+     "loss of 5%": -4.665177173987047
+    },
+    "calibration of blade 1 also unknown": {
+     "limit": 4.286627567168255,
+     "healthy": 0.47028559274761683,
+     "noise_standard_deviation": 1.0320154799779637,
+     "loss of 1%": -0.535068152388825,
+     "loss of 5%": -4.6418720310494885
+    },
+    "stiffness of the neighbouring segments also unknown": {
+     "limit": 9.239357246271643,
+     "healthy": 2.408474729117448,
+     "noise_standard_deviation": 3.057494814959829,
+     "loss of 1%": 1.4034932498080153,
+     "loss of 5%": -2.7400226927415634
+    },
+    "whole blade 1 in place of the target segment": {
+     "limit": 0.5302662884360321,
+     "healthy": 0.10085078531845282,
+     "loss of 1% in the target segment": -0.15426628071216397,
+     "loss of 5% in the target segment": -1.196932766671447
+    }
+   },
+   "readings_percent_without_rotor_speed": {
+    "camera calibrated": {
+     "limit": 2.011942247273739,
+     "healthy": -0.4062457628715759,
+     "noise_standard_deviation": 0.641553836959886,
+     "loss of 1%": -1.4107177411948424,
+     "loss of 5%": -5.514767563838339
+    },
+    "calibration common to the blades unknown": {
+     "limit": 2.0300980249887717,
+     "healthy": 1.6115179467812482,
+     "noise_standard_deviation": 0.6433520887099657,
+     "loss of 1%": 0.606975004067035,
+     "loss of 5%": -3.4988499715213788
+    },
+    "calibration of blade 1 also unknown": {
+     "limit": 4.309641888707673,
+     "healthy": 0.5727567087806653,
+     "noise_standard_deviation": 1.0354374039920677,
+     "loss of 1%": -0.43264727399789216,
+     "loss of 5%": -4.540323351172335
+    },
+    "stiffness of the neighbouring segments also unknown": {
+     "limit": 9.46319307598285,
+     "healthy": 1.2666337333551052,
+     "noise_standard_deviation": 3.0989877856612815,
+     "loss of 1%": 0.2619709217106543,
+     "loss of 5%": -3.8715702176973785
+    },
+    "whole blade 1 in place of the target segment": {
+     "limit": 0.533942044285728,
+     "healthy": 0.429442402543331,
+     "loss of 1% in the target segment": 0.17380760556634112,
+     "loss of 5% in the target segment": -0.8710802266486595
+    }
+   },
+   "held_out_turbulence": {
+    "errors": [
+     0.37621296297846474,
+     -0.115811886523002,
+     -0.11845695771839182,
+     0.42748560252151635,
+     0.15913696909684116,
+     -0.35949880676707263
+    ],
+    "twice_their_rms": 0.580969617546627,
+    "limit": 2.011942247273739
+   },
+   "camera_noise": {
+    "5 mm": {
+     "mean wind m/s": 0.06404021456435575,
+     "vertical shear m/s": 0.09907391632246518,
+     "common pitch deg": 0.11445496215581162,
+     "pitch of blade 1 against the others deg": 0.06353837076153299,
+     "target stiffness %": 1.3716762261012416,
+     "uniform stiffness %": 0.5981244293316262,
+     "target stiffness %, neighbouring segments unknown": 5.480948379780202
+    },
+    "10 mm": {
+     "mean wind m/s": 0.06480402505755004,
+     "vertical shear m/s": 0.10197485005883525,
+     "common pitch deg": 0.1515820993321762,
+     "pitch of blade 1 against the others deg": 0.08076342521005489,
+     "target stiffness %": 2.017760432461632,
+     "uniform stiffness %": 0.7604629842779287,
+     "target stiffness %, neighbouring segments unknown": 9.239357246271643
+    },
+    "20 mm": {
+     "mean wind m/s": 0.06550544480987083,
+     "vertical shear m/s": 0.106821722828372,
+     "common pitch deg": 0.1958501393519589,
+     "pitch of blade 1 against the others deg": 0.11390706224478597,
+     "target stiffness %": 3.235918262400085,
+     "uniform stiffness %": 0.9691750374566829,
+     "target stiffness %, neighbouring segments unknown": 15.08882736032445
+    },
+    "50 mm": {
+     "mean wind m/s": 0.06629590351771772,
+     "vertical shear m/s": 0.12115681844781151,
+     "common pitch deg": 0.24839495526203847,
+     "pitch of blade 1 against the others deg": 0.17815422131260475,
+     "target stiffness %": 5.433964686795208,
+     "uniform stiffness %": 1.3013894233067547,
+     "target stiffness %, neighbouring segments unknown": 27.037288681226364
+    },
+    "100 mm": {
+     "mean wind m/s": 0.06702184988186648,
+     "vertical shear m/s": 0.1424363063110131,
+     "common pitch deg": 0.2939540931940104,
+     "pitch of blade 1 against the others deg": 0.2355994271945386,
+     "target stiffness %": 7.291769043985076,
+     "uniform stiffness %": 1.7730994313800545,
+     "target stiffness %, neighbouring segments unknown": 42.73433799099711
+    }
+   },
+   "derivative_checks": {
+    "relative_difference": {
+     "stiffness, 4 against 2 steps per interval": {
+      "B1N049_TDxr": 0.0005729086776994108,
+      "B1N049_TDyr": 0.010478847080430748,
+      "B1N025_TDxr": 0.0008839697129038968,
+      "B1N025_TDyr": 0.021791218516068224,
+      "B1N025_MyL": 0.009103694467322093
+     },
+     "pitch, 4 against 2 steps per interval": {
+      "B1N049_TDxr": 6.529096473034644e-05,
+      "B1N049_TDyr": 0.0011003998844003931,
+      "B2N049_TDxr": 6.616451976879513e-05,
+      "B2N049_TDyr": 0.0009128766332701635,
+      "B3N049_TDxr": 6.965033810404048e-05,
+      "B3N049_TDyr": 0.0009398097069357277,
+      "B1N025_TDxr": 8.821950865389083e-05,
+      "B1N025_TDyr": 0.001418340197693916,
+      "B1N025_MyL": 0.00020477497309683872
+     },
+     "pitch, central difference against tangent": {
+      "B1N049_TDxr": 1.2889350630659937e-05,
+      "B1N049_TDyr": 2.142415666259794e-05,
+      "B2N049_TDxr": 6.851966317055145e-06,
+      "B2N049_TDyr": 8.296359638388399e-06,
+      "B3N049_TDxr": 8.157551581000026e-06,
+      "B3N049_TDyr": 1.0183556928073056e-05,
+      "B1N025_TDxr": 1.4729175233698778e-05,
+      "B1N025_TDyr": 2.544388734088857e-05,
+      "B1N025_MyL": 1.806311544157507e-05
+     },
+     "wind, constant change against the sum of the knots": {
+      "B1N049_TDxr": 0.0005269461523686077,
+      "B1N049_TDyr": 0.000502005226448325,
+      "B2N049_TDxr": 0.0004395784305964487,
+      "B2N049_TDyr": 0.0004679834445758917,
+      "B3N049_TDxr": 0.0004623999115877855,
+      "B3N049_TDyr": 0.0004427349812836041,
+      "B1N025_TDxr": 0.0005087493774992935,
+      "B1N025_TDyr": 0.0005363694780612445,
+      "B1N025_MyL": 0.0005206579849290771
+     },
+     "loss of 1% against tangent": {
+      "B1N049_TDxr": 0.0045959328903805085,
+      "B1N049_TDyr": 0.012580027821045177,
+      "B1N025_TDxr": 0.004283349330686747,
+      "B1N025_TDyr": 0.022311955754615045,
+      "B1N025_MyL": 0.005530927883519258
+     },
+     "loss of 5% against tangent": {
+      "B1N049_TDxr": 0.02337125311349731,
+      "B1N049_TDyr": 0.06576338642744198,
+      "B1N025_TDxr": 0.02177764543075641,
+      "B1N025_TDyr": 0.11668473138296578,
+      "B1N025_MyL": 0.02834275789586065
+     }
+    },
+    "healthy_error": {
+     "B1N049_TDxr": {
+      "bias": -0.0490985761352052,
+      "rmse": 0.0513504791186861
+     },
+     "B1N049_TDyr": {
+      "bias": 0.00795816799800208,
+      "rmse": 0.018141855706714352
+     },
+     "B1N025_TDxr": {
+      "bias": -0.006770609195094613,
+      "rmse": 0.007031972335607706
+     },
+     "B1N025_TDyr": {
+      "bias": 0.0011319395856046524,
+      "rmse": 0.0026321859823523527
+     },
+     "B1N025_MyL": {
+      "bias": -4692.807126924483,
+      "rmse": 9090.829685517101
+     }
+    }
+   },
+   "reading_per_percent_with_4_steps": 0.9979468521371995
+  },
+  "14 m/s": {
+   "target_stiffness_limit_with_known": {
+    "inflow": 2.154762622863929,
+    "pitch": 1.9336783673484925,
+    "uniform stiffness": 1.738700343962581,
+    "pitch and uniform stiffness": 1.60707017316603
+   },
+   "false_target_stiffness_percent": {
+    "mean wind +0.1 m/s": -0.03934653287631659,
+    "pitch of blade 1 +0.1 deg": 1.5910239856281854,
+    "common pitch +0.1 deg": -0.0274430600949927,
+    "uniform stiffness -1%": -3.3890559732685723
+   },
+   "readings_percent": {
+    "camera calibrated": {
+     "limit": 2.1605850087042935,
+     "healthy": -0.13905525930834184,
+     "noise_standard_deviation": 0.8639081006914163,
+     "loss of 1%": -1.1417877330067165,
+     "loss of 5%": -5.207582262079914
+    },
+    "calibration common to the blades unknown": {
+     "limit": 2.175489589622499,
+     "healthy": 0.9760555587757711,
+     "noise_standard_deviation": 0.8427713504726797,
+     "loss of 1%": -0.026537637108593692,
+     "loss of 5%": -4.088538527813319
+    },
+    "calibration of blade 1 also unknown": {
+     "limit": 4.418611144923367,
+     "healthy": 3.2312437855960554,
+     "noise_standard_deviation": 1.397045688401505,
+     "loss of 1%": 2.2318064720142976,
+     "loss of 5%": -1.7457637618098794
+    },
+    "stiffness of the neighbouring segments also unknown": {
+     "limit": 9.405349937089616,
+     "healthy": 12.075068457548028,
+     "noise_standard_deviation": 3.7820067236666075,
+     "loss of 1%": 11.072089673267943,
+     "loss of 5%": 6.969304482064379
+    },
+    "whole blade 1 in place of the target segment": {
+     "limit": 0.6004284815779468,
+     "healthy": 0.06959235174186573,
+     "loss of 1% in the target segment": -0.19695675336419782,
+     "loss of 5% in the target segment": -1.2759843633981771
+    }
+   },
+   "readings_percent_without_rotor_speed": {
+    "camera calibrated": {
+     "limit": 2.1694401792241487,
+     "healthy": 0.09148100452632946,
+     "noise_standard_deviation": 0.856169860201417,
+     "loss of 1%": -0.9111992974913123,
+     "loss of 5%": -4.975566308652738
+    },
+    "calibration common to the blades unknown": {
+     "limit": 2.1972919960328405,
+     "healthy": -0.8090777846726516,
+     "noise_standard_deviation": 0.8547526749949845,
+     "loss of 1%": -1.8115815400567188,
+     "loss of 5%": -5.872817642606862
+    },
+    "calibration of blade 1 also unknown": {
+     "limit": 4.456254794187295,
+     "healthy": 2.3160921824222847,
+     "noise_standard_deviation": 1.351639591198614,
+     "loss of 1%": 1.3167057983102533,
+     "loss of 5%": -2.6596435593644197
+    },
+    "stiffness of the neighbouring segments also unknown": {
+     "limit": 9.534603232278052,
+     "healthy": 4.251820770474319,
+     "noise_standard_deviation": 3.829617246704103,
+     "loss of 1%": 3.249123766383301,
+     "loss of 5%": -0.8506767977147298
+    },
+    "whole blade 1 in place of the target segment": {
+     "limit": 0.6048178098519783,
+     "healthy": -0.2918343814780868,
+     "loss of 1% in the target segment": -0.5577499072377972,
+     "loss of 5% in the target segment": -1.6341412486115763
+    }
+   },
+   "held_out_turbulence": {
+    "errors": [
+     1.1342753942356238,
+     0.05899902895259368,
+     -0.15534006507997689,
+     -0.986159224391457,
+     0.7477112474092291,
+     0.5437493407273266
+    ],
+    "twice_their_rms": 1.4471667865409312,
+    "limit": 2.1694401792241487
+   },
+   "camera_noise": {
+    "5 mm": {
+     "mean wind m/s": 0.09067530099250388,
+     "vertical shear m/s": 0.13289526706979893,
+     "common pitch deg": 0.08846665364377626,
+     "pitch of blade 1 against the others deg": 0.05449813516283378,
+     "target stiffness %": 1.4939617541551056,
+     "uniform stiffness %": 0.6026628065074138,
+     "target stiffness %, neighbouring segments unknown": 5.675530918006618
+    },
+    "10 mm": {
+     "mean wind m/s": 0.09140334266274541,
+     "vertical shear m/s": 0.14428665829743947,
+     "common pitch deg": 0.09826114813843703,
+     "pitch of blade 1 against the others deg": 0.06052636955613658,
+     "target stiffness %": 2.175489589622499,
+     "uniform stiffness %": 0.7561097999195938,
+     "target stiffness %, neighbouring segments unknown": 9.405349937089616
+    },
+    "20 mm": {
+     "mean wind m/s": 0.09212188996402655,
+     "vertical shear m/s": 0.16760169537250336,
+     "common pitch deg": 0.10773451423444877,
+     "pitch of blade 1 against the others deg": 0.06952061612769711,
+     "target stiffness %": 3.5145757447402866,
+     "uniform stiffness %": 0.9337988316207567,
+     "target stiffness %, neighbouring segments unknown": 15.270004474064875
+    },
+    "50 mm": {
+     "mean wind m/s": 0.09302635603302516,
+     "vertical shear m/s": 0.2155522506712617,
+     "common pitch deg": 0.12192792286379697,
+     "pitch of blade 1 against the others deg": 0.09074786255293446,
+     "target stiffness %": 6.196230419519718,
+     "uniform stiffness %": 1.1152728163316428,
+     "target stiffness %, neighbouring segments unknown": 26.872126133101613
+    },
+    "100 mm": {
+     "mean wind m/s": 0.09390294743034165,
+     "vertical shear m/s": 0.24423801582647567,
+     "common pitch deg": 0.13606227042780591,
+     "pitch of blade 1 against the others deg": 0.11181484370953448,
+     "target stiffness %": 8.287680775212207,
+     "uniform stiffness %": 1.2830440894622774,
+     "target stiffness %, neighbouring segments unknown": 40.51397004310798
+    }
+   },
+   "derivative_checks": {
+    "relative_difference": {
+     "stiffness, 4 against 2 steps per interval": {
+      "B1N049_TDxr": 0.0012477185945856965,
+      "B1N049_TDyr": 0.06542779142432473,
+      "B1N025_TDxr": 0.0042994095394363555,
+      "B1N025_TDyr": 0.08079319530248046,
+      "B1N025_MyL": 0.00967742135752
+     },
+     "pitch, 4 against 2 steps per interval": {
+      "B1N049_TDxr": 9.837318758136226e-05,
+      "B1N049_TDyr": 0.004506176154429429,
+      "B2N049_TDxr": 9.350866976306208e-05,
+      "B2N049_TDyr": 0.00791242346235498,
+      "B3N049_TDxr": 8.196540365008018e-05,
+      "B3N049_TDyr": 0.004994230799357164,
+      "B1N025_TDxr": 0.00012822103076894566,
+      "B1N025_TDyr": 0.005586821418606132,
+      "B1N025_MyL": 0.00021638924941213484
+     },
+     "pitch, central difference against tangent": {
+      "B1N049_TDxr": 1.3470442362025807e-05,
+      "B1N049_TDyr": 2.5034881613656015e-05,
+      "B2N049_TDxr": 1.0777348377040869e-05,
+      "B2N049_TDyr": 1.976415916329957e-05,
+      "B3N049_TDxr": 9.691941077991402e-06,
+      "B3N049_TDyr": 2.0279617529513012e-05,
+      "B1N025_TDxr": 1.4683252821495886e-05,
+      "B1N025_TDyr": 2.9257979233597127e-05,
+      "B1N025_MyL": 1.8599376143216352e-05
+     },
+     "wind, constant change against the sum of the knots": {
+      "B1N049_TDxr": 0.00015137499146714159,
+      "B1N049_TDyr": 0.0005628409970768653,
+      "B2N049_TDxr": 0.00011549104714897127,
+      "B2N049_TDyr": 0.0005626086009147361,
+      "B3N049_TDxr": 0.00015745891022104713,
+      "B3N049_TDyr": 0.000560928372288199,
+      "B1N025_TDxr": 0.00012997493053586333,
+      "B1N025_TDyr": 0.0006712553212488937,
+      "B1N025_MyL": 0.0001677782912549245
+     },
+     "loss of 1% against tangent": {
+      "B1N049_TDxr": 0.004393049593761005,
+      "B1N049_TDyr": 0.062173213685955506,
+      "B1N025_TDxr": 0.005459094511027423,
+      "B1N025_TDyr": 0.07658883122431291,
+      "B1N025_MyL": 0.007755836794090378
+     },
+     "loss of 5% against tangent": {
+      "B1N049_TDxr": 0.022130539719527827,
+      "B1N049_TDyr": 0.28040841541597755,
+      "B1N025_TDxr": 0.025884889624592313,
+      "B1N025_TDyr": 0.344178149682155,
+      "B1N025_MyL": 0.037011934100053205
+     }
+    },
+    "healthy_error": {
+     "B1N049_TDxr": {
+      "bias": -0.028490110546144958,
+      "rmse": 0.029820926479787135
+     },
+     "B1N049_TDyr": {
+      "bias": 0.011795916572639936,
+      "rmse": 0.01852051423148023
+     },
+     "B1N025_TDxr": {
+      "bias": -0.003803399726932247,
+      "rmse": 0.003982728664508383
+     },
+     "B1N025_TDyr": {
+      "bias": 0.0006479748895411978,
+      "rmse": 0.0030043353571969325
+     },
+     "B1N025_MyL": {
+      "bias": -14813.76342241266,
+      "rmse": 15309.57373076396
+     }
+    }
+   },
+   "reading_per_percent_with_4_steps": 0.9987042645071555
+  },
+  "18 m/s": {
+   "target_stiffness_limit_with_known": {
+    "inflow": 2.213812186768124,
+    "pitch": 2.1777953872257734,
+    "uniform stiffness": 1.6629155105162126,
+    "pitch and uniform stiffness": 1.6387522902952334
+   },
+   "false_target_stiffness_percent": {
+    "mean wind +0.1 m/s": -0.061124721652496106,
+    "pitch of blade 1 +0.1 deg": 0.63192721133018,
+    "common pitch +0.1 deg": 0.026437378104202547,
+    "uniform stiffness -1%": -3.4487674695549493
+   },
+   "readings_percent": {
+    "camera calibrated": {
+     "limit": 2.2186131994034453,
+     "healthy": 0.36301696778656467,
+     "noise_standard_deviation": 0.8259933888410828,
+     "loss of 1%": -0.6332670547207853,
+     "loss of 5%": -4.489324613089657
+    },
+    "calibration common to the blades unknown": {
+     "limit": 2.2289077988137445,
+     "healthy": 0.7085682927428332,
+     "noise_standard_deviation": 0.8177278827253028,
+     "loss of 1%": -0.28675264308379944,
+     "loss of 5%": -4.110427787111066
+    },
+    "calibration of blade 1 also unknown": {
+     "limit": 3.5339220109397447,
+     "healthy": 2.2184436503135134,
+     "noise_standard_deviation": 1.0344457026833873,
+     "loss of 1%": 1.2364279937025495,
+     "loss of 5%": -2.1519624938167348
+    },
+    "stiffness of the neighbouring segments also unknown": {
+     "limit": 8.483702213441145,
+     "healthy": 13.706628317619709,
+     "noise_standard_deviation": 3.466240865991088,
+     "loss of 1%": 12.70476342073364,
+     "loss of 5%": 8.589993165925813
+    },
+    "whole blade 1 in place of the target segment": {
+     "limit": 0.6210092992123489,
+     "healthy": -0.11022733666687112,
+     "loss of 1% in the target segment": -0.37435464744900404,
+     "loss of 5% in the target segment": -1.3790934850587084
+    }
+   },
+   "readings_percent_without_rotor_speed": {
+    "camera calibrated": {
+     "limit": 2.2505312845283445,
+     "healthy": -1.7905666599597954,
+     "noise_standard_deviation": 0.8228639575151285,
+     "loss of 1%": -2.786236843228257,
+     "loss of 5%": -6.624582782764912
+    },
+    "calibration common to the blades unknown": {
+     "limit": 2.276432230036021,
+     "healthy": -2.3036591236607276,
+     "noise_standard_deviation": 0.8140877949964601,
+     "loss of 1%": -3.2988312667491693,
+     "loss of 5%": -7.122721291894752
+    },
+    "calibration of blade 1 also unknown": {
+     "limit": 3.611526882439538,
+     "healthy": 0.2378005279809552,
+     "noise_standard_deviation": 1.0541689658856965,
+     "loss of 1%": -0.7437278559572027,
+     "loss of 5%": -4.116598511174391
+    },
+    "stiffness of the neighbouring segments also unknown": {
+     "limit": 8.73616582067057,
+     "healthy": 0.19909754320056194,
+     "noise_standard_deviation": 3.547176525334593,
+     "loss of 1%": -0.802569609303406,
+     "loss of 5%": -4.932875578066733
+    },
+    "whole blade 1 in place of the target segment": {
+     "limit": 0.6306923810172748,
+     "healthy": -0.6683229231564343,
+     "loss of 1% in the target segment": -0.9311946670570811,
+     "loss of 5% in the target segment": -1.9311683143318792
+    }
+   },
+   "held_out_turbulence": {
+    "errors": [
+     -0.09280445783082314,
+     -1.0121910373262761,
+     -0.5128192710953378,
+     -1.1226065740207989,
+     -0.482212398810739,
+     -0.5746612487183844
+    ],
+    "twice_their_rms": 1.4420209976797067,
+    "limit": 2.2505312845283445
+   },
+   "camera_noise": {
+    "5 mm": {
+     "mean wind m/s": 0.11591144656219612,
+     "vertical shear m/s": 0.29929286184390946,
+     "common pitch deg": 0.0826419542427591,
+     "pitch of blade 1 against the others deg": 0.06339991390599689,
+     "target stiffness %": 1.6913004753347767,
+     "uniform stiffness %": 0.5100781729328588,
+     "target stiffness %, neighbouring segments unknown": 5.52619015796365
+    },
+    "10 mm": {
+     "mean wind m/s": 0.11643411062319509,
+     "vertical shear m/s": 0.3601292073596336,
+     "common pitch deg": 0.08665718302605958,
+     "pitch of blade 1 against the others deg": 0.06770541891611945,
+     "target stiffness %": 2.2289077988137445,
+     "uniform stiffness %": 0.5946030654478056,
+     "target stiffness %, neighbouring segments unknown": 8.483702213441145
+    },
+    "20 mm": {
+     "mean wind m/s": 0.11702097062638615,
+     "vertical shear m/s": 0.4406151850633127,
+     "common pitch deg": 0.09087984316410597,
+     "pitch of blade 1 against the others deg": 0.07166396686515933,
+     "target stiffness %": 3.241669349313023,
+     "uniform stiffness %": 0.7208350503896285,
+     "target stiffness %, neighbouring segments unknown": 13.198144305903167
+    },
+    "50 mm": {
+     "mean wind m/s": 0.11784669796951454,
+     "vertical shear m/s": 0.5309324699410154,
+     "common pitch deg": 0.09536564937609815,
+     "pitch of blade 1 against the others deg": 0.07450083530451829,
+     "target stiffness %": 4.999090922658697,
+     "uniform stiffness %": 0.9430513288691403,
+     "target stiffness %, neighbouring segments unknown": 22.7405529120286
+    },
+    "100 mm": {
+     "mean wind m/s": 0.11857637220561526,
+     "vertical shear m/s": 0.5667967353547598,
+     "common pitch deg": 0.09994431556808368,
+     "pitch of blade 1 against the others deg": 0.07777278958559286,
+     "target stiffness %": 5.652276238023105,
+     "uniform stiffness %": 1.0171471520387578,
+     "target stiffness %, neighbouring segments unknown": 32.35555865047027
+    }
+   },
+   "derivative_checks": {
+    "relative_difference": {
+     "stiffness, 4 against 2 steps per interval": {
+      "B1N049_TDxr": 0.015912158209716948,
+      "B1N049_TDyr": 0.09869739953268665,
+      "B1N025_TDxr": 0.019999114819497645,
+      "B1N025_TDyr": 0.10031615378692797,
+      "B1N025_MyL": 0.020761361519513518
+     },
+     "pitch, 4 against 2 steps per interval": {
+      "B1N049_TDxr": 0.0002001710737050603,
+      "B1N049_TDyr": 0.006536691767365827,
+      "B2N049_TDxr": 0.00029830757525343423,
+      "B2N049_TDyr": 0.01726202734715426,
+      "B3N049_TDxr": 0.0001803100300102111,
+      "B3N049_TDyr": 0.006510621983857756,
+      "B1N025_TDxr": 0.00019857764719010616,
+      "B1N025_TDyr": 0.008177659765451914,
+      "B1N025_MyL": 0.0003500947371076145
+     },
+     "pitch, central difference against tangent": {
+      "B1N049_TDxr": 9.893448603436047e-06,
+      "B1N049_TDyr": 2.830999552069743e-05,
+      "B2N049_TDxr": 1.4857912624463492e-05,
+      "B2N049_TDyr": 3.786138478108231e-05,
+      "B3N049_TDxr": 1.3026333552691549e-05,
+      "B3N049_TDyr": 4.2132158844648815e-05,
+      "B1N025_TDxr": 1.048744647365609e-05,
+      "B1N025_TDyr": 3.4366366606009245e-05,
+      "B1N025_MyL": 1.4967620919199285e-05
+     },
+     "wind, constant change against the sum of the knots": {
+      "B1N049_TDxr": 0.0002916906400204969,
+      "B1N049_TDyr": 0.0009729409759870689,
+      "B2N049_TDxr": 0.0002941892469889475,
+      "B2N049_TDyr": 0.0012042106551279947,
+      "B3N049_TDxr": 0.0002959080286273097,
+      "B3N049_TDyr": 0.0009105851867559753,
+      "B1N025_TDxr": 0.00025036826610019185,
+      "B1N025_TDyr": 0.001108365871362444,
+      "B1N025_MyL": 0.000308832312940572
+     },
+     "loss of 1% against tangent": {
+      "B1N049_TDxr": 0.020203673349989335,
+      "B1N049_TDyr": 0.12319322631051124,
+      "B1N025_TDxr": 0.02503981952167075,
+      "B1N025_TDyr": 0.12523557198650304,
+      "B1N025_MyL": 0.02305720202756632
+     },
+     "loss of 5% against tangent": {
+      "B1N049_TDxr": 0.08567738196680735,
+      "B1N049_TDyr": 0.5187862081631831,
+      "B1N025_TDxr": 0.10794651745501321,
+      "B1N025_TDyr": 0.5265752702871755,
+      "B1N025_MyL": 0.09861607484179867
+     }
+    },
+    "healthy_error": {
+     "B1N049_TDxr": {
+      "bias": -0.023913112486171402,
+      "rmse": 0.025232735838138877
+     },
+     "B1N049_TDyr": {
+      "bias": 0.0075006657281043105,
+      "rmse": 0.01848718251125396
+     },
+     "B1N025_TDxr": {
+      "bias": -0.0029611078182603446,
+      "rmse": 0.0031306941257757963
+     },
+     "B1N025_TDyr": {
+      "bias": 0.0005577318732395949,
+      "rmse": 0.0036547433608684916
+     },
+     "B1N025_MyL": {
+      "bias": -15248.248828098054,
+      "rmse": 15794.38344852389
+     }
+    }
+   },
+   "reading_per_percent_with_4_steps": 1.0025631091252187
+  }
+ },
+ "native_runs_with_other_stiffness": {
+  "seed137": {
+   "+-1%": {
+    "reading_per_percent": {
+     "flap": 1.0093230665257316,
+     "edge": 1.1734094435274893,
+     "flap and edge": 1.0237905415023838
+    },
+    "relative_error_of_the_derivative": {
+     "tip_flap": 0.01113682870274778,
+     "station_25_flap": 0.02527291071128468,
+     "tip_edge": 0.25861885711238314,
+     "station_25_edge": 0.3288028947006578
+    }
+   },
+   "+-2%": {
+    "reading_per_percent": {
+     "flap": 1.009410097919965,
+     "edge": 1.172538924003044,
+     "flap and edge": 1.0237931457539864
+    },
+    "relative_error_of_the_derivative": {
+     "tip_flap": 0.011255221115984988,
+     "station_25_flap": 0.02531992980486535,
+     "tip_edge": 0.2583476826859051,
+     "station_25_edge": 0.32853810979843917
+    }
+   }
+  },
+  "seed301": {
+   "+-1%": {
+    "reading_per_percent": {
+     "flap": 1.0111017211588595,
+     "edge": 1.1382927882753775,
+     "flap and edge": 1.02148758922794
+    },
+    "relative_error_of_the_derivative": {
+     "tip_flap": 0.012896896213320798,
+     "station_25_flap": 0.02690289767338911,
+     "tip_edge": 0.2561489596140035,
+     "station_25_edge": 0.3297042155186448
+    }
+   },
+   "+-2%": {
+    "reading_per_percent": {
+     "flap": 1.0074739424485917,
+     "edge": 1.132613815210585,
+     "flap and edge": 1.0176923189285765
+    },
+    "relative_error_of_the_derivative": {
+     "tip_flap": 0.010886287665444095,
+     "station_25_flap": 0.02443262486729971,
+     "tip_edge": 0.2699466367567875,
+     "station_25_edge": 0.34920773660694526
+    }
+   }
+  },
+  "seed302": {
+   "+-1%": {
+    "reading_per_percent": {
+     "flap": 1.0079708184021543,
+     "edge": 1.135925847168084,
+     "flap and edge": 1.0184761853939126
+    },
+    "relative_error_of_the_derivative": {
+     "tip_flap": 0.010425300791433934,
+     "station_25_flap": 0.02401762739109303,
+     "tip_edge": 0.2774372431549716,
+     "station_25_edge": 0.3651249364144568
+    }
+   },
+   "+-2%": {
+    "reading_per_percent": {
+     "flap": 1.00822134279675,
+     "edge": 1.1349392992008882,
+     "flap and edge": 1.0186251436423295
+    },
+    "relative_error_of_the_derivative": {
+     "tip_flap": 0.01067221864241806,
+     "station_25_flap": 0.024352454796228835,
+     "tip_edge": 0.27505151122443805,
+     "station_25_edge": 0.3620571052564381
+    }
+   }
+  },
+  "seed303": {
+   "+-1%": {
+    "reading_per_percent": {
+     "flap": 1.0090767751418632,
+     "edge": 1.1823980974189154,
+     "flap and edge": 1.0237799526628673
+    },
+    "relative_error_of_the_derivative": {
+     "tip_flap": 0.010953017104444894,
+     "station_25_flap": 0.022060491227179905,
+     "tip_edge": 0.25175542173800686,
+     "station_25_edge": 0.32187084938835947
+    }
+   },
+   "+-2%": {
+    "reading_per_percent": {
+     "flap": 1.0095577704442045,
+     "edge": 1.1818957705516007,
+     "flap and edge": 1.0241775308747367
+    },
+    "relative_error_of_the_derivative": {
+     "tip_flap": 0.011259889259187755,
+     "station_25_flap": 0.022489501533171457,
+     "tip_edge": 0.25090582057521005,
+     "station_25_edge": 0.32067372089216206
+    }
+   }
+  },
+  "ts_u8_ti8_s73": {
+   "+-1%": {
+    "reading_per_percent": {
+     "flap": 1.0085881823756466,
+     "edge": 1.1156515736099237,
+     "flap and edge": 1.015130266189887
+    },
+    "relative_error_of_the_derivative": {
+     "tip_flap": 0.010604017782896774,
+     "station_25_flap": 0.025109828458956523,
+     "tip_edge": 0.21719523803074328,
+     "station_25_edge": 0.3011766799669059
+    }
+   },
+   "+-2%": {
+    "reading_per_percent": {
+     "flap": 1.0085228892935352,
+     "edge": 1.1151184401933694,
+     "flap and edge": 1.0150363858321028
+    },
+    "relative_error_of_the_derivative": {
+     "tip_flap": 0.01053545709545031,
+     "station_25_flap": 0.025030609106027085,
+     "tip_edge": 0.21677923228848056,
+     "station_25_edge": 0.30064194689265306
+    }
+   }
+  },
+  "ts_u8_ti8_s91": {
+   "+-1%": {
+    "reading_per_percent": {
+     "flap": 1.0076516581774126,
+     "edge": 1.1505496364590317,
+     "flap and edge": 1.0186683659553881
+    },
+    "relative_error_of_the_derivative": {
+     "tip_flap": 0.010754020972655995,
+     "station_25_flap": 0.023533880090792277,
+     "tip_edge": 0.23887988429432933,
+     "station_25_edge": 0.30870459456508764
+    }
+   },
+   "+-2%": {
+    "reading_per_percent": {
+     "flap": 1.0098060306958996,
+     "edge": 1.148562507705337,
+     "flap and edge": 1.0205034497769574
+    },
+    "relative_error_of_the_derivative": {
+     "tip_flap": 0.011851922091619614,
+     "station_25_flap": 0.02465926754531223,
+     "tip_edge": 0.2276469815180509,
+     "station_25_edge": 0.29265261104605556
+    }
+   }
+  }
+ }
+}

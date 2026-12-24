@@ -1,0 +1,1584 @@
+{
+ "stiffness_change_percent": -5.0,
+ "conditions": {
+  "5 m/s": {
+   "change_of_the_drivers": {
+    "rms_pitch_deg": 0.0,
+    "rms_torque_knm": 0.0008927649160549664,
+    "rms_rotor_speed_rpm": 0.00010357399268175622,
+    "largest_azimuth_deg": 0.016006500000003143
+   },
+   "response": {
+    "blade_1": {
+     "B1N049_TDxr": {
+      "native_rms": 0.023731347400013713,
+      "model_rms": 0.02348202750127018,
+      "relative_error": 0.011575970396229603,
+      "correlation": 0.9991585755483151,
+      "slow_part": {
+       "native_rms": 0.0237209234430689,
+       "relative_error": 0.010762355183150963
+      }
+     },
+     "B1N049_TDyr": {
+      "native_rms": 0.005194892959097385,
+      "model_rms": 0.005520595004312646,
+      "relative_error": 0.21530929220807893,
+      "correlation": 0.9766506887340135,
+      "slow_part": {
+       "native_rms": 0.004403320593838646,
+       "relative_error": 0.15353502187842147
+      }
+     },
+     "B1N025_TDxr": {
+      "native_rms": 0.002208830279716051,
+      "model_rms": 0.002179058256965469,
+      "relative_error": 0.015901145408986055,
+      "correlation": 0.9976368035083442,
+      "slow_part": {
+       "native_rms": 0.002206664380727516,
+       "relative_error": 0.013603240167479368
+      }
+     },
+     "B1N025_TDyr": {
+      "native_rms": 0.000892033658232518,
+      "model_rms": 0.0008748371457578068,
+      "relative_error": 0.24619563973869907,
+      "correlation": 0.9666915489629876,
+      "slow_part": {
+       "native_rms": 0.0006017097506288684,
+       "relative_error": 0.09428226548527582
+      }
+     },
+     "B1N025_MyL": {
+      "native_rms": 1379.4513115928958,
+      "model_rms": 1384.9890223336242,
+      "relative_error": 0.041687653342570206,
+      "correlation": 0.9955279666815989,
+      "slow_part": {
+       "native_rms": 1315.7169400182006,
+       "relative_error": 0.01718118213739167
+      }
+     }
+    },
+    "native_response_read_with_the_model_response_percent": {
+     "flap": -5.05084188478018,
+     "edge": -4.404770553465288,
+     "flap and edge": -4.517422387471263
+    },
+    "fast_share_of_the_weighted_square_percent": {
+     "flap": 0.2620956170478785,
+     "edge": 5.1752851848075725,
+     "flap and edge": 3.006951866983068
+    }
+   },
+   "readings": {
+    "flap, rotor speed": {
+     "mean wind m/s": {
+      "limit": 0.04279052481661528,
+      "healthy": -0.042377332088029386,
+      "damaged": -0.04235407065956378
+     },
+     "vertical shear m/s": {
+      "limit": 0.1968834142549169,
+      "healthy": -0.3711339203917521,
+      "damaged": -0.3707355200240132
+     },
+     "common pitch deg": {
+      "limit": 0.5242075693413765,
+      "healthy": 0.8452547387318631,
+      "damaged": 0.8436489366172358
+     },
+     "pitch of blade 1 against the others deg": {
+      "limit": 0.5249264921887783,
+      "healthy": -0.2583850923474589,
+      "damaged": -0.26415274757491114
+     },
+     "target stiffness %": {
+      "limit": 14.987318492695833,
+      "healthy": 8.864827479087003,
+      "damaged": 3.846796862788661
+     },
+     "uniform stiffness %": {
+      "limit": 3.065757961791576,
+      "healthy": -11.182208263577731,
+      "damaged": -11.226049790313615
+     },
+     "stiffness of the whole blade 1 %": {
+      "limit": 4.2834235754447185,
+      "healthy": 0.5337337793658818,
+      "damaged": -0.6648595466196224
+     }
+    },
+    "edge, rotor speed": {
+     "mean wind m/s": {
+      "limit": 0.04413621077992609,
+      "healthy": -0.003090177631583395,
+      "damaged": -0.0022319955219330468
+     },
+     "vertical shear m/s": {
+      "limit": 0.19055969998247813,
+      "healthy": -0.2542316437744521,
+      "damaged": -0.25263737607762893
+     },
+     "common pitch deg": {
+      "limit": 0.19218129658954955,
+      "healthy": 0.052222098625068755,
+      "damaged": 0.011485834395586536
+     },
+     "pitch of blade 1 against the others deg": {
+      "limit": 0.18942465362950145,
+      "healthy": 0.05031733935666865,
+      "damaged": 0.019657666366617914
+     },
+     "target stiffness %": {
+      "limit": 2.362530638371205,
+      "healthy": -0.3324801140385705,
+      "damaged": -4.5158556905223515
+     },
+     "uniform stiffness %": {
+      "limit": 0.9561976495636121,
+      "healthy": -1.3856719399722648,
+      "damaged": -1.2347238504820934
+     },
+     "stiffness of the whole blade 1 %": {
+      "limit": 0.649286924193464,
+      "healthy": 0.016006986881419882,
+      "damaged": -1.1100969762271982
+     }
+    },
+    "flap and edge, rotor speed": {
+     "mean wind m/s": {
+      "limit": 0.04181645218337884,
+      "healthy": -0.04600163500376045,
+      "damaged": -0.04566730689754724
+     },
+     "vertical shear m/s": {
+      "limit": 0.1733252824186223,
+      "healthy": -0.27752011191179915,
+      "damaged": -0.2799584114736622
+     },
+     "common pitch deg": {
+      "limit": 0.22578101804726702,
+      "healthy": 1.0553634273563899,
+      "damaged": 1.0159683286539092
+     },
+     "pitch of blade 1 against the others deg": {
+      "limit": 0.15669851968837106,
+      "healthy": 0.03252194109739022,
+      "damaged": -0.0008648682505941752
+     },
+     "target stiffness %": {
+      "limit": 1.9191925700314811,
+      "healthy": 0.0572928261640433,
+      "damaged": -4.149664452853907
+     },
+     "uniform stiffness %": {
+      "limit": 0.8729684475391456,
+      "healthy": -1.3935945001533794,
+      "damaged": -1.294161913664435
+     },
+     "stiffness of the whole blade 1 %": {
+      "limit": 0.5153506967066153,
+      "healthy": 0.03055830641809565,
+      "damaged": -1.0763703133766211
+     }
+    },
+    "flap": {
+     "mean wind m/s": {
+      "limit": 0.5352204792228589,
+      "healthy": 2.087588588608129,
+      "damaged": 2.086081581725091
+     },
+     "vertical shear m/s": {
+      "limit": 0.49702046271252753,
+      "healthy": -1.0976079019733187,
+      "damaged": -1.09709044601477
+     },
+     "common pitch deg": {
+      "limit": 1.2808731560248325,
+      "healthy": 5.473728280948537,
+      "damaged": 5.467473177302669
+     },
+     "pitch of blade 1 against the others deg": {
+      "limit": 0.5904925105988778,
+      "healthy": -0.6206008419101453,
+      "damaged": -0.627889855966295
+     },
+     "target stiffness %": {
+      "limit": 16.51194696918419,
+      "healthy": 18.97412032652896,
+      "damaged": 13.991717729983206
+     },
+     "uniform stiffness %": {
+      "limit": 3.257935135229117,
+      "healthy": -7.303984407342556,
+      "damaged": -7.352760655212846
+     },
+     "stiffness of the whole blade 1 %": {
+      "limit": 4.5011628926586384,
+      "healthy": 2.724111492113895,
+      "damaged": 1.603466366458444
+     }
+    },
+    "edge": {
+     "mean wind m/s": {
+      "limit": 0.6627254928963864,
+      "healthy": 3.0081213154866995,
+      "damaged": 2.965829792628399
+     },
+     "vertical shear m/s": {
+      "limit": 0.7315178749954685,
+      "healthy": -1.2412110407375834,
+      "damaged": -1.2401331670837414
+     },
+     "common pitch deg": {
+      "limit": 1.6516325722893612,
+      "healthy": 7.9317251262154915,
+      "damaged": 7.777759871294057
+     },
+     "pitch of blade 1 against the others deg": {
+      "limit": 0.23462471403311924,
+      "healthy": 0.08534901490388584,
+      "damaged": 0.04620475778234987
+     },
+     "target stiffness %": {
+      "limit": 3.081820805388429,
+      "healthy": -0.7476058298235997,
+      "damaged": -4.812331366843485
+     },
+     "uniform stiffness %": {
+      "limit": 0.9822103896811647,
+      "healthy": -0.8397364446485036,
+      "damaged": -0.6999553434367258
+     },
+     "stiffness of the whole blade 1 %": {
+      "limit": 0.8418590969162659,
+      "healthy": 0.01381551838834505,
+      "damaged": -1.0585037793473906
+     }
+    },
+    "flap and edge": {
+     "mean wind m/s": {
+      "limit": 0.39703051652967175,
+      "healthy": 1.7970539174767937,
+      "damaged": 1.7788402532141763
+     },
+     "vertical shear m/s": {
+      "limit": 0.399209289746187,
+      "healthy": -1.053171464293897,
+      "damaged": -1.0640132506549769
+     },
+     "common pitch deg": {
+      "limit": 0.957877169751181,
+      "healthy": 5.630344302653979,
+      "damaged": 5.548676071153486
+     },
+     "pitch of blade 1 against the others deg": {
+      "limit": 0.16402369199692213,
+      "healthy": 0.0315601482650103,
+      "damaged": -0.0033217892555097023
+     },
+     "target stiffness %": {
+      "limit": 1.932904504629222,
+      "healthy": 0.004274418440893157,
+      "damaged": -4.1953576007074975
+     },
+     "uniform stiffness %": {
+      "limit": 0.8880899412480981,
+      "healthy": -1.4813246648559608,
+      "damaged": -1.3750205440948797
+     },
+     "stiffness of the whole blade 1 %": {
+      "limit": 0.518235522284348,
+      "healthy": 0.05974969131197749,
+      "damaged": -1.0443744231528338
+     }
+    }
+   }
+  },
+  "8 m/s": {
+   "change_of_the_drivers": {
+    "rms_pitch_deg": 0.0,
+    "rms_torque_knm": 0.002128553848640426,
+    "rms_rotor_speed_rpm": 0.00040767089636184895,
+    "largest_azimuth_deg": 0.26003270000001066
+   },
+   "response": {
+    "blade_1": {
+     "B1N049_TDxr": {
+      "native_rms": 0.04480146324997268,
+      "model_rms": 0.04431196671796346,
+      "relative_error": 0.012204863352211083,
+      "correlation": 0.9993786802724763,
+      "slow_part": {
+       "native_rms": 0.04479297226688911,
+       "relative_error": 0.01145025207949314
+      }
+     },
+     "B1N049_TDyr": {
+      "native_rms": 0.007372621364605001,
+      "model_rms": 0.0076507366007181376,
+      "relative_error": 0.3605587821477704,
+      "correlation": 0.8790061292753393,
+      "slow_part": {
+       "native_rms": 0.006588600575478104,
+       "relative_error": 0.08942277512878608
+      }
+     },
+     "B1N025_TDxr": {
+      "native_rms": 0.004225515577811791,
+      "model_rms": 0.004107912698540819,
+      "relative_error": 0.03103560884236328,
+      "correlation": 0.995545810118911,
+      "slow_part": {
+       "native_rms": 0.004223703232464642,
+       "relative_error": 0.028174566508619884
+      }
+     },
+     "B1N025_TDyr": {
+      "native_rms": 0.001144114808682084,
+      "model_rms": 0.0011298120974759592,
+      "relative_error": 0.5399272603169942,
+      "correlation": 0.7978799682193021,
+      "slow_part": {
+       "native_rms": 0.000830678894204651,
+       "relative_error": 0.06712368780978459
+      }
+     },
+     "B1N025_MyL": {
+      "native_rms": 3673.3873301084436,
+      "model_rms": 3643.3265374459693,
+      "relative_error": 0.05339027970981955,
+      "correlation": 0.985092236099722,
+      "slow_part": {
+       "native_rms": 3634.9866754464397,
+       "relative_error": 0.01715463547280515
+      }
+     }
+    },
+    "native_response_read_with_the_model_response_percent": {
+     "flap": -5.044288322050857,
+     "edge": -4.571317727614928,
+     "flap and edge": -4.683822274151294
+    },
+    "fast_share_of_the_weighted_square_percent": {
+     "flap": 0.19710904119167907,
+     "edge": 5.128698494534807,
+     "flap and edge": 4.070622051631522
+    }
+   },
+   "readings": {
+    "flap, rotor speed": {
+     "mean wind m/s": {
+      "limit": 0.04881370146308568,
+      "healthy": -0.003145706921579353,
+      "damaged": -0.002976822862768497
+     },
+     "vertical shear m/s": {
+      "limit": 0.14755859641403554,
+      "healthy": -0.08402835088189524,
+      "damaged": -0.09283746675908724
+     },
+     "common pitch deg": {
+      "limit": 0.5029578644607922,
+      "healthy": -0.4035471708427867,
+      "damaged": -0.34186469078817416
+     },
+     "pitch of blade 1 against the others deg": {
+      "limit": 0.4583798279859912,
+      "healthy": -0.5479267386275264,
+      "damaged": -0.5684937282032383
+     },
+     "target stiffness %": {
+      "limit": 12.10728402664622,
+      "healthy": 14.686440377662297,
+      "damaged": 10.04468456581171
+     },
+     "uniform stiffness %": {
+      "limit": 2.6898210691396036,
+      "healthy": -1.0148428532259173,
+      "damaged": -1.719531725688496
+     },
+     "stiffness of the whole blade 1 %": {
+      "limit": 3.700278751232488,
+      "healthy": -2.7508702585645746,
+      "damaged": -3.826121422378364
+     }
+    },
+    "edge, rotor speed": {
+     "mean wind m/s": {
+      "limit": 0.05104408983834401,
+      "healthy": 0.0047505498201558805,
+      "damaged": 0.004962308453696276
+     },
+     "vertical shear m/s": {
+      "limit": 0.10003271724976759,
+      "healthy": -0.07510489357415137,
+      "damaged": -0.07340329696493209
+     },
+     "common pitch deg": {
+      "limit": 0.1641528185719282,
+      "healthy": 0.07203969542097009,
+      "damaged": 0.04474491591642048
+     },
+     "pitch of blade 1 against the others deg": {
+      "limit": 0.1168807334967609,
+      "healthy": 0.0501749688895351,
+      "damaged": 0.030234355893803536
+     },
+     "target stiffness %": {
+      "limit": 2.631841154087691,
+      "healthy": -1.6135710521566047,
+      "damaged": -5.96108700055178
+     },
+     "uniform stiffness %": {
+      "limit": 1.1295074436124648,
+      "healthy": -0.466013232584194,
+      "damaged": -0.3893927441506125
+     },
+     "stiffness of the whole blade 1 %": {
+      "limit": 0.723771201719483,
+      "healthy": -0.38693678606500603,
+      "damaged": -1.5427480393826531
+     }
+    },
+    "flap and edge, rotor speed": {
+     "mean wind m/s": {
+      "limit": 0.048282750783906744,
+      "healthy": -0.0020010645692679382,
+      "damaged": -0.001794963783304623
+     },
+     "vertical shear m/s": {
+      "limit": 0.08988928364647711,
+      "healthy": -0.131789700222237,
+      "damaged": -0.13333703620853118
+     },
+     "common pitch deg": {
+      "limit": 0.24336637136348174,
+      "healthy": 0.8840139797928199,
+      "damaged": 0.8798063982047408
+     },
+     "pitch of blade 1 against the others deg": {
+      "limit": 0.10260242627255242,
+      "healthy": 0.004962744210265643,
+      "damaged": -0.020571818461995045
+     },
+     "target stiffness %": {
+      "limit": 1.923871597881405,
+      "healthy": -0.15242599617979646,
+      "damaged": -4.558875268025088
+     },
+     "uniform stiffness %": {
+      "limit": 0.8207564652331626,
+      "healthy": -1.4060354918229705,
+      "damaged": -1.3590683627131703
+     },
+     "stiffness of the whole blade 1 %": {
+      "limit": 0.5100783319127229,
+      "healthy": -0.08051869244177379,
+      "damaged": -1.227552728712296
+     }
+    },
+    "flap": {
+     "mean wind m/s": {
+      "limit": 0.550051117711284,
+      "healthy": -4.236005240108337,
+      "damaged": -4.279770201566616
+     },
+     "vertical shear m/s": {
+      "limit": 0.45646844088619776,
+      "healthy": -0.8480815617176598,
+      "damaged": -0.8522310052004946
+     },
+     "common pitch deg": {
+      "limit": 1.060190174639196,
+      "healthy": -7.6767018168899,
+      "damaged": -7.680491656618098
+     },
+     "pitch of blade 1 against the others deg": {
+      "limit": 0.4945149666272245,
+      "healthy": -0.6263952711232743,
+      "damaged": -0.6409008890937852
+     },
+     "target stiffness %": {
+      "limit": 13.068530284884396,
+      "healthy": 16.533117481177612,
+      "damaged": 11.73045735614854
+     },
+     "uniform stiffness %": {
+      "limit": 2.8888247667043707,
+      "healthy": -5.051525412175708,
+      "damaged": -5.879925725026184
+     },
+     "stiffness of the whole blade 1 %": {
+      "limit": 3.955018120224719,
+      "healthy": -3.657605799583609,
+      "damaged": -4.72820577431275
+     }
+    },
+    "edge": {
+     "mean wind m/s": {
+      "limit": 0.9220809971993118,
+      "healthy": -1.810524243701206,
+      "damaged": -1.7512997185899264
+     },
+     "vertical shear m/s": {
+      "limit": 0.6303627778983949,
+      "healthy": 0.1889146507853865,
+      "damaged": 0.1794665492766632
+     },
+     "common pitch deg": {
+      "limit": 1.84268720482576,
+      "healthy": -3.7393635908970695,
+      "damaged": -3.642039441634278
+     },
+     "pitch of blade 1 against the others deg": {
+      "limit": 0.11995506462456777,
+      "healthy": 0.035133925328463024,
+      "damaged": 0.01498709029666876
+     },
+     "target stiffness %": {
+      "limit": 2.7069791548710733,
+      "healthy": -1.456090323373679,
+      "damaged": -5.801266339430656
+     },
+     "uniform stiffness %": {
+      "limit": 1.155521978530426,
+      "healthy": -0.6848957177154957,
+      "damaged": -0.5978646427634106
+     },
+     "stiffness of the whole blade 1 %": {
+      "limit": 0.7451587044340452,
+      "healthy": -0.33015511174446344,
+      "damaged": -1.4870585740007058
+     }
+    },
+    "flap and edge": {
+     "mean wind m/s": {
+      "limit": 0.4223282553036105,
+      "healthy": -2.4179608160152273,
+      "damaged": -2.4407550084426886
+     },
+     "vertical shear m/s": {
+      "limit": 0.26433351428444574,
+      "healthy": -0.2678144148798188,
+      "damaged": -0.2792466127008467
+     },
+     "common pitch deg": {
+      "limit": 0.8285460148145773,
+      "healthy": -3.686811405715918,
+      "damaged": -3.732592019317022
+     },
+     "pitch of blade 1 against the others deg": {
+      "limit": 0.10348416022945735,
+      "healthy": -0.02130696299468708,
+      "damaged": -0.04705831139562562
+     },
+     "target stiffness %": {
+      "limit": 1.930105032927169,
+      "healthy": 0.3507065653819428,
+      "damaged": -4.050423048692986
+     },
+     "uniform stiffness %": {
+      "limit": 0.8608411623185521,
+      "healthy": -1.11582586483111,
+      "damaged": -1.0567001260527529
+     },
+     "stiffness of the whole blade 1 %": {
+      "limit": 0.5112359060628678,
+      "healthy": -0.014554991793790828,
+      "damaged": -1.1615126419321133
+     }
+    }
+   }
+  },
+  "11 m/s": {
+   "change_of_the_drivers": {
+    "rms_pitch_deg": 0.003848585144103092,
+    "rms_torque_knm": 0.016305676109089548,
+    "rms_rotor_speed_rpm": 0.0007430670971634228,
+    "largest_azimuth_deg": 0.27853399999912654
+   },
+   "response": {
+    "blade_1": {
+     "B1N049_TDxr": {
+      "native_rms": 0.0640113162011298,
+      "model_rms": 0.06303368308789231,
+      "relative_error": 0.01861320867832605,
+      "correlation": 0.9983174106748629,
+      "slow_part": {
+       "native_rms": 0.06399836271054869,
+       "relative_error": 0.017091142683915893
+      }
+     },
+     "B1N049_TDyr": {
+      "native_rms": 0.009899572765781276,
+      "model_rms": 0.009657933792692357,
+      "relative_error": 0.3349903636612373,
+      "correlation": 0.8457680206826548,
+      "slow_part": {
+       "native_rms": 0.008889946927814498,
+       "relative_error": 0.055554614760561116
+      }
+     },
+     "B1N025_TDxr": {
+      "native_rms": 0.006128617784253547,
+      "model_rms": 0.005776394259398881,
+      "relative_error": 0.06115335680970445,
+      "correlation": 0.9918853363482069,
+      "slow_part": {
+       "native_rms": 0.006124742394185063,
+       "relative_error": 0.058103900549922385
+      }
+     },
+     "B1N025_TDyr": {
+      "native_rms": 0.0014780185257174657,
+      "model_rms": 0.0012610329388215154,
+      "relative_error": 0.5173108381620276,
+      "correlation": 0.7620307353345204,
+      "slow_part": {
+       "native_rms": 0.0010793630524272035,
+       "relative_error": 0.06676828047405103
+      }
+     },
+     "B1N025_MyL": {
+      "native_rms": 10027.508556059192,
+      "model_rms": 9840.814667246412,
+      "relative_error": 0.04830568585587987,
+      "correlation": 0.9811877554390326,
+      "slow_part": {
+       "native_rms": 9967.215002708692,
+       "relative_error": 0.026716156676446876
+      }
+     }
+    },
+    "native_response_read_with_the_model_response_percent": {
+     "flap": -5.052832618093504,
+     "edge": -4.729519591939957,
+     "flap and edge": -4.7618410572243866
+    },
+    "fast_share_of_the_weighted_square_percent": {
+     "flap": 0.3681594215279122,
+     "edge": 4.4170576312802385,
+     "flap and edge": 3.135815801859952
+    }
+   },
+   "readings": {
+    "flap, rotor speed": {
+     "mean wind m/s": {
+      "limit": 0.0656333168827203,
+      "healthy": 0.0066471748508425115,
+      "damaged": 0.007504915919011118
+     },
+     "vertical shear m/s": {
+      "limit": 0.142113415729545,
+      "healthy": -0.14500018643037052,
+      "damaged": -0.1474879249346484
+     },
+     "common pitch deg": {
+      "limit": 0.2678513448806358,
+      "healthy": 0.4071561438261211,
+      "damaged": 0.4261430940925225
+     },
+     "pitch of blade 1 against the others deg": {
+      "limit": 0.22406593802048627,
+      "healthy": -0.08556172431815237,
+      "damaged": -0.09468126227998161
+     },
+     "target stiffness %": {
+      "limit": 6.981004260387668,
+      "healthy": 3.168237495611281,
+      "damaged": -1.734911948493036
+     },
+     "uniform stiffness %": {
+      "limit": 1.9378849590546297,
+      "healthy": -5.194461343097284,
+      "damaged": -5.466780857795287
+     },
+     "stiffness of the whole blade 1 %": {
+      "limit": 2.018761658009544,
+      "healthy": -1.8086796917671066,
+      "damaged": -3.173962515605434
+     }
+    },
+    "edge, rotor speed": {
+     "mean wind m/s": {
+      "limit": 0.06576298572127728,
+      "healthy": -0.011498520667729915,
+      "damaged": -0.01207893745775888
+     },
+     "vertical shear m/s": {
+      "limit": 0.11685743569906643,
+      "healthy": 0.012818678788188726,
+      "damaged": 0.01615701315163674
+     },
+     "common pitch deg": {
+      "limit": 0.14402459492317254,
+      "healthy": 0.018023247697167982,
+      "damaged": -0.0036025654109488048
+     },
+     "pitch of blade 1 against the others deg": {
+      "limit": 0.12125094000016205,
+      "healthy": 0.046575001716334136,
+      "damaged": 0.034831567202719994
+     },
+     "target stiffness %": {
+      "limit": 4.043688133017029,
+      "healthy": -1.3298469067627918,
+      "damaged": -5.863724452172978
+     },
+     "uniform stiffness %": {
+      "limit": 0.9875453768919629,
+      "healthy": -0.9414811806712754,
+      "damaged": -0.8190933302563395
+     },
+     "stiffness of the whole blade 1 %": {
+      "limit": 1.0993693114562788,
+      "healthy": 0.14816186145070365,
+      "damaged": -0.9210910619441852
+     }
+    },
+    "flap and edge, rotor speed": {
+     "mean wind m/s": {
+      "limit": 0.06480402505755004,
+      "healthy": 0.023184217683344714,
+      "damaged": 0.023155362079892276
+     },
+     "vertical shear m/s": {
+      "limit": 0.10197485005883525,
+      "healthy": -0.13902723555474605,
+      "damaged": -0.14030669849673696
+     },
+     "common pitch deg": {
+      "limit": 0.1515820993321762,
+      "healthy": 0.915855871087905,
+      "damaged": 0.9149655749530808
+     },
+     "pitch of blade 1 against the others deg": {
+      "limit": 0.08076342521005489,
+      "healthy": -0.0052808857697790035,
+      "damaged": -0.009808318093377094
+     },
+     "target stiffness %": {
+      "limit": 2.017760432461632,
+      "healthy": 0.4453644263637244,
+      "damaged": -4.369847153383642
+     },
+     "uniform stiffness %": {
+      "limit": 0.7604629842779287,
+      "healthy": -1.5696316924093736,
+      "damaged": -1.512532087977475
+     },
+     "stiffness of the whole blade 1 %": {
+      "limit": 0.5302662884360321,
+      "healthy": 0.10085078531845282,
+      "damaged": -1.1228556499068785
+     }
+    },
+    "flap": {
+     "mean wind m/s": {
+      "limit": 0.6329537936510081,
+      "healthy": -6.038975996170748,
+      "damaged": -6.137593149227678
+     },
+     "vertical shear m/s": {
+      "limit": 0.44215767045487997,
+      "healthy": -0.10649480108745181,
+      "damaged": -0.10340851376009712
+     },
+     "common pitch deg": {
+      "limit": 0.8251366790059083,
+      "healthy": -6.865104715149123,
+      "damaged": -6.943442611603029
+     },
+     "pitch of blade 1 against the others deg": {
+      "limit": 0.22901115787714618,
+      "healthy": -0.07399419291499082,
+      "damaged": -0.08039967016347643
+     },
+     "target stiffness %": {
+      "limit": 7.141025809749187,
+      "healthy": 2.690756159307377,
+      "damaged": -2.300591428292796
+     },
+     "uniform stiffness %": {
+      "limit": 2.6442044853918705,
+      "healthy": -10.662049839811903,
+      "damaged": -11.248451162806461
+     },
+     "stiffness of the whole blade 1 %": {
+      "limit": 2.0750464644682856,
+      "healthy": -0.18060802430171513,
+      "damaged": -1.5477016498214322
+     }
+    },
+    "edge": {
+     "mean wind m/s": {
+      "limit": 0.8531905585900504,
+      "healthy": -1.7003887446056851,
+      "damaged": -1.6864239551686206
+     },
+     "vertical shear m/s": {
+      "limit": 0.5984793570319167,
+      "healthy": 0.9195535842235829,
+      "damaged": 0.9049995430092478
+     },
+     "common pitch deg": {
+      "limit": 1.189167715630388,
+      "healthy": -2.697030739102347,
+      "damaged": -2.6921760937802444
+     },
+     "pitch of blade 1 against the others deg": {
+      "limit": 0.12340085582070492,
+      "healthy": 0.05602587597990063,
+      "damaged": 0.04406782788797873
+     },
+     "target stiffness %": {
+      "limit": 4.112130767136217,
+      "healthy": -1.7771565054514733,
+      "damaged": -6.301675397408104
+     },
+     "uniform stiffness %": {
+      "limit": 1.0205145777631153,
+      "healthy": -0.6435366743356896,
+      "damaged": -0.5218695014594047
+     },
+     "stiffness of the whole blade 1 %": {
+      "limit": 1.1108472931806532,
+      "healthy": -0.12321417445580884,
+      "damaged": -1.1865329137872802
+     }
+    },
+    "flap and edge": {
+     "mean wind m/s": {
+      "limit": 0.49520530866195595,
+      "healthy": -3.354963428375671,
+      "damaged": -3.39494555550267
+     },
+     "vertical shear m/s": {
+      "limit": 0.22405980923253704,
+      "healthy": -0.31172307104161995,
+      "damaged": -0.32629658070176437
+     },
+     "common pitch deg": {
+      "limit": 0.6227028787770826,
+      "healthy": -3.1458001399414877,
+      "damaged": -3.19424801121965
+     },
+     "pitch of blade 1 against the others deg": {
+      "limit": 0.08101081920191454,
+      "healthy": -0.03216035090351706,
+      "damaged": -0.037166638650264955
+     },
+     "target stiffness %": {
+      "limit": 2.0300980249887717,
+      "healthy": 1.6115179467812482,
+      "damaged": -3.183097170105027
+     },
+     "uniform stiffness %": {
+      "limit": 0.794546513019528,
+      "healthy": -1.4773211382435685,
+      "damaged": -1.4089683504999773
+     },
+     "stiffness of the whole blade 1 %": {
+      "limit": 0.533942044285728,
+      "healthy": 0.429442402543331,
+      "damaged": -0.791964858835164
+     }
+    }
+   }
+  },
+  "14 m/s": {
+   "change_of_the_drivers": {
+    "rms_pitch_deg": 0.004071297410144903,
+    "rms_torque_knm": 0.0009598693365034049,
+    "rms_rotor_speed_rpm": 0.00035383092885313776,
+    "largest_azimuth_deg": 0.024635299999772542
+   },
+   "response": {
+    "blade_1": {
+     "B1N049_TDxr": {
+      "native_rms": 0.03432823608128386,
+      "model_rms": 0.033547372530471,
+      "relative_error": 0.03221359550719538,
+      "correlation": 0.9972063835031253,
+      "slow_part": {
+       "native_rms": 0.03428762772958204,
+       "relative_error": 0.025648250699901762
+      }
+     },
+     "B1N049_TDyr": {
+      "native_rms": 0.013203853975107758,
+      "model_rms": 0.01133653454952367,
+      "relative_error": 0.8036847704721563,
+      "correlation": 0.5969260160244765,
+      "slow_part": {
+       "native_rms": 0.005652231751415776,
+       "relative_error": 0.11576261027000523
+      }
+     },
+     "B1N025_TDxr": {
+      "native_rms": 0.0032301013396826804,
+      "model_rms": 0.003077238900915395,
+      "relative_error": 0.08361286993928871,
+      "correlation": 0.9724297941427812,
+      "slow_part": {
+       "native_rms": 0.0032138874642260143,
+       "relative_error": 0.04769723562765627
+      }
+     },
+     "B1N025_TDyr": {
+      "native_rms": 0.0029301554948958585,
+      "model_rms": 0.002430833247313122,
+      "relative_error": 0.861346930650646,
+      "correlation": 0.5600782664217395,
+      "slow_part": {
+       "native_rms": 0.0007206078869955541,
+       "relative_error": 0.08867397010421285
+      }
+     },
+     "B1N025_MyL": {
+      "native_rms": 7959.6182230051,
+      "model_rms": 7996.421293139826,
+      "relative_error": 0.0927590522221066,
+      "correlation": 0.9542693152344043,
+      "slow_part": {
+       "native_rms": 7810.031213537552,
+       "relative_error": 0.021182258790457747
+      }
+     }
+    },
+    "native_response_read_with_the_model_response_percent": {
+     "flap": -5.065359534527276,
+     "edge": -4.45673750322128,
+     "flap and edge": -4.390713855834578
+    },
+    "fast_share_of_the_weighted_square_percent": {
+     "flap": 2.037925935943356,
+     "edge": 7.215300513788043,
+     "flap and edge": 5.771842514308533
+    }
+   },
+   "readings": {
+    "flap, rotor speed": {
+     "mean wind m/s": {
+      "limit": 0.09220957883738327,
+      "healthy": 0.033303355947992164,
+      "damaged": 0.03302680711279525
+     },
+     "vertical shear m/s": {
+      "limit": 0.23191629360252214,
+      "healthy": -0.02502942665373148,
+      "damaged": -0.0249448108460641
+     },
+     "common pitch deg": {
+      "limit": 0.1403168463819611,
+      "healthy": 0.1770773396957974,
+      "damaged": 0.1682628603616585
+     },
+     "pitch of blade 1 against the others deg": {
+      "limit": 0.13025005300591683,
+      "healthy": -0.13277953133448933,
+      "damaged": -0.1402793907013316
+     },
+     "target stiffness %": {
+      "limit": 10.43950385369994,
+      "healthy": 11.203397618616393,
+      "damaged": 6.630049971072211
+     },
+     "uniform stiffness %": {
+      "limit": 2.003918955231682,
+      "healthy": -7.056049541722846,
+      "damaged": -7.037601574483698
+     },
+     "stiffness of the whole blade 1 %": {
+      "limit": 2.983881348282903,
+      "healthy": -3.3434565711120956,
+      "damaged": -4.418237591414722
+     }
+    },
+    "edge, rotor speed": {
+     "mean wind m/s": {
+      "limit": 0.09358909316172674,
+      "healthy": 0.009641553905877523,
+      "damaged": 0.008449765074350687
+     },
+     "vertical shear m/s": {
+      "limit": 0.3067504225413356,
+      "healthy": -0.10358755083573101,
+      "damaged": -0.0998060453957877
+     },
+     "common pitch deg": {
+      "limit": 0.09176779282151165,
+      "healthy": -0.09716169356876098,
+      "damaged": -0.11675325788148053
+     },
+     "pitch of blade 1 against the others deg": {
+      "limit": 0.06445206852167201,
+      "healthy": 0.011345940523253885,
+      "damaged": -0.0009350173588080308
+     },
+     "target stiffness %": {
+      "limit": 3.039896650149047,
+      "healthy": -1.7725759470116915,
+      "damaged": -5.997324368515345
+     },
+     "uniform stiffness %": {
+      "limit": 0.9132810192635427,
+      "healthy": -0.8130834575026309,
+      "damaged": -0.6668857905651082
+     },
+     "stiffness of the whole blade 1 %": {
+      "limit": 0.8315144613844918,
+      "healthy": -0.23020008414123638,
+      "damaged": -1.304850824236103
+     }
+    },
+    "flap and edge, rotor speed": {
+     "mean wind m/s": {
+      "limit": 0.09140334266274541,
+      "healthy": 0.05643989525592049,
+      "damaged": 0.05607460165122689
+     },
+     "vertical shear m/s": {
+      "limit": 0.14428665829743947,
+      "healthy": -0.22882016430612484,
+      "damaged": -0.2285039825116904
+     },
+     "common pitch deg": {
+      "limit": 0.09826114813843703,
+      "healthy": 0.6394306811503178,
+      "damaged": 0.6296498674192511
+     },
+     "pitch of blade 1 against the others deg": {
+      "limit": 0.06052636955613658,
+      "healthy": -0.029505685396284113,
+      "damaged": -0.03989598498117158
+     },
+     "target stiffness %": {
+      "limit": 2.175489589622499,
+      "healthy": 0.9760555587757711,
+      "damaged": -3.3215438679899147
+     },
+     "uniform stiffness %": {
+      "limit": 0.7561097999195938,
+      "healthy": -0.8459562544349143,
+      "damaged": -0.7497926314052961
+     },
+     "stiffness of the whole blade 1 %": {
+      "limit": 0.6004284815779468,
+      "healthy": 0.06959235174186573,
+      "damaged": -1.058671860339578
+     }
+    },
+    "flap": {
+     "mean wind m/s": {
+      "limit": 1.5749027632182682,
+      "healthy": 4.39117692420224,
+      "damaged": 4.357740176434603
+     },
+     "vertical shear m/s": {
+      "limit": 0.3064762014347466,
+      "healthy": 0.059960175604176,
+      "damaged": 0.06025755619458722
+     },
+     "common pitch deg": {
+      "limit": 1.3666655611203784,
+      "healthy": 4.024521150056098,
+      "damaged": 3.9918451863146975
+     },
+     "pitch of blade 1 against the others deg": {
+      "limit": 0.13790171005093976,
+      "healthy": -0.07150088596905446,
+      "damaged": -0.07613509113055478
+     },
+     "target stiffness %": {
+      "limit": 11.134665158979223,
+      "healthy": 5.761068030882546,
+      "damaged": 0.9362274171829199
+     },
+     "uniform stiffness %": {
+      "limit": 2.549361404211018,
+      "healthy": -9.881699041737388,
+      "damaged": -9.934486967474975
+     },
+     "stiffness of the whole blade 1 %": {
+      "limit": 3.1431620820496837,
+      "healthy": -2.658930836469778,
+      "damaged": -3.797606955118181
+     }
+    },
+    "edge": {
+     "mean wind m/s": {
+      "limit": 1.3685597495544968,
+      "healthy": 10.811028837990762,
+      "damaged": 10.800432287837188
+     },
+     "vertical shear m/s": {
+      "limit": 0.38386348458699027,
+      "healthy": -0.0709848900848778,
+      "damaged": -0.06440436361473123
+     },
+     "common pitch deg": {
+      "limit": 1.3045973657154375,
+      "healthy": 10.121815646814188,
+      "damaged": 10.091756059119797
+     },
+     "pitch of blade 1 against the others deg": {
+      "limit": 0.0648861528150447,
+      "healthy": -0.012635998609602371,
+      "damaged": -0.024924705896465477
+     },
+     "target stiffness %": {
+      "limit": 3.0764563293391376,
+      "healthy": -0.22072221933809733,
+      "damaged": -4.449087219794302
+     },
+     "uniform stiffness %": {
+      "limit": 0.947905452342737,
+      "healthy": -1.211496575577915,
+      "damaged": -1.0637599279641394
+     },
+     "stiffness of the whole blade 1 %": {
+      "limit": 0.8389259584152221,
+      "healthy": 0.04728051126313204,
+      "damaged": -1.0322169542770985
+     }
+    },
+    "flap and edge": {
+     "mean wind m/s": {
+      "limit": 0.8121799722884618,
+      "healthy": 4.525336630829337,
+      "damaged": 4.506570563378114
+     },
+     "vertical shear m/s": {
+      "limit": 0.2000422565154578,
+      "healthy": -0.31801034269704564,
+      "damaged": -0.31908637553792063
+     },
+     "common pitch deg": {
+      "limit": 0.6953190059124357,
+      "healthy": 4.604896517385846,
+      "damaged": 4.580557518583107
+     },
+     "pitch of blade 1 against the others deg": {
+      "limit": 0.060640708450972323,
+      "healthy": -0.017214608352370306,
+      "damaged": -0.027549000484396517
+     },
+     "target stiffness %": {
+      "limit": 2.1972919960328405,
+      "healthy": -0.8090777846726516,
+      "damaged": -5.107271643228239
+     },
+     "uniform stiffness %": {
+      "limit": 0.7744672179161536,
+      "healthy": -1.1389037883341908,
+      "damaged": -1.0475683768662694
+     },
+     "stiffness of the whole blade 1 %": {
+      "limit": 0.6048178098519783,
+      "healthy": -0.2918343814780868,
+      "damaged": -1.417250349540892
+     }
+    }
+   }
+  },
+  "18 m/s": {
+   "change_of_the_drivers": {
+    "rms_pitch_deg": 0.004874491441194717,
+    "rms_torque_knm": 0.0017893358548447032,
+    "rms_rotor_speed_rpm": 0.0006892138992964728,
+    "largest_azimuth_deg": 0.045951850000164995
+   },
+   "response": {
+    "blade_1": {
+     "B1N049_TDxr": {
+      "native_rms": 0.017150317038748003,
+      "model_rms": 0.01673652748505088,
+      "relative_error": 0.08516109260524969,
+      "correlation": 0.9971433435586615,
+      "slow_part": {
+       "native_rms": 0.01694538959937124,
+       "relative_error": 0.06102553425491695
+      }
+     },
+     "B1N049_TDyr": {
+      "native_rms": 0.018576205098351232,
+      "model_rms": 0.021285897636629064,
+      "relative_error": 0.5452882122593777,
+      "correlation": 0.8791756169736396,
+      "slow_part": {
+       "native_rms": 0.004889691971675138,
+       "relative_error": 0.13431222311277832
+      }
+     },
+     "B1N025_TDxr": {
+      "native_rms": 0.0016343050146001915,
+      "model_rms": 0.0015837553214554643,
+      "relative_error": 0.10375864886505998,
+      "correlation": 0.996191692693759,
+      "slow_part": {
+       "native_rms": 0.0015984595908270936,
+       "relative_error": 0.07577474644380143
+      }
+     },
+     "B1N025_TDyr": {
+      "native_rms": 0.004379359024458559,
+      "model_rms": 0.005025413957710272,
+      "relative_error": 0.5549229578874499,
+      "correlation": 0.8752417096033206,
+      "slow_part": {
+       "native_rms": 0.0006941314751415807,
+       "relative_error": 0.09417416743528836
+      }
+     },
+     "B1N025_MyL": {
+      "native_rms": 7670.470138443965,
+      "model_rms": 7843.7152268236105,
+      "relative_error": 0.06923216677700442,
+      "correlation": 0.9897383570624044,
+      "slow_part": {
+       "native_rms": 7443.734762433017,
+       "relative_error": 0.032123713054892714
+      }
+     }
+    },
+    "native_response_read_with_the_model_response_percent": {
+     "flap": -4.775473012193209,
+     "edge": -4.379278181675877,
+     "flap and edge": -4.290222402072393
+    },
+    "fast_share_of_the_weighted_square_percent": {
+     "flap": 26.69817938073259,
+     "edge": 22.618117512087977,
+     "flap and edge": 18.42853715004171
+    }
+   },
+   "readings": {
+    "flap, rotor speed": {
+     "mean wind m/s": {
+      "limit": 0.11721909779942973,
+      "healthy": 0.0557008353783393,
+      "damaged": 0.053110180509832704
+     },
+     "vertical shear m/s": {
+      "limit": 0.5219139488736162,
+      "healthy": -0.07727593083517141,
+      "damaged": -0.07778752708095832
+     },
+     "common pitch deg": {
+      "limit": 0.09249453220646359,
+      "healthy": 0.11853581837488529,
+      "damaged": 0.11165297941854421
+     },
+     "pitch of blade 1 against the others deg": {
+      "limit": 0.07775216297202114,
+      "healthy": -0.010356456380166265,
+      "damaged": -0.014649896120719227
+     },
+     "target stiffness %": {
+      "limit": 8.737080769438299,
+      "healthy": 8.873935747360434,
+      "damaged": 4.866973983503015
+     },
+     "uniform stiffness %": {
+      "limit": 1.7048933185188064,
+      "healthy": -5.948256784106098,
+      "damaged": -5.885247771673076
+     },
+     "stiffness of the whole blade 1 %": {
+      "limit": 2.412072176841699,
+      "healthy": -2.569329337842837,
+      "damaged": -3.4824593058549698
+     }
+    },
+    "edge, rotor speed": {
+     "mean wind m/s": {
+      "limit": 0.11955286255332719,
+      "healthy": 0.021219825858907547,
+      "damaged": 0.018432127862078325
+     },
+     "vertical shear m/s": {
+      "limit": 0.5961132340610813,
+      "healthy": -0.2382001905985256,
+      "damaged": -0.22530096064508792
+     },
+     "common pitch deg": {
+      "limit": 0.09009621651231664,
+      "healthy": -0.03890063626515225,
+      "damaged": -0.047118516845612725
+     },
+     "pitch of blade 1 against the others deg": {
+      "limit": 0.06816768384392273,
+      "healthy": 0.017155020334130234,
+      "damaged": 0.012116558388645437
+     },
+     "target stiffness %": {
+      "limit": 3.3089752459628574,
+      "healthy": -1.0808063773605632,
+      "damaged": -5.100045632760631
+     },
+     "uniform stiffness %": {
+      "limit": 0.7402180711912074,
+      "healthy": -0.6801756039010197,
+      "damaged": -0.5919909816777282
+     },
+     "stiffness of the whole blade 1 %": {
+      "limit": 0.8936805991870862,
+      "healthy": 0.018397919049235822,
+      "damaged": -0.9921790423133278
+     }
+    },
+    "flap and edge, rotor speed": {
+     "mean wind m/s": {
+      "limit": 0.11643411062319509,
+      "healthy": 0.0691739898400612,
+      "damaged": 0.06629751846172355
+     },
+     "vertical shear m/s": {
+      "limit": 0.3601292073596336,
+      "healthy": -0.43733630642654464,
+      "damaged": -0.4298280228487628
+     },
+     "common pitch deg": {
+      "limit": 0.08665718302605958,
+      "healthy": 0.3713050676368236,
+      "damaged": 0.3634009780285794
+     },
+     "pitch of blade 1 against the others deg": {
+      "limit": 0.06770541891611945,
+      "healthy": -0.0018129022661111677,
+      "damaged": -0.007801159254114036
+     },
+     "target stiffness %": {
+      "limit": 2.2289077988137445,
+      "healthy": 0.7085682927428332,
+      "damaged": -3.3445569273134526
+     },
+     "uniform stiffness %": {
+      "limit": 0.5946030654478056,
+      "healthy": -0.7239178223305558,
+      "damaged": -0.6267118953407089
+     },
+     "stiffness of the whole blade 1 %": {
+      "limit": 0.6210092992123489,
+      "healthy": -0.11022733666687112,
+      "damaged": -1.1756891015010125
+     }
+    },
+    "flap": {
+     "mean wind m/s": {
+      "limit": 1.7509365008129294,
+      "healthy": 8.68328379122025,
+      "damaged": 8.663667141736871
+     },
+     "vertical shear m/s": {
+      "limit": 0.5516554139141381,
+      "healthy": -0.08866684446484335,
+      "damaged": -0.08878032066735958
+     },
+     "common pitch deg": {
+      "limit": 1.4745659250238718,
+      "healthy": 7.377079766926851,
+      "damaged": 7.356893691867688
+     },
+     "pitch of blade 1 against the others deg": {
+      "limit": 0.07921834428198488,
+      "healthy": -0.0004563304439014447,
+      "damaged": -0.003928174822328098
+     },
+     "target stiffness %": {
+      "limit": 9.890533722506499,
+      "healthy": 3.6538770629064783,
+      "damaged": -0.5808605912855871
+     },
+     "uniform stiffness %": {
+      "limit": 1.97999233824032,
+      "healthy": -6.427836072746757,
+      "damaged": -6.400017794044183
+     },
+     "stiffness of the whole blade 1 %": {
+      "limit": 2.784827201160617,
+      "healthy": -2.266050346931287,
+      "damaged": -3.226680798140105
+     }
+    },
+    "edge": {
+     "mean wind m/s": {
+      "limit": 1.6471290790416202,
+      "healthy": 13.851655407168593,
+      "damaged": 13.859259833915186
+     },
+     "vertical shear m/s": {
+      "limit": 0.6340930784576301,
+      "healthy": -0.04183557470575767,
+      "damaged": -0.026529321834934172
+     },
+     "common pitch deg": {
+      "limit": 1.426434927178731,
+      "healthy": 11.940940260314377,
+      "damaged": 11.943608400379588
+     },
+     "pitch of blade 1 against the others deg": {
+      "limit": 0.06856109046041309,
+      "healthy": 0.010466167276544189,
+      "damaged": 0.00565974657339525
+     },
+     "target stiffness %": {
+      "limit": 3.3725289890517223,
+      "healthy": -1.60680983065797,
+      "damaged": -5.651833790928352
+     },
+     "uniform stiffness %": {
+      "limit": 0.7657866470411915,
+      "healthy": -1.121798616650759,
+      "damaged": -1.0378866507302371
+     },
+     "stiffness of the whole blade 1 %": {
+      "limit": 0.9116620951078885,
+      "healthy": -0.34426309146423273,
+      "damaged": -1.362828965750885
+     }
+    },
+    "flap and edge": {
+     "mean wind m/s": {
+      "limit": 0.8835571171199773,
+      "healthy": 6.607244452750502,
+      "damaged": 6.596805501213565
+     },
+     "vertical shear m/s": {
+      "limit": 0.36859306368065803,
+      "healthy": -0.5721399059348781,
+      "damaged": -0.5646862732304249
+     },
+     "common pitch deg": {
+      "limit": 0.7497647231804231,
+      "healthy": 5.986909168688397,
+      "damaged": 5.975039730389293
+     },
+     "pitch of blade 1 against the others deg": {
+      "limit": 0.06798124930564477,
+      "healthy": 0.01326623645372274,
+      "damaged": 0.007471510781317093
+     },
+     "target stiffness %": {
+      "limit": 2.276432230036021,
+      "healthy": -2.3036591236607276,
+      "damaged": -6.3661275875759555
+     },
+     "uniform stiffness %": {
+      "limit": 0.6082315963017073,
+      "healthy": -1.0568112868954473,
+      "damaged": -0.9605548971985695
+     },
+     "stiffness of the whole blade 1 %": {
+      "limit": 0.6306923810172748,
+      "healthy": -0.6683229231564343,
+      "damaged": -1.7296701715390732
+     }
+    }
+   }
+  }
+ },
+ "separated": {
+  "flap, rotor speed": {
+   "below_all_healthy": [
+    false,
+    false,
+    true,
+    false,
+    false
+   ],
+   "change_exceeds_the_limit": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ]
+  },
+  "edge, rotor speed": {
+   "below_all_healthy": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "change_exceeds_the_limit": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  "flap and edge, rotor speed": {
+   "below_all_healthy": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "change_exceeds_the_limit": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  "flap": {
+   "below_all_healthy": [
+    false,
+    false,
+    true,
+    true,
+    true
+   ],
+   "change_exceeds_the_limit": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ]
+  },
+  "edge": {
+   "below_all_healthy": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "change_exceeds_the_limit": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  "flap and edge": {
+   "below_all_healthy": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "change_exceeds_the_limit": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  }
+ },
+ "separated_by_the_criterion": true
+}
