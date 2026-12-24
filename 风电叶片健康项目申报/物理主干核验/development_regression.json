@@ -1,0 +1,136 @@
+{
+  "fortran_s73.json": {
+    "changed_numbers": 392,
+    "changed_flags": 0,
+    "largest_absolute_change": {
+      "field": [
+        "derivatives_and_restart",
+        "free rotor",
+        "tangent, drivers",
+        "largest_absolute_error"
+      ],
+      "reference": 6.51810794227714e-09,
+      "regression": 4.676428383421083e-09,
+      "absolute_difference": 1.8416795588560575e-09
+    },
+    "max_threshold_error_change": 8.695821840376539e-14,
+    "largest_difference_from_offline_equations": {
+      "tip_flap": 3.597122599785507e-14,
+      "tip_edge": 1.0685896612017132e-14,
+      "station_25_flap": 4.829470157119431e-15,
+      "station_25_edge": 2.536165721878092e-15,
+      "tip_flap_velocity": 1.103006574965093e-13,
+      "tip_edge_velocity": 4.8405723873656825e-14
+    },
+    "standstill_at_90_deg": {
+      "tip_flap": {
+        "mean_m": 0.17770020893206076,
+        "largest_change_m": 4.884981308350689e-15
+      },
+      "tip_edge": {
+        "mean_m": -0.43226113257064475,
+        "largest_change_m": 6.106226635438361e-16
+      }
+    }
+  },
+  "fortran_s91.json": {
+    "changed_numbers": 393,
+    "changed_flags": 0,
+    "largest_absolute_change": {
+      "field": [
+        "derivatives_and_restart",
+        "free rotor",
+        "tangent, drivers",
+        "largest_value"
+      ],
+      "reference": 0.9027369344716262,
+      "regression": 0.9027369321790156,
+      "absolute_difference": 2.2926105458509483e-09
+    },
+    "max_threshold_error_change": 8.949785357259543e-14,
+    "largest_difference_from_offline_equations": {
+      "tip_flap": 4.1744385725905886e-14,
+      "tip_edge": 9.46465128492946e-15,
+      "station_25_flap": 6.161737786669619e-15,
+      "station_25_edge": 2.204833537966522e-15,
+      "tip_flap_velocity": 1.4810375148499588e-13,
+      "tip_edge_velocity": 4.529709940470639e-14
+    },
+    "standstill_at_90_deg": {
+      "tip_flap": {
+        "mean_m": 0.17770020893206076,
+        "largest_change_m": 4.884981308350689e-15
+      },
+      "tip_edge": {
+        "mean_m": -0.43226113257064475,
+        "largest_change_m": 6.106226635438361e-16
+      }
+    }
+  },
+  "fortran_s137.json": {
+    "changed_numbers": 392,
+    "changed_flags": 0,
+    "largest_absolute_change": {
+      "field": [
+        "derivatives_and_restart",
+        "free rotor",
+        "tangent, drivers",
+        "largest_value"
+      ],
+      "reference": 0.9267370102483684,
+      "regression": 0.9267370046195377,
+      "absolute_difference": 5.628830734849544e-09
+    },
+    "max_threshold_error_change": 1.6947554470903015e-13,
+    "largest_difference_from_offline_equations": {
+      "tip_flap": 3.3306690738754696e-14,
+      "tip_edge": 8.992806499463768e-15,
+      "station_25_flap": 4.6629367034256575e-15,
+      "station_25_edge": 2.373101715136272e-15,
+      "tip_flap_velocity": 1.1446399383885364e-13,
+      "tip_edge_velocity": 5.031391969723131e-14
+    },
+    "standstill_at_90_deg": {
+      "tip_flap": {
+        "mean_m": 0.17770020893206076,
+        "largest_change_m": 4.884981308350689e-15
+      },
+      "tip_edge": {
+        "mean_m": -0.43226113257064475,
+        "largest_change_m": 6.106226635438361e-16
+      }
+    }
+  },
+  "coupled_s73.json": {
+    "changed_numbers": 0,
+    "changed_flags": 0
+  },
+  "coupled_s91.json": {
+    "changed_numbers": 0,
+    "changed_flags": 0
+  },
+  "coupled_s137.json": {
+    "changed_numbers": 0,
+    "changed_flags": 0
+  },
+  "tangent_checks.json": {
+    "changed_numbers": 0,
+    "changed_flags": 0
+  },
+  "moment_output_checks.json": {
+    "changed_numbers": 128,
+    "changed_flags": 0,
+    "largest_absolute_change": {
+      "field": [
+        "free rotor with its own loads",
+        "137",
+        "integral of the outboard loads",
+        "0.05-1 s",
+        "healthy_rmse_nm"
+      ],
+      "reference": 73253.9535067141,
+      "regression": 73253.9535067062,
+      "absolute_difference": 7.9016899690032e-09
+    }
+  }
+}
