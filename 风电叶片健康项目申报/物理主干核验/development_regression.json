@@ -100,37 +100,5 @@
         "largest_change_m": 6.106226635438361e-16
       }
     }
-  },
-  "coupled_s73.json": {
-    "changed_numbers": 0,
-    "changed_flags": 0
-  },
-  "coupled_s91.json": {
-    "changed_numbers": 0,
-    "changed_flags": 0
-  },
-  "coupled_s137.json": {
-    "changed_numbers": 0,
-    "changed_flags": 0
-  },
-  "tangent_checks.json": {
-    "changed_numbers": 0,
-    "changed_flags": 0
-  },
-  "moment_output_checks.json": {
-    "changed_numbers": 128,
-    "changed_flags": 0,
-    "largest_absolute_change": {
-      "field": [
-        "free rotor with its own loads",
-        "137",
-        "integral of the outboard loads",
-        "0.05-1 s",
-        "healthy_rmse_nm"
-      ],
-      "reference": 73253.9535067141,
-      "regression": 73253.9535067062,
-      "absolute_difference": 7.9016899690032e-09
-    }
   }
 }

@@ -21,7 +21,8 @@ NODES = (3, 19)
 BENT = (3, 3, 49)
 INPUT = {
     "motion": dict(q=5, v=5, dv=5, omega=(), accel=(), pitch=(), pitch_rate=()),
-    "nodes": dict(position=STATIONS, velocity=STATIONS, bent=BENT, angle=49, pitch=(), azimuth=(), wind=NODES),
+    "nodes": dict(position=STATIONS, velocity=STATIONS, bent=BENT, angle=49, pitch=(), azimuth=(), omega=(),
+                  pitch_rate=(), wind=NODES),
     "loads": dict(position=STATIONS, acceleration=STATIONS, bent=BENT, angle=49, pitch=(), azimuth=(), h=(), load=NODES),
 }
 OUTPUT = {
@@ -128,9 +129,10 @@ def zeros(fields):
     return {k: np.zeros(shape) for k, shape in fields.items()}
 
 
-def inputs(motion, pitch, azimuth, angle, wind, load, h):
-    common = dict(position=motion["position"], bent=motion["bent"], angle=angle, pitch=pitch, azimuth=azimuth)
-    return (dict(common, velocity=motion["velocity"], wind=wind),
+def inputs(motion, x, azimuth, angle, wind, load, h):
+    """Inputs of `nodes` and `loads` for the output of `motion` at x."""
+    common = dict(position=motion["position"], bent=motion["bent"], angle=angle, pitch=x["pitch"], azimuth=azimuth)
+    return (dict(common, velocity=motion["velocity"], omega=x["omega"], pitch_rate=x["pitch_rate"], wind=wind),
             dict(common, acceleration=motion["acceleration"], h=h, load=load))
 
 
@@ -182,11 +184,13 @@ def reference(probe, fst, rng):
             motion = probe("motion", x)
             for key, value in zip(motion, (pos[b].T, vel[b].T, acc[b].T, bent[b].transpose(1, 2, 0))):
                 compare(errors, key, motion[key], value)
-            node, loads = inputs(motion, 0., azimuth, angle[b], wind[b].T, load[b].T, h if b == 0 else 0.)
+            node, loads = inputs(motion, x, azimuth, angle[b], wind[b].T, load[b].T, h if b == 0 else 0.)
             nodes = probe("nodes", node)
             for key, value in capture.items():
                 compare(errors, "node_"+key, nodes[key], value[b].T)
-            velocity = rotor.inward @ vel[b] @ ref.root_axes(np.array([azimuth]))[0]
+            centers = np.einsum("jab,jb->ja", out.axes[b], rotor.offset)
+            velocity = vel[b] + state.omega[0]*np.cross(rotor.axis, centers)
+            velocity = rotor.inward @ velocity @ ref.root_axes(np.array([azimuth]))[0]
             compare(errors, "node_velocity", nodes["velocity"], velocity.T)
             compare(errors, "relative", nodes["relative"], (wind[b]-velocity).T)
             station = (25, 1, 37)[b]
@@ -224,6 +228,25 @@ def turned_back(data, beta):
     return out
 
 
+def check_center_velocity(probe, bent, rigid, psi, angle, wind):
+    """Velocity of the nodes against the change of their positions, for rotations of the whole blade.
+
+    A deflected blade turns with the rotor and a straight one also pitches. In both cases the sections
+    keep their orientation in the root axes, whose rate is the part that the node velocity contains.
+    """
+    dt, largest = 1e-5, 0.
+    for x, turned in ((dict(bent, v=0*bent["v"]), angle), (dict(rigid), 0*angle)):
+        def nodes(t):
+            state = dict(x, pitch=x["pitch"]+t*x["pitch_rate"], omega=x["omega"]+t*x["accel"])
+            azimuth = psi+t*x["omega"]+.5*t*t*x["accel"]
+            return probe("nodes", inputs(probe("motion", state), state, azimuth, turned, wind, wind, 0.)[0])
+
+        measured = (nodes(dt)["position"]-nodes(-dt)["position"])/(2*dt)
+        largest = max(largest, np.max(abs(measured-nodes(0.)["velocity"])))
+    assert largest < 2e-7, largest
+    print(f"Node velocity against the change of position, max absolute={largest:.3e}")
+
+
 def pitched(probe, data, cases):
     from refined_moment import root_axes
 
@@ -243,10 +266,15 @@ def pitched(probe, data, cases):
             (rigid["accel"]*around+rigid["omega"]**2*np.cross(axis, around)).T)
     load = cases["loads"]["load"]
     wind = cases["nodes"]["wind"]
-    node, loads = inputs(motion, beta, psi, np.zeros(49), wind, load, .015)
+    node, loads = inputs(motion, rigid, psi, np.zeros(49), wind, load, .015)
     nodes = probe("nodes", node)
-    vel = np.outer(f[1], -rigid["omega"]*np.cos(data["cone"])*radius)
-    compare(errors, "ground position", nodes["position"], data["apex"][:, None]+np.outer(f[2], radius))
+    # The nodes are the aerodynamic centers beside the straight blade axis.
+    ground, spin = f.T @ rot.T, rigid["omega"]*axis-[0, 0, rate]
+    centers = data["inward"] @ data["offset"].T
+    aside = ground @ np.cross(spin, centers).T
+    vel = np.outer(f[1], -rigid["omega"]*np.cos(data["cone"])*radius) + aside
+    compare(errors, "ground position", nodes["position"],
+            data["apex"][:, None]+np.outer(f[2], radius)+ground @ centers.T)
     compare(errors, "ground velocity", nodes["velocity"], vel)
     compare(errors, "flow", np.stack([nodes["vx"], nodes["vy"]]), f[:2] @ (wind-vel))
     compare(errors, "theta", nodes["theta"], data["twist"]+beta)
@@ -259,10 +287,10 @@ def pitched(probe, data, cases):
                 for field, key in ((force, "shape"), (couple, "rotation")))
     compare(errors, "modal", result["modal"], modal)
     compare(errors, "straight torque", result["torque"], result["rigid_torque"])
-    # Rigid velocity is linear in radius. The transpose of the load interpolation
+    # Rigid velocity of the blade axis is linear in radius. The transpose of the load interpolation
     # gives the quadrature weights and first moments conjugate to node densities.
     lever = ((data["s"]+data["hub"])*data["weight"]) @ data["outward"]
-    power = (lever/radius*load[1]) @ (-f[1] @ nodes["velocity"])
+    power = (lever/radius*load[1]) @ (-f[1] @ (nodes["velocity"]-aside))
     power += rigid["omega"]*data["weight"] @ (couple @ axis)
     compare(errors, "shaft power", result["torque"]*rigid["omega"], power)
     # Change the root basis while keeping physical positions, section axes,
@@ -276,7 +304,7 @@ def pitched(probe, data, cases):
 
     x = dict(cases["motion"], pitch=beta, pitch_rate=rate)
     motion = probe("motion", x)
-    node, loads = inputs(motion, beta, psi, cases["nodes"]["angle"], wind, load, .015)
+    node, loads = inputs(motion, x, psi, cases["nodes"]["angle"], wind, load, .015)
     bent = probe("loads", loads)
     assert abs(bent["torque"]-bent["rigid_torque"]) > 1
     # The same deformed blade in coned axes, with the pitch as part of its pre-twist. The slope of the
@@ -293,6 +321,7 @@ def pitched(probe, data, cases):
     compare(errors, "coned moments", bent["moments"], rot @ base["moments"])
     for key in ("modal", "torque", "angle", "myl", "physical"):
         compare(errors, "coned "+key, bent[key], base[key])
+    check_center_velocity(probe, dict(x, pitch_rate=0.), rigid, psi, node["angle"], wind)
     # Differentiate ground position and velocity along a physical trajectory.
     dq = x["v"]+rate*data["spin"] @ x["q"]
     ddq = x["dv"]+rate*data["spin"] @ dq

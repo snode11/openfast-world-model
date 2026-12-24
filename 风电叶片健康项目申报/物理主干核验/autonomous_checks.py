@@ -391,7 +391,10 @@ class Rotor:
         frame, time = root_axes(azimuth), np.repeat(state.time, 3)
         bent = self.bent_axes(turning)
         axes = self.twisted(bent, angle)
-        wind = self.sample_wind(azimuth, time, move)
+        # AeroDyn's nodes are the aerodynamic centers. The velocity there leaves out the elastic rotation rates.
+        center = np.einsum("rjab,jb->rja", axes, self.offset)
+        velocity = velocity + np.repeat(state.omega, 3)[:, None, None] * np.cross(self.axis, center)
+        wind = self.sample_wind(azimuth, time, move + center)
         flow = np.einsum("rab,rjb->rja", frame, wind) - np.einsum("nj,rja->rna", self.inward, velocity)
         slope = np.arctan2(axes[..., 0, 2], axes[..., 2, 2])
         tilt = slope @ self.inward.T
@@ -401,7 +404,6 @@ class Rotor:
         normal, tangential, pitching = load @ self.outward.T
         cos, sin = np.cos(slope), np.sin(slope)
         force = np.stack([normal * cos, -tangential, -normal * sin], -1)
-        center = np.einsum("rjab,jb->rja", axes, self.offset)
         couple = np.cross(center, force) + pitching[..., None] * np.stack([sin, 0 * sin, cos], -1)
         modal = self.model.generalized(force, couple).reshape(runs, 3, -1)
         weight = self.model.blade.weight

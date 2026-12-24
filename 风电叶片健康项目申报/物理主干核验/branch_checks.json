@@ -1,35 +1,81 @@
 {
  "until_s": 1.5,
- "seed 91, free rotor, nodes that change solution with the stiffness change h": {
-  "0.0001": [],
-  "-0.0001": [],
-  "0.001": [
-   {
-    "time_s": 0.44062500000000004,
-    "blade": 1,
-    "node": 18
-   }
-  ],
-  "-0.001": [],
-  "0.01": [
-   {
-    "time_s": 0.36562500000000003,
-    "blade": 1,
-    "node": 17
-   },
-   {
-    "time_s": 0.44062500000000004,
-    "blade": 1,
-    "node": 18
-   }
-  ],
-  "-0.01": []
- },
- "seed 137, native rotor motion, h = 0.02": {
-  "blade": 1,
-  "node": 17,
-  "time_s": 0.203125,
-  "largest tip flap difference from the compiled model, as computed, m": 0.0001485299920895855,
-  "largest tip flap difference from the compiled model, node kept on the lower solution, m": 8.094581893658415e-09
+ "seeds": {
+  "73": {
+   "0.0001": [],
+   "-0.0001": [],
+   "0.001": [
+    {
+     "time_s": 0.321875,
+     "blade": 1,
+     "node": 17
+    }
+   ],
+   "-0.001": [
+    {
+     "time_s": 0.31562500000000004,
+     "blade": 1,
+     "node": 17
+    },
+    {
+     "time_s": 0.321875,
+     "blade": 1,
+     "node": 17
+    }
+   ],
+   "0.01": [
+    {
+     "time_s": 0.321875,
+     "blade": 1,
+     "node": 17
+    }
+   ],
+   "-0.01": [
+    {
+     "time_s": 0.309375,
+     "blade": 1,
+     "node": 17
+    },
+    {
+     "time_s": 0.321875,
+     "blade": 1,
+     "node": 17
+    }
+   ]
+  },
+  "91": {
+   "0.0001": [],
+   "-0.0001": [],
+   "0.001": [],
+   "-0.001": [],
+   "0.01": [
+    {
+     "time_s": 0.36562500000000003,
+     "blade": 1,
+     "node": 17
+    }
+   ],
+   "-0.01": [
+    {
+     "time_s": 0.44062500000000004,
+     "blade": 1,
+     "node": 18
+    }
+   ]
+  },
+  "137": {
+   "0.0001": [],
+   "-0.0001": [],
+   "0.001": [],
+   "-0.001": [],
+   "0.01": [
+    {
+     "time_s": 0.353125,
+     "blade": 1,
+     "node": 17
+    }
+   ],
+   "-0.01": []
+  }
  }
 }

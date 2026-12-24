@@ -1,0 +1,4558 @@
+{
+ "conditions": {
+  "5 m/s": {
+   "seed": 4005,
+   "wind_section": {
+    "advection_speed_mps": 5.7434916496276855,
+    "row_interval_s": 0.1,
+    "x0": -76.4,
+    "dx": 4.8,
+    "grid_dt": 0.1,
+    "farm_step": 3.0
+   },
+   "native_run": {
+    "0-120 s": {
+     "pitch_deg": {
+      "mean": 0.0,
+      "low": 0.0,
+      "high": 0.0
+     },
+     "rotor_speed_rpm": {
+      "mean": 7.431686162596335,
+      "low": 7.32575655,
+      "high": 7.533298016
+     },
+     "power_kw": 350.0709297547802
+    },
+    "20-120 s": {
+     "pitch_deg": {
+      "mean": 0.0,
+      "low": 0.0,
+      "high": 0.0
+     },
+     "rotor_speed_rpm": {
+      "mean": 7.430980552941015,
+      "low": 7.32575655,
+      "high": 7.533298016
+     },
+     "power_kw": 349.1846657860035
+    },
+    "largest_pitch_rate_deg_per_s": 0.0
+   },
+   "wind_at_native_nodes": {
+    "section_minus_box_largest_mps": 2.5619503825885547e-07,
+    "box_minus_native_rms_mps": {
+     "0-3 s": 0.001500920569241403,
+     "3-120 s": 0.0015337583722050366
+    },
+    "box_minus_native_mean_downwind_mps": 4.768355500632122e-07,
+    "native_wind_std_mps": 0.4551576378208496,
+    "node_position_range_m": {
+     "low": [
+      -11.962043190347773,
+      -62.97756060324219,
+      27.360121530457114
+     ],
+     "high": [
+      -0.4676064368753785,
+      62.97881950122079,
+      152.93500333105908
+     ]
+    }
+   },
+   "loads_at_native_motion_20_120_s": {
+    "mean_loads": {
+     "native inflow and torsion": {
+      "normal_relative_error": 0.0006458972388193273,
+      "tangential_relative_error": 0.005928464407664655,
+      "root_moment_mean_error_percent": 0.020242860477726055,
+      "torque_mean_error_percent": 0.06034581186675769
+     },
+     "model inflow": {
+      "normal_relative_error": 0.0007996667897937279,
+      "tangential_relative_error": 0.006024694695671401,
+      "root_moment_mean_error_percent": 0.01898340374162366,
+      "torque_mean_error_percent": 0.0642200242135571
+     },
+     "static torsion": {
+      "normal_relative_error": 0.0007510927705318985,
+      "tangential_relative_error": 0.00593933213498881,
+      "root_moment_mean_error_percent": -0.005923467910040614,
+      "torque_mean_error_percent": 0.07469580090715411
+     },
+     "model inflow, static torsion (the model)": {
+      "normal_relative_error": 0.0009184800169821651,
+      "tangential_relative_error": 0.0060315774000504665,
+      "root_moment_mean_error_percent": -0.007182589243437398,
+      "torque_mean_error_percent": 0.0785709944831181
+     }
+    },
+    "mean_skew_angle_deg": 5.79060250382363,
+    "axial_inflow_rms_error_mps": 0.0012907506731390237,
+    "largest_centre_offset_m": 0.581500000914148,
+    "torsion": {
+     "distance_from_root_m": 54.19995,
+     "native_mean_deg": -0.26248597915828575,
+     "static_minus_native_mean_deg": -0.003949645073882905
+    }
+   },
+   "free rotor": {
+    "4 steps per interval": {
+     "stopped": null,
+     "response": {
+      "0.05-10 s": {
+       "tip_flap": {
+        "rmse": 0.0026947208241455884,
+        "bias": -0.002147543088929388,
+        "native_mean": 1.5567608514030074,
+        "native_std": 0.23042190012847735,
+        "rmse_over_native_std": 0.011694725295829437,
+        "std_ratio": 1.0006689508941098,
+        "correlation": 0.9999752886225792,
+        "share_of_mean_square_error": {
+         "mean": 0.6351206242655125,
+         "amplitude": 0.0032719633270476387,
+         "phase": 0.36160741240641947
+        }
+       },
+       "tip_edge": {
+        "rmse": 0.006242609795919304,
+        "bias": 0.0030912418578142977,
+        "native_mean": -0.19006609801293484,
+        "native_std": 0.3085346565851492,
+        "rmse_over_native_std": 0.02023309104076764,
+        "std_ratio": 0.9833932895945086,
+        "correlation": 0.9999831132518219,
+        "share_of_mean_square_error": {
+         "mean": 0.24520741098464904,
+         "amplitude": 0.6736630904387939,
+         "phase": 0.08112949857647202
+        }
+       },
+       "station_25_moment": {
+        "rmse": 1387.5569376353553,
+        "bias": -991.401358806305,
+        "native_mean": 748635.8981441603,
+        "native_std": 119681.49482430372,
+        "rmse_over_native_std": 0.01159374671641872,
+        "std_ratio": 1.0022393031621175,
+        "correlation": 0.9999696772091701,
+        "share_of_mean_square_error": {
+         "mean": 0.5105019357741652,
+         "amplitude": 0.037305955696961844,
+         "phase": 0.4521921085276423
+        }
+       }
+      },
+      "1-10 s": {
+       "tip_flap": {
+        "rmse": 0.002744637016054722,
+        "bias": -0.0022941757338034957,
+        "native_mean": 1.5743452992555553,
+        "native_std": 0.13265491943060997,
+        "rmse_over_native_std": 0.02069005075601742,
+        "std_ratio": 0.998989804490966,
+        "correlation": 0.99993595308322,
+        "share_of_mean_square_error": {
+         "mean": 0.6986883970628688,
+         "amplitude": 0.0023838984694604655,
+         "phase": 0.2989277044674863
+        }
+       },
+       "tip_edge": {
+        "rmse": 0.006238693564013534,
+        "bias": 0.0027851075285235485,
+        "native_mean": -0.17848062720830835,
+        "native_std": 0.3181330215989117,
+        "rmse_over_native_std": 0.019610330083492583,
+        "std_ratio": 0.9833606705401178,
+        "correlation": 0.9999842093385236,
+        "share_of_mean_square_error": {
+         "mean": 0.19929510233375888,
+         "amplitude": 0.7199491679396175,
+         "phase": 0.08075572972562647
+        }
+       },
+       "station_25_moment": {
+        "rmse": 1267.1986979185115,
+        "bias": -1017.0400245883644,
+        "native_mean": 756980.5982638889,
+        "native_std": 74321.65344221,
+        "rmse_over_native_std": 0.01705019518845665,
+        "std_ratio": 1.0003368272275937,
+        "correlation": 0.9999483496197545,
+        "share_of_mean_square_error": {
+         "mean": 0.6441494687791969,
+         "amplitude": 0.0003902614655257011,
+         "phase": 0.3554602697554226
+        }
+       }
+      },
+      "20-120 s": {
+       "tip_flap": {
+        "rmse": 0.006819096434804277,
+        "bias": -0.002076790363263734,
+        "native_mean": 1.5660883961737064,
+        "native_std": 0.16244890985257945,
+        "rmse_over_native_std": 0.04197686793338613,
+        "std_ratio": 0.9978082595575147,
+        "correlation": 0.99920134144134,
+        "share_of_mean_square_error": {
+         "mean": 0.09275378809241679,
+         "amplitude": 0.002726202934192891,
+         "phase": 0.9045200089733967
+        }
+       },
+       "tip_edge": {
+        "rmse": 0.007877493645348248,
+        "bias": 0.0020551796315456043,
+        "native_mean": -0.12863976962547913,
+        "native_std": 0.3109154105625394,
+        "rmse_over_native_std": 0.025336452867020954,
+        "std_ratio": 0.9831555233905357,
+        "correlation": 0.9998400527073525,
+        "share_of_mean_square_error": {
+         "mean": 0.06806493766828338,
+         "amplitude": 0.44200116717365184,
+         "phase": 0.48993389515847197
+        }
+       },
+       "station_25_moment": {
+        "rmse": 3316.7683623311186,
+        "bias": -921.7995663391008,
+        "native_mean": 751182.0414583354,
+        "native_std": 86315.82047859419,
+        "rmse_over_native_std": 0.03842596112671671,
+        "std_ratio": 0.9998625423305857,
+        "correlation": 0.9993186631414422,
+        "share_of_mean_square_error": {
+         "mean": 0.07724007994703623,
+         "amplitude": 1.2796419656585697e-05,
+         "phase": 0.9227471236332152
+        }
+       }
+      }
+     },
+     "rotor": {
+      "RotSpeed": {
+       "0.05-120 s": {
+        "rmse": 0.0024048297307133902,
+        "bias": 0.0022726512879497917,
+        "largest": 0.004841784930154525,
+        "native_mean": 7.431657753872472,
+        "native_std": 0.050534683942172705
+       },
+       "20-120 s": {
+        "rmse": 0.0025888809140931623,
+        "bias": 0.0025641993640606944,
+        "largest": 0.003409260525896407,
+        "native_mean": 7.430980552941015,
+        "native_std": 0.054727014163461096
+       }
+      },
+      "GenSpeed": {
+       "0.05-120 s": {
+        "rmse": 0.23404537972554837,
+        "bias": 0.2204708114347187,
+        "largest": 0.3778314876241211,
+        "native_mean": 720.8662893331527,
+        "native_std": 4.913225275651688
+       },
+       "20-120 s": {
+        "rmse": 0.2520790821734287,
+        "bias": 0.24870763446285488,
+        "largest": 0.3778314876241211,
+        "native_mean": 720.8037234770558,
+        "native_std": 5.308302438015804
+       }
+      },
+      "GenPwr": {
+       "0.05-120 s": {
+        "rmse": 0.11512131799508203,
+        "bias": 0.107362160325754,
+        "largest": 0.19520400747467193,
+        "native_mean": 350.05080449912487,
+        "native_std": 35.76894742710927
+       },
+       "20-120 s": {
+        "rmse": 0.12403976106583724,
+        "bias": 0.12117652348578956,
+        "largest": 0.19520400747467193,
+        "native_mean": 349.1846657860035,
+        "native_std": 38.68681198019703
+       }
+      },
+      "azimuth_error_deg": {
+       "10 s": 0.02666254472796936,
+       "20 s": 0.09737846456607713,
+       "60 s": 0.6621907454423308,
+       "120 s": 1.6358797674238303
+      },
+      "largest_azimuth_error_deg": 1.6358797674238303,
+      "first_time_beyond_5_deg_s": null
+     }
+    },
+    "8 steps per interval": {
+     "stopped": null,
+     "response": {
+      "0.05-10 s": {
+       "tip_flap": {
+        "rmse": 0.0026913372457599755,
+        "bias": -0.00212460815724387,
+        "native_mean": 1.5567608514030074,
+        "native_std": 0.23042190012847735,
+        "rmse_over_native_std": 0.011680041021532046,
+        "std_ratio": 1.0005305742031856,
+        "correlation": 0.9999744515619592,
+        "share_of_mean_square_error": {
+         "mean": 0.623191391823018,
+         "amplitude": 0.002063495494223288,
+         "phase": 0.3747451126848742
+        }
+       },
+       "tip_edge": {
+        "rmse": 0.006260408626668046,
+        "bias": 0.0030876049062897337,
+        "native_mean": -0.19006609801293484,
+        "native_std": 0.3085346565851492,
+        "rmse_over_native_std": 0.020290779311335813,
+        "std_ratio": 0.983402918606345,
+        "correlation": 0.9999816422299284,
+        "share_of_mean_square_error": {
+         "mean": 0.2432417292870886,
+         "amplitude": 0.6690614276308607,
+         "phase": 0.08769684308239085
+        }
+       },
+       "station_25_moment": {
+        "rmse": 1375.2656371929809,
+        "bias": -980.7265141835063,
+        "native_mean": 748635.8981441603,
+        "native_std": 119681.49482430372,
+        "rmse_over_native_std": 0.011491046625143804,
+        "std_ratio": 1.002140814647451,
+        "correlation": 0.9999699085634098,
+        "share_of_mean_square_error": {
+         "mean": 0.5085371092736124,
+         "amplitude": 0.03470874905505972,
+         "phase": 0.45675414167260375
+        }
+       }
+      },
+      "1-10 s": {
+       "tip_flap": {
+        "rmse": 0.0027513421963366656,
+        "bias": -0.002298966150117126,
+        "native_mean": 1.5743452992555553,
+        "native_std": 0.13265491943060997,
+        "rmse_over_native_std": 0.02074059679163166,
+        "std_ratio": 0.9989243395772571,
+        "correlation": 0.9999355948847003,
+        "share_of_mean_square_error": {
+         "mean": 0.6981937163409856,
+         "amplitude": 0.002689725015734744,
+         "phase": 0.2991165586425923
+        }
+       },
+       "tip_edge": {
+        "rmse": 0.006262241923245808,
+        "bias": 0.0027847166114296482,
+        "native_mean": -0.17848062720830835,
+        "native_std": 0.3181330215989117,
+        "rmse_over_native_std": 0.019684350564340255,
+        "std_ratio": 0.9833643874402681,
+        "correlation": 0.9999826566654617,
+        "share_of_mean_square_error": {
+         "mean": 0.19774355082375913,
+         "amplitude": 0.7142255999551265,
+         "phase": 0.08803084922111484
+        }
+       },
+       "station_25_moment": {
+        "rmse": 1271.7572913936456,
+        "bias": -1019.87883943883,
+        "native_mean": 756980.5982638889,
+        "native_std": 74321.65344221,
+        "rmse_over_native_std": 0.01711153119571702,
+        "std_ratio": 1.0002668774592285,
+        "correlation": 0.9999478007865591,
+        "share_of_mean_square_error": {
+         "mean": 0.643115074747589,
+         "amplitude": 0.00024324618739728372,
+         "phase": 0.35664167906536676
+        }
+       }
+      },
+      "20-120 s": {
+       "tip_flap": {
+        "rmse": 0.006823883161333256,
+        "bias": -0.0020767415211586228,
+        "native_mean": 1.5660883961737064,
+        "native_std": 0.16244890985257945,
+        "rmse_over_native_std": 0.04200633397617659,
+        "std_ratio": 0.997801809936063,
+        "correlation": 0.9992001065624911,
+        "share_of_mean_square_error": {
+         "mean": 0.09261934974182319,
+         "amplitude": 0.0027384254292107087,
+         "phase": 0.9046422248288549
+        }
+       },
+       "tip_edge": {
+        "rmse": 0.007886699610634049,
+        "bias": 0.002055421736788488,
+        "native_mean": -0.12863976962547913,
+        "native_std": 0.3109154105625394,
+        "rmse_over_native_std": 0.02536606209503942,
+        "std_ratio": 0.9831532163088683,
+        "correlation": 0.9998393336043344,
+        "share_of_mean_square_error": {
+         "mean": 0.0679221290605706,
+         "amplitude": 0.4410906955736223,
+         "phase": 0.4909871753652025
+        }
+       },
+       "station_25_moment": {
+        "rmse": 3320.0842418950283,
+        "bias": -921.8005096257357,
+        "native_mean": 751182.0414583354,
+        "native_std": 86315.82047859419,
+        "rmse_over_native_std": 0.038464376790792246,
+        "std_ratio": 0.9998564666310835,
+        "correlation": 0.9993171828629954,
+        "share_of_mean_square_error": {
+         "mean": 0.07708603023667393,
+         "amplitude": 1.392478044529996e-05,
+         "phase": 0.9229000449825655
+        }
+       }
+      }
+     },
+     "rotor": {
+      "RotSpeed": {
+       "0.05-120 s": {
+        "rmse": 0.002405897713945514,
+        "bias": 0.002273210381147032,
+        "largest": 0.004788679883587221,
+        "native_mean": 7.431657753872472,
+        "native_std": 0.050534683942172705
+       },
+       "20-120 s": {
+        "rmse": 0.0025893372531903673,
+        "bias": 0.0025646501293283114,
+        "largest": 0.0034106068959101066,
+        "native_mean": 7.430980552941015,
+        "native_std": 0.054727014163461096
+       }
+      },
+      "GenSpeed": {
+       "0.05-120 s": {
+        "rmse": 0.23420774382437232,
+        "bias": 0.22052717534004584,
+        "largest": 0.3784742567821695,
+        "native_mean": 720.8662893331527,
+        "native_std": 4.913225275651688
+       },
+       "20-120 s": {
+        "rmse": 0.252141927607731,
+        "bias": 0.24875099565207298,
+        "largest": 0.3784742567821695,
+        "native_mean": 720.8037234770558,
+        "native_std": 5.308302438015804
+       }
+      },
+      "GenPwr": {
+       "0.05-120 s": {
+        "rmse": 0.11520150286504768,
+        "bias": 0.10738668393068379,
+        "largest": 0.19553605937704788,
+        "native_mean": 350.05080449912487,
+        "native_std": 35.76894742710927
+       },
+       "20-120 s": {
+        "rmse": 0.1240682182742018,
+        "bias": 0.12119577906558224,
+        "largest": 0.19553605937704788,
+        "native_mean": 349.1846657860035,
+        "native_std": 38.68681198019703
+       }
+      },
+      "azimuth_error_deg": {
+       "10 s": 0.026709426456932306,
+       "20 s": 0.09751347012502265,
+       "60 s": 0.6625423615369073,
+       "120 s": 1.6362841883810688
+      },
+      "largest_azimuth_error_deg": 1.6362841883810688,
+      "first_time_beyond_5_deg_s": null
+     }
+    }
+   },
+   "native rotor motion": {
+    "4 steps per interval": {
+     "stopped": null,
+     "response": {
+      "0.05-10 s": {
+       "tip_flap": {
+        "rmse": 0.0027258849587590795,
+        "bias": -0.0022012753809319005,
+        "native_mean": 1.5567608514030074,
+        "native_std": 0.23042190012847735,
+        "rmse_over_native_std": 0.01182997344106266,
+        "std_ratio": 1.0006582278054377,
+        "correlation": 0.9999758905490984,
+        "share_of_mean_square_error": {
+         "mean": 0.652129289582909,
+         "amplitude": 0.0030958856357967213,
+         "phase": 0.34477482478257965
+        }
+       },
+       "tip_edge": {
+        "rmse": 0.006469788409674938,
+        "bias": 0.0031186932976931636,
+        "native_mean": -0.19006609801293484,
+        "native_std": 0.3085346565851492,
+        "rmse_over_native_std": 0.020969405775293867,
+        "std_ratio": 0.9828206868961381,
+        "correlation": 0.9999784223719205,
+        "share_of_mean_square_error": {
+         "mean": 0.23236203896742275,
+         "amplitude": 0.6711805190273699,
+         "phase": 0.09645744200461936
+        }
+       },
+       "station_25_moment": {
+        "rmse": 1371.8297836413574,
+        "bias": -1018.1594104141036,
+        "native_mean": 748635.8981441603,
+        "native_std": 119681.49482430372,
+        "rmse_over_native_std": 0.011462338314333787,
+        "std_ratio": 1.0021629210522873,
+        "correlation": 0.9999728917281384,
+        "share_of_mean_square_error": {
+         "mean": 0.5508471466306184,
+         "amplitude": 0.03560695947125067,
+         "phase": 0.4135458938994802
+        }
+       }
+      },
+      "1-10 s": {
+       "tip_flap": {
+        "rmse": 0.002781141548736602,
+        "bias": -0.0023522444002636723,
+        "native_mean": 1.5743452992555553,
+        "native_std": 0.13265491943060997,
+        "rmse_over_native_std": 0.020965234916835333,
+        "std_ratio": 0.9990912952730959,
+        "correlation": 0.9999377987089798,
+        "share_of_mean_square_error": {
+         "mean": 0.7153501954910296,
+         "amplitude": 0.0018786510008784623,
+         "phase": 0.2827711535093743
+        }
+       },
+       "tip_edge": {
+        "rmse": 0.006394180823332548,
+        "bias": 0.0027621222096545148,
+        "native_mean": -0.17848062720830835,
+        "native_std": 0.3181330215989117,
+        "rmse_over_native_std": 0.02009907928198052,
+        "std_ratio": 0.982970293437679,
+        "correlation": 0.9999803758188628,
+        "share_of_mean_square_error": {
+         "mean": 0.186601853206199,
+         "amplitude": 0.7178967758376896,
+         "phase": 0.09550137095638729
+        }
+       },
+       "station_25_moment": {
+        "rmse": 1261.26456381945,
+        "bias": -1041.002768284247,
+        "native_mean": 756980.5982638889,
+        "native_std": 74321.65344221,
+        "rmse_over_native_std": 0.016970351242254947,
+        "std_ratio": 1.000580262655053,
+        "correlation": 0.9999542926002635,
+        "share_of_mean_square_error": {
+         "mean": 0.6812262597177746,
+         "amplitude": 0.001169142853444289,
+         "phase": 0.3176045974299656
+        }
+       }
+      },
+      "20-120 s": {
+       "tip_flap": {
+        "rmse": 0.0029118309920187595,
+        "bias": -0.002324779406996891,
+        "native_mean": 1.5660883961737064,
+        "native_std": 0.16244890985257945,
+        "rmse_over_native_std": 0.017924595459958538,
+        "std_ratio": 0.9976110893703719,
+        "correlation": 0.9999444752291374,
+        "share_of_mean_square_error": {
+         "mean": 0.6374280514840024,
+         "amplitude": 0.017762376855184444,
+         "phase": 0.3448095716618712
+        }
+       },
+       "tip_edge": {
+        "rmse": 0.00574136916574214,
+        "bias": 0.0019379051007889162,
+        "native_mean": -0.12863976962547913,
+        "native_std": 0.3109154105625394,
+        "rmse_over_native_std": 0.01846601670645491,
+        "std_ratio": 0.983136269025464,
+        "correlation": 0.9999909680421739,
+        "share_of_mean_square_error": {
+         "mean": 0.11392894257496697,
+         "amplitude": 0.8339900751764229,
+         "phase": 0.052080982247305535
+        }
+       },
+       "station_25_moment": {
+        "rmse": 1318.441922788682,
+        "bias": -1025.479730287012,
+        "native_mean": 751182.0414583354,
+        "native_std": 86315.82047859419,
+        "rmse_over_native_std": 0.015274626545612778,
+        "std_ratio": 0.9997704719721269,
+        "correlation": 0.9999539324364306,
+        "share_of_mean_square_error": {
+         "mean": 0.6049676517851841,
+         "amplitude": 0.00022580328133529366,
+         "phase": 0.39480654493119943
+        }
+       }
+      }
+     },
+     "rotor": {
+      "RotSpeed": {
+       "0.05-120 s": {
+        "rmse": 1.0931809305782575e-15,
+        "bias": 1.0404957440204426e-15,
+        "largest": 1.7763568394002505e-15,
+        "native_mean": 7.431657753872472,
+        "native_std": 0.050534683942172705
+       },
+       "20-120 s": {
+        "rmse": 1.0912755134805084e-15,
+        "bias": 1.0389090237931982e-15,
+        "largest": 1.7763568394002505e-15,
+        "native_mean": 7.430980552941015,
+        "native_std": 0.054727014163461096
+       }
+      },
+      "GenSpeed": {
+       "0.05-120 s": {
+        "rmse": 0.003926070966636426,
+        "bias": 2.9592396728010085e-06,
+        "largest": 0.0620425268565441,
+        "native_mean": 720.8662893331527,
+        "native_std": 4.913225275651688
+       },
+       "20-120 s": {
+        "rmse": 0.0003742863970822111,
+        "bias": 2.1143970510835514e-06,
+        "largest": 0.0013681220971193397,
+        "native_mean": 720.8037234770558,
+        "native_std": 5.308302438015804
+       }
+      },
+      "GenPwr": {
+       "0.05-120 s": {
+        "rmse": 0.002033340989135992,
+        "bias": -8.905009153486714e-06,
+        "largest": 0.03195001083815896,
+        "native_mean": 350.05080449912487,
+        "native_std": 35.76894742710927
+       },
+       "20-120 s": {
+        "rmse": 0.00018471119870589294,
+        "bias": -8.983707093654514e-06,
+        "largest": 0.0007301313568746082,
+        "native_mean": 349.1846657860035,
+        "native_std": 38.68681198019703
+       }
+      },
+      "azimuth_error_deg": {
+       "10 s": 5.684341886080802e-14,
+       "20 s": 0.0,
+       "60 s": 0.0,
+       "120 s": 0.0
+      },
+      "largest_azimuth_error_deg": 9.094947017729282e-13,
+      "first_time_beyond_5_deg_s": null
+     }
+    },
+    "8 steps per interval": {
+     "stopped": null,
+     "response": {
+      "0.05-10 s": {
+       "tip_flap": {
+        "rmse": 0.002722149748788036,
+        "bias": -0.002178506245214786,
+        "native_mean": 1.5567608514030074,
+        "native_std": 0.23042190012847735,
+        "rmse_over_native_std": 0.01181376313306259,
+        "std_ratio": 1.000519988547997,
+        "correlation": 0.9999750587261257,
+        "share_of_mean_square_error": {
+         "mean": 0.6404623335306155,
+         "amplitude": 0.0019373631732876998,
+         "phase": 0.35760030329714887
+        }
+       },
+       "tip_edge": {
+        "rmse": 0.0064713556001970395,
+        "bias": 0.0031152187708110256,
+        "native_mean": -0.19006609801293484,
+        "native_std": 0.3085346565851492,
+        "rmse_over_native_std": 0.020974485238779258,
+        "std_ratio": 0.9828289845350745,
+        "correlation": 0.9999780534083814,
+        "share_of_mean_square_error": {
+         "mean": 0.23173230006473794,
+         "amplitude": 0.6702075819029522,
+         "phase": 0.0980601180330712
+        }
+       },
+       "station_25_moment": {
+        "rmse": 1358.679474922771,
+        "bias": -1007.557158595455,
+        "native_mean": 748635.8981441603,
+        "native_std": 119681.49482430372,
+        "rmse_over_native_std": 0.01135246077029165,
+        "std_ratio": 1.0020641985097232,
+        "correlation": 0.9999731835015996,
+        "share_of_mean_square_error": {
+         "mean": 0.5499273970692403,
+         "amplitude": 0.03306152642188532,
+         "phase": 0.41701107650751124
+        }
+       }
+      },
+      "1-10 s": {
+       "tip_flap": {
+        "rmse": 0.002787070875969157,
+        "bias": -0.002357245792226882,
+        "native_mean": 1.5743452992555553,
+        "native_std": 0.13265491943060997,
+        "rmse_over_native_std": 0.021009932296005326,
+        "std_ratio": 0.999025170635567,
+        "correlation": 0.9999375878239142,
+        "share_of_mean_square_error": {
+         "mean": 0.7153419795658349,
+         "amplitude": 0.0021528208941057492,
+         "phase": 0.2825051995408041
+        }
+       },
+       "tip_edge": {
+        "rmse": 0.006399760373485013,
+        "bias": 0.0027612921495467017,
+        "native_mean": -0.17848062720830835,
+        "native_std": 0.3181330215989117,
+        "rmse_over_native_std": 0.020116617700735112,
+        "std_ratio": 0.9829744498362047,
+        "correlation": 0.9999799220919253,
+        "share_of_mean_square_error": {
+         "mean": 0.18616468096626076,
+         "amplitude": 0.7162957659253635,
+         "phase": 0.09753955310752371
+        }
+       },
+       "station_25_moment": {
+        "rmse": 1264.694586362179,
+        "bias": -1043.6928577314393,
+        "native_mean": 756980.5982638889,
+        "native_std": 74321.65344221,
+        "rmse_over_native_std": 0.017016502294927585,
+        "std_ratio": 1.000517136078041,
+        "correlation": 0.999953978606849,
+        "share_of_mean_square_error": {
+         "mean": 0.6810423264092104,
+         "amplitude": 0.0009235684351013481,
+         "phase": 0.3180341051556266
+        }
+       }
+      },
+      "20-120 s": {
+       "tip_flap": {
+        "rmse": 0.002913653355535424,
+        "bias": -0.0023247408442193303,
+        "native_mean": 1.5660883961737064,
+        "native_std": 0.16244890985257945,
+        "rmse_over_native_std": 0.01793581353164839,
+        "std_ratio": 0.997605076238987,
+        "correlation": 0.9999442842814122,
+        "share_of_mean_square_error": {
+         "mean": 0.6366098134396877,
+         "amplitude": 0.017829584615374625,
+         "phase": 0.34556060194359217
+        }
+       },
+       "tip_edge": {
+        "rmse": 0.005750154012075087,
+        "bias": 0.0019380795398003018,
+        "native_mean": -0.12863976962547913,
+        "native_std": 0.3109154105625394,
+        "rmse_over_native_std": 0.01849427148584025,
+        "std_ratio": 0.9831339422698787,
+        "correlation": 0.9999904803814627,
+        "share_of_mean_square_error": {
+         "mean": 0.11360154543019699,
+         "amplitude": 0.8316732019784077,
+         "phase": 0.05472525259105442
+        }
+       },
+       "station_25_moment": {
+        "rmse": 1320.2327012942585,
+        "bias": -1025.4748753088722,
+        "native_mean": 751182.0414583354,
+        "native_std": 86315.82047859419,
+        "rmse_over_native_std": 0.015295373362310427,
+        "std_ratio": 0.99976486311545,
+        "correlation": 0.9999536156233366,
+        "share_of_mean_square_error": {
+         "mean": 0.6033218822504574,
+         "amplitude": 0.00023633135997315501,
+         "phase": 0.39644178638981614
+        }
+       }
+      }
+     },
+     "rotor": {
+      "RotSpeed": {
+       "0.05-120 s": {
+        "rmse": 1.0931809305782575e-15,
+        "bias": 1.0404957440204426e-15,
+        "largest": 1.7763568394002505e-15,
+        "native_mean": 7.431657753872472,
+        "native_std": 0.050534683942172705
+       },
+       "20-120 s": {
+        "rmse": 1.0912755134805084e-15,
+        "bias": 1.0389090237931982e-15,
+        "largest": 1.7763568394002505e-15,
+        "native_mean": 7.430980552941015,
+        "native_std": 0.054727014163461096
+       }
+      },
+      "GenSpeed": {
+       "0.05-120 s": {
+        "rmse": 0.004263177875395285,
+        "bias": 5.246043140361705e-06,
+        "largest": 0.06574244488979275,
+        "native_mean": 720.8662893331527,
+        "native_std": 4.913225275651688
+       },
+       "20-120 s": {
+        "rmse": 0.000413048218484782,
+        "bias": 2.186153742437701e-06,
+        "largest": 0.001506547212670739,
+        "native_mean": 720.8037234770558,
+        "native_std": 5.308302438015804
+       }
+      },
+      "GenPwr": {
+       "0.05-120 s": {
+        "rmse": 0.0022026138414247072,
+        "bias": -7.777140226534113e-06,
+        "largest": 0.0338558656868031,
+        "native_mean": 350.05080449912487,
+        "native_std": 35.76894742710927
+       },
+       "20-120 s": {
+        "rmse": 0.00020526701862843104,
+        "bias": -8.952991496058577e-06,
+        "largest": 0.0008413920792804674,
+        "native_mean": 349.1846657860035,
+        "native_std": 38.68681198019703
+       }
+      },
+      "azimuth_error_deg": {
+       "10 s": 5.684341886080802e-14,
+       "20 s": 0.0,
+       "60 s": 0.0,
+       "120 s": 0.0
+      },
+      "largest_azimuth_error_deg": 9.094947017729282e-13,
+      "first_time_beyond_5_deg_s": null
+     }
+    }
+   },
+   "constant_offsets_with_the_free_rotor_error": {
+    "torque": {
+     "azimuth_change_at_120_s_deg_per_percent": 21.744129608678122,
+     "offset_from_azimuth_error_percent": 0.07523316853165499,
+     "offset_from_speed_error_percent": 0.07457266722915071
+    },
+    "pitch": {
+     "azimuth_change_at_120_s_deg_per_deg": 81.13392721370474,
+     "offset_from_azimuth_error_deg": 0.020162709036812235,
+     "offset_from_speed_error_deg": 0.020052374634864558
+    }
+   },
+   "free_minus_prescribed_rotor_rms_over_native_std": {
+    "0.05-10 s": {
+     "tip_flap": 0.001050478686687292,
+     "tip_edge": 0.006397462039655788,
+     "station_25_moment": 0.0013946006493894341
+    },
+    "1-10 s": {
+     "tip_flap": 0.001907049312668821,
+     "tip_edge": 0.006298945303545863,
+     "station_25_moment": 0.0022130691078363625
+    },
+    "20-120 s": {
+     "tip_flap": 0.032036293214477866,
+     "tip_edge": 0.016591493219218965,
+     "station_25_moment": 0.030994171105145265
+    }
+   }
+  },
+  "8 m/s": {
+   "seed": 4008,
+   "wind_section": {
+    "advection_speed_mps": 9.189586639404297,
+    "row_interval_s": 0.1,
+    "x0": -76.4,
+    "dx": 4.8,
+    "grid_dt": 0.1,
+    "farm_step": 3.0
+   },
+   "native_run": {
+    "0-120 s": {
+     "pitch_deg": {
+      "mean": 0.0,
+      "low": 0.0,
+      "high": 0.0
+     },
+     "rotor_speed_rpm": {
+      "mean": 9.156380527443032,
+      "low": 8.482826233,
+      "high": 9.724397659
+     },
+     "power_kw": 1729.6019528641948
+    },
+    "20-120 s": {
+     "pitch_deg": {
+      "mean": 0.0,
+      "low": 0.0,
+      "high": 0.0
+     },
+     "rotor_speed_rpm": {
+      "mean": 9.145508491110723,
+      "low": 8.482826233,
+      "high": 9.724397659
+     },
+     "power_kw": 1716.3213902934267
+    },
+    "largest_pitch_rate_deg_per_s": 0.0
+   },
+   "wind_at_native_nodes": {
+    "section_minus_box_largest_mps": 4.778758587890582e-07,
+    "box_minus_native_rms_mps": {
+     "0-3 s": 0.003064918940539368,
+     "3-120 s": 0.0028134113485684576
+    },
+    "box_minus_native_mean_downwind_mps": -2.9606012175161545e-05,
+    "native_wind_std_mps": 0.8665051753814753,
+    "node_position_range_m": {
+     "low": [
+      -11.001319032222742,
+      -62.962189215991316,
+      27.25186707923215
+     ],
+     "high": [
+      1.7690174590131251,
+      62.9662592844261,
+      152.93467738330543
+     ]
+    }
+   },
+   "loads_at_native_motion_20_120_s": {
+    "mean_loads": {
+     "native inflow and torsion": {
+      "normal_relative_error": 0.0008274324687350653,
+      "tangential_relative_error": 0.0030846603464032233,
+      "root_moment_mean_error_percent": 0.03521360224354453,
+      "torque_mean_error_percent": 0.08776334749069914
+     },
+     "model inflow": {
+      "normal_relative_error": 0.0008081325989112941,
+      "tangential_relative_error": 0.003016861986602621,
+      "root_moment_mean_error_percent": -0.004509798309837443,
+      "torque_mean_error_percent": 0.015312328511440931
+     },
+     "static torsion": {
+      "normal_relative_error": 0.0009121053717163766,
+      "tangential_relative_error": 0.0030835293682226826,
+      "root_moment_mean_error_percent": 0.008418224005413144,
+      "torque_mean_error_percent": 0.08902583502743422
+     },
+     "model inflow, static torsion (the model)": {
+      "normal_relative_error": 0.001067033502390284,
+      "tangential_relative_error": 0.0030129126490669733,
+      "root_moment_mean_error_percent": -0.03129819495807373,
+      "torque_mean_error_percent": 0.016591394161280526
+     }
+    },
+    "mean_skew_angle_deg": 5.230476495099195,
+    "axial_inflow_rms_error_mps": 0.0036371134128359325,
+    "largest_centre_offset_m": 0.581500000914148,
+    "torsion": {
+     "distance_from_root_m": 54.19995,
+     "native_mean_deg": -0.1794915641250241,
+     "static_minus_native_mean_deg": -0.005565660319671322
+    }
+   },
+   "free rotor": {
+    "4 steps per interval": {
+     "stopped": null,
+     "response": {
+      "0.05-10 s": {
+       "tip_flap": {
+        "rmse": 0.013177084805128483,
+        "bias": -0.012573351253279299,
+        "native_mean": 3.1048129426666664,
+        "native_std": 0.472753315970107,
+        "rmse_over_native_std": 0.027873066904012353,
+        "std_ratio": 0.9979926939841435,
+        "correlation": 0.999967168643327,
+        "share_of_mean_square_error": {
+         "mean": 0.9104653340104296,
+         "amplitude": 0.005186300275518189,
+         "phase": 0.08434836571402786
+        }
+       },
+       "tip_edge": {
+        "rmse": 0.011628112829613778,
+        "bias": 0.0049917546730483065,
+        "native_mean": -0.4121896763099313,
+        "native_std": 0.2999927127199163,
+        "rmse_over_native_std": 0.038761317647306295,
+        "std_ratio": 0.9755911305776632,
+        "correlation": 0.9996772361992509,
+        "share_of_mean_square_error": {
+         "mean": 0.18428415348848493,
+         "amplitude": 0.3965502830711819,
+         "phase": 0.4191655634405925
+        }
+       },
+       "station_25_moment": {
+        "rmse": 3222.0188907288502,
+        "bias": -2418.581149997178,
+        "native_mean": 1500309.8467456142,
+        "native_std": 238375.7910985197,
+        "rmse_over_native_std": 0.013516552481611706,
+        "std_ratio": 1.002765241970393,
+        "correlation": 0.9999640456337683,
+        "share_of_mean_square_error": {
+         "mean": 0.5634626880028901,
+         "amplitude": 0.04185375327045263,
+         "phase": 0.3946835587257607
+        }
+       }
+      },
+      "1-10 s": {
+       "tip_flap": {
+        "rmse": 0.013751069438434172,
+        "bias": -0.013375977671943668,
+        "native_mean": 3.1655119604666666,
+        "native_std": 0.27326124975729793,
+        "rmse_over_native_std": 0.050322061582633616,
+        "std_ratio": 0.9998739358410274,
+        "correlation": 0.9999318669147134,
+        "share_of_mean_square_error": {
+         "mean": 0.9461894906947577,
+         "amplitude": 6.275761229264606e-06,
+         "phase": 0.053804233544042346
+        }
+       },
+       "tip_edge": {
+        "rmse": 0.011510703819336695,
+        "bias": 0.0042693160389616035,
+        "native_mean": -0.4046234378507573,
+        "native_std": 0.3047089465460534,
+        "rmse_over_native_std": 0.03777606122108718,
+        "std_ratio": 0.9747977093492834,
+        "correlation": 0.9996945193679341,
+        "share_of_mean_square_error": {
+         "mean": 0.13756655173092588,
+         "amplitude": 0.4450888189864397,
+         "phase": 0.4173446292828782
+        }
+       },
+       "station_25_moment": {
+        "rmse": 3055.321798047847,
+        "bias": -2443.9808658381244,
+        "native_mean": 1529677.302777778,
+        "native_std": 141623.70357074568,
+        "rmse_over_native_std": 0.021573519975924185,
+        "std_ratio": 1.0028467379912582,
+        "correlation": 0.9999204696408357,
+        "share_of_mean_square_error": {
+         "mean": 0.6398551736433342,
+         "amplitude": 0.017412172949217316,
+         "phase": 0.34273265340902564
+        }
+       }
+      },
+      "20-120 s": {
+       "tip_flap": {
+        "rmse": 0.0141171048226476,
+        "bias": -0.013184577508530351,
+        "native_mean": 3.0759372087360655,
+        "native_std": 0.4592549192972732,
+        "rmse_over_native_std": 0.030739147757521734,
+        "std_ratio": 0.9930411716171171,
+        "correlation": 0.9999636043631983,
+        "share_of_mean_square_error": {
+         "mean": 0.872250358066917,
+         "amplitude": 0.05124937899293752,
+         "phase": 0.07650026294001488
+        }
+       },
+       "tip_edge": {
+        "rmse": 0.009867264093289285,
+        "bias": 0.003423979242213406,
+        "native_mean": -0.3254245372452915,
+        "native_std": 0.3229735814594743,
+        "rmse_over_native_std": 0.03055130406858803,
+        "std_ratio": 0.9771188798427128,
+        "correlation": 0.9998477941744469,
+        "share_of_mean_square_error": {
+         "mean": 0.12041171502101557,
+         "amplitude": 0.560912422271451,
+         "phase": 0.3186758627072508
+        }
+       },
+       "station_25_moment": {
+        "rmse": 3283.3981204957163,
+        "bias": -2663.0195228199373,
+        "native_mean": 1485370.6766744566,
+        "native_std": 228964.75971169208,
+        "rmse_over_native_std": 0.014340189838078604,
+        "std_ratio": 0.9994337891876517,
+        "correlation": 0.9999649564781485,
+        "share_of_mean_square_error": {
+         "mean": 0.6578117248690636,
+         "amplitude": 0.0015590014369748048,
+         "phase": 0.34062927369274376
+        }
+       }
+      }
+     },
+     "rotor": {
+      "RotSpeed": {
+       "0.05-120 s": {
+        "rmse": 0.0020072510837106728,
+        "bias": -0.001464776584903078,
+        "largest": 0.011557594116395009,
+        "native_mean": 9.156446057474682,
+        "native_std": 0.45512656595335754
+       },
+       "20-120 s": {
+        "rmse": 0.0018657390984104453,
+        "bias": -0.0017169292976528777,
+        "largest": 0.003632837691306179,
+        "native_mean": 9.145508491110723,
+        "native_std": 0.49215545728283305
+       }
+      },
+      "GenSpeed": {
+       "0.05-120 s": {
+        "rmse": 0.27623794223638964,
+        "bias": -0.14202285964483707,
+        "largest": 1.6793446290325846,
+        "native_mean": 888.1642193543655,
+        "native_std": 44.18127203454917
+       },
+       "20-120 s": {
+        "rmse": 0.19653713389869185,
+        "bias": -0.16662294804645195,
+        "largest": 0.44792099043775124,
+        "native_mean": 887.1211587204699,
+        "native_std": 47.736743437781854
+       }
+      },
+      "GenPwr": {
+       "0.05-120 s": {
+        "rmse": 0.530875207098259,
+        "bias": -0.26680227341725626,
+        "largest": 3.229233711745792,
+        "native_mean": 1729.6252252144197,
+        "native_std": 334.3407801726589
+       },
+       "20-120 s": {
+        "rmse": 0.37156910441248964,
+        "bias": -0.3118499940132293,
+        "largest": 0.990798798481137,
+        "native_mean": 1716.3213902934267,
+        "native_std": 361.9010342944673
+       }
+      },
+      "azimuth_error_deg": {
+       "10 s": 0.0037397621274521953,
+       "20 s": -0.02329087831117249,
+       "60 s": -0.30467241292217295,
+       "120 s": -1.053726034338979
+      },
+      "largest_azimuth_error_deg": 1.053726034338979,
+      "first_time_beyond_5_deg_s": null
+     }
+    },
+    "8 steps per interval": {
+     "stopped": null,
+     "response": {
+      "0.05-10 s": {
+       "tip_flap": {
+        "rmse": 0.013155062167150006,
+        "bias": -0.012505687016103844,
+        "native_mean": 3.1048129426666664,
+        "native_std": 0.472753315970107,
+        "rmse_over_native_std": 0.027826483120811835,
+        "std_ratio": 0.997953775071602,
+        "correlation": 0.9999647422372459,
+        "share_of_mean_square_error": {
+         "mean": 0.9037104431199686,
+         "amplitude": 0.005407419966958566,
+         "phase": 0.09088213691346236
+        }
+       },
+       "tip_edge": {
+        "rmse": 0.011755850003419511,
+        "bias": 0.004985207155703194,
+        "native_mean": -0.4121896763099313,
+        "native_std": 0.2999927127199163,
+        "rmse_over_native_std": 0.039187118569760676,
+        "std_ratio": 0.9755915658564855,
+        "correlation": 0.9996598429854584,
+        "share_of_mean_square_error": {
+         "mean": 0.17982842773045377,
+         "amplitude": 0.38796556186627734,
+         "phase": 0.43220601040321066
+        }
+       },
+       "station_25_moment": {
+        "rmse": 3201.105273229547,
+        "bias": -2389.3202913967234,
+        "native_mean": 1500309.8467456142,
+        "native_std": 238375.7910985197,
+        "rmse_over_native_std": 0.013428818666852558,
+        "std_ratio": 1.0027743994415343,
+        "correlation": 0.9999640155133478,
+        "share_of_mean_square_error": {
+         "mean": 0.5571201022172373,
+         "amplitude": 0.04268372938591879,
+         "phase": 0.4001961683961014
+        }
+       }
+      },
+      "1-10 s": {
+       "tip_flap": {
+        "rmse": 0.013754463335973612,
+        "bias": -0.013377618910851706,
+        "native_mean": 3.1655119604666666,
+        "native_std": 0.27326124975729793,
+        "rmse_over_native_std": 0.05033448155634908,
+        "std_ratio": 0.9998708200844241,
+        "correlation": 0.9999315359954213,
+        "share_of_mean_square_error": {
+         "mean": 0.9459547015083772,
+         "amplitude": 6.586562136771377e-06,
+         "phase": 0.05403871192937315
+        }
+       },
+       "tip_edge": {
+        "rmse": 0.011657836009512408,
+        "bias": 0.0042692693092942205,
+        "native_mean": -0.4046234378507573,
+        "native_std": 0.3047089465460534,
+        "rmse_over_native_std": 0.03825892262651518,
+        "std_ratio": 0.9747808342862948,
+        "correlation": 0.9996761162048429,
+        "share_of_mean_square_error": {
+         "mean": 0.1341131054964208,
+         "amplitude": 0.43450618074799496,
+         "phase": 0.4313807137551451
+        }
+       },
+       "station_25_moment": {
+        "rmse": 3059.4083314458226,
+        "bias": -2446.2380906689446,
+        "native_mean": 1529677.302777778,
+        "native_std": 141623.70357074568,
+        "rmse_over_native_std": 0.021602374844812245,
+        "std_ratio": 1.0028280373602527,
+        "correlation": 0.9999200684798292,
+        "share_of_mean_square_error": {
+         "mean": 0.6393262826567065,
+         "amplitude": 0.01713828219622408,
+         "phase": 0.34353543514721685
+        }
+       }
+      },
+      "20-120 s": {
+       "tip_flap": {
+        "rmse": 0.014117511205012541,
+        "bias": -0.013185149704087058,
+        "native_mean": 3.0759372087360655,
+        "native_std": 0.4592549192972732,
+        "rmse_over_native_std": 0.0307400326307106,
+        "std_ratio": 0.9930387211612937,
+        "correlation": 0.9999636300771477,
+        "share_of_mean_square_error": {
+         "mean": 0.8722758487412927,
+         "amplitude": 0.05128252634372443,
+         "phase": 0.07644162491501506
+        }
+       },
+       "tip_edge": {
+        "rmse": 0.009891266158957461,
+        "bias": 0.0034242255607979974,
+        "native_mean": -0.3254245372452915,
+        "native_std": 0.3229735814594743,
+        "rmse_over_native_std": 0.030625619947799308,
+        "std_ratio": 0.9771148023183239,
+        "correlation": 0.9998455708565005,
+        "share_of_mean_square_error": {
+         "mean": 0.11984528518418844,
+         "amplitude": 0.5583924773166391,
+         "phase": 0.3217622374992525
+        }
+       },
+       "station_25_moment": {
+        "rmse": 3282.3566143524195,
+        "bias": -2663.325948829973,
+        "native_mean": 1485370.6766744566,
+        "native_std": 228964.75971169208,
+        "rmse_over_native_std": 0.014335641076318899,
+        "std_ratio": 0.9994306678453749,
+        "correlation": 0.9999650389740855,
+        "share_of_mean_square_error": {
+         "mean": 0.6583807340005853,
+         "amplitude": 0.0015772378373426295,
+         "phase": 0.34004202816197465
+        }
+       }
+      }
+     },
+     "rotor": {
+      "RotSpeed": {
+       "0.05-120 s": {
+        "rmse": 0.0020378658196685937,
+        "bias": -0.0014634090064872874,
+        "largest": 0.011798551728499973,
+        "native_mean": 9.156446057474682,
+        "native_std": 0.45512656595335754
+       },
+       "20-120 s": {
+        "rmse": 0.0018672719702398177,
+        "bias": -0.0017172216856024725,
+        "largest": 0.0036442885761136523,
+        "native_mean": 9.145508491110723,
+        "native_std": 0.49215545728283305
+       }
+      },
+      "GenSpeed": {
+       "0.05-120 s": {
+        "rmse": 0.2876424411217639,
+        "bias": -0.1418846965122351,
+        "largest": 1.7861699623947516,
+        "native_mean": 888.1642193543655,
+        "native_std": 44.18127203454917
+       },
+       "20-120 s": {
+        "rmse": 0.19675274401456674,
+        "bias": -0.1666540947624832,
+        "largest": 0.4461156459343556,
+        "native_mean": 887.1211587204699,
+        "native_std": 47.736743437781854
+       }
+      },
+      "GenPwr": {
+       "0.05-120 s": {
+        "rmse": 0.5534933788221067,
+        "bias": -0.2665106977475704,
+        "largest": 3.4346541026009163,
+        "native_mean": 1729.6252252144197,
+        "native_std": 334.3407801726589
+       },
+       "20-120 s": {
+        "rmse": 0.37220478895720044,
+        "bias": -0.3118714262416114,
+        "largest": 0.9868059138825629,
+        "native_mean": 1716.3213902934267,
+        "native_std": 361.9010342944673
+       }
+      },
+      "azimuth_error_deg": {
+       "10 s": 0.0043373898299705615,
+       "20 s": -0.02212108478988739,
+       "60 s": -0.30318359567081643,
+       "120 s": -1.0527360607420633
+      },
+      "largest_azimuth_error_deg": 1.0527360607420633,
+      "first_time_beyond_5_deg_s": null
+     }
+    }
+   },
+   "native rotor motion": {
+    "4 steps per interval": {
+     "stopped": null,
+     "response": {
+      "0.05-10 s": {
+       "tip_flap": {
+        "rmse": 0.013174085716600179,
+        "bias": -0.012528699731791852,
+        "native_mean": 3.1048129426666664,
+        "native_std": 0.472753315970107,
+        "rmse_over_native_std": 0.0278667230277729,
+        "std_ratio": 0.9980671578454303,
+        "correlation": 0.9999646888679302,
+        "share_of_mean_square_error": {
+         "mean": 0.9044218211100851,
+         "amplitude": 0.0048108406893465055,
+         "phase": 0.09076733820098705
+        }
+       },
+       "tip_edge": {
+        "rmse": 0.01367549121095749,
+        "bias": 0.00507754621058329,
+        "native_mean": -0.4121896763099313,
+        "native_std": 0.2999927127199163,
+        "rmse_over_native_std": 0.04558607803158675,
+        "std_ratio": 0.9737143562688526,
+        "correlation": 0.9994348030916732,
+        "share_of_mean_square_error": {
+         "mean": 0.13785480228471853,
+         "amplitude": 0.33248555004489355,
+         "phase": 0.5296596476701573
+        }
+       },
+       "station_25_moment": {
+        "rmse": 3289.723577755194,
+        "bias": -2401.7837321820975,
+        "native_mean": 1500309.8467456142,
+        "native_std": 238375.7910985197,
+        "rmse_over_native_std": 0.013800577494027343,
+        "std_ratio": 1.0026714124146996,
+        "correlation": 0.9999592082766698,
+        "share_of_mean_square_error": {
+         "mean": 0.5330267232900582,
+         "amplitude": 0.037470316339632125,
+         "phase": 0.4295029603687564
+        }
+       }
+      },
+      "1-10 s": {
+       "tip_flap": {
+        "rmse": 0.013757431666381239,
+        "bias": -0.013348337248215958,
+        "native_mean": 3.1655119604666666,
+        "native_std": 0.27326124975729793,
+        "rmse_over_native_std": 0.05034534416643471,
+        "std_ratio": 0.9999977625021771,
+        "correlation": 0.9999257493694161,
+        "share_of_mean_square_error": {
+         "mean": 0.9414117458651565,
+         "amplitude": 1.9751797054022683e-09,
+         "phase": 0.05858825215955104
+        }
+       },
+       "tip_edge": {
+        "rmse": 0.013443660265351551,
+        "bias": 0.0041672506672231525,
+        "native_mean": -0.4046234378507573,
+        "native_std": 0.3047089465460534,
+        "rmse_over_native_std": 0.04411967688424826,
+        "std_ratio": 0.9736385780581407,
+        "correlation": 0.9994532962326581,
+        "share_of_mean_square_error": {
+         "mean": 0.09608690212943899,
+         "amplitude": 0.35700394783833667,
+         "phase": 0.5469091500323118
+        }
+       },
+       "station_25_moment": {
+        "rmse": 3157.9419594114493,
+        "bias": -2415.906680964162,
+        "native_mean": 1529677.302777778,
+        "native_std": 141623.70357074568,
+        "rmse_over_native_std": 0.022298117333402128,
+        "std_ratio": 1.003025676854143,
+        "correlation": 0.9999017700216638,
+        "share_of_mean_square_error": {
+         "mean": 0.585264284307774,
+         "amplitude": 0.01841232758965979,
+         "phase": 0.39632338810225487
+        }
+       }
+      },
+      "20-120 s": {
+       "tip_flap": {
+        "rmse": 0.013897281285283801,
+        "bias": -0.012940619740768022,
+        "native_mean": 3.0759372087360655,
+        "native_std": 0.4592549192972732,
+        "rmse_over_native_std": 0.030260495209389726,
+        "std_ratio": 0.9930242597017618,
+        "correlation": 0.9999632086038032,
+        "share_of_mean_square_error": {
+         "mean": 0.8670626038573321,
+         "amplitude": 0.05314085598326217,
+         "phase": 0.07979654015938795
+        }
+       },
+       "tip_edge": {
+        "rmse": 0.009830764298381589,
+        "bias": 0.0033565188977444085,
+        "native_mean": -0.3254245372452915,
+        "native_std": 0.3229735814594743,
+        "rmse_over_native_std": 0.03043829236421655,
+        "std_ratio": 0.9771549350459737,
+        "correlation": 0.9998482392321905,
+        "share_of_mean_square_error": {
+         "mean": 0.11657451737256595,
+         "amplitude": 0.5633058040445762,
+         "phase": 0.3201196785824482
+        }
+       },
+       "station_25_moment": {
+        "rmse": 3025.706724506758,
+        "bias": -2549.6209078522666,
+        "native_mean": 1485370.6766744566,
+        "native_std": 228964.75971169208,
+        "rmse_over_native_std": 0.01321472670430449,
+        "std_ratio": 0.9994448976299535,
+        "correlation": 0.9999748244869222,
+        "share_of_mean_square_error": {
+         "mean": 0.710064111453598,
+         "amplitude": 0.001764533026774089,
+         "phase": 0.28817135551834955
+        }
+       }
+      }
+     },
+     "rotor": {
+      "RotSpeed": {
+       "0.05-120 s": {
+        "rmse": 1.545778629975408e-15,
+        "bias": 1.3451303926610773e-15,
+        "largest": 1.7763568394002505e-15,
+        "native_mean": 9.156446057474682,
+        "native_std": 0.45512656595335754
+       },
+       "20-120 s": {
+        "rmse": 1.5350984505845664e-15,
+        "bias": 1.3266069073051609e-15,
+        "largest": 1.7763568394002505e-15,
+        "native_mean": 9.145508491110723,
+        "native_std": 0.49215545728283305
+       }
+      },
+      "GenSpeed": {
+       "0.05-120 s": {
+        "rmse": 0.013291755829660523,
+        "bias": 7.004663858957199e-06,
+        "largest": 0.20185900201204277,
+        "native_mean": 888.1642193543655,
+        "native_std": 44.18127203454917
+       },
+       "20-120 s": {
+        "rmse": 0.001523187723758691,
+        "bias": 3.9419535997196714e-08,
+        "largest": 0.005000521605779795,
+        "native_mean": 887.1211587204699,
+        "native_std": 47.736743437781854
+       }
+      },
+      "GenPwr": {
+       "0.05-120 s": {
+        "rmse": 0.02491666135965758,
+        "bias": -4.228490391469745e-05,
+        "largest": 0.37240117042938436,
+        "native_mean": 1729.6252252144197,
+        "native_std": 334.3407801726589
+       },
+       "20-120 s": {
+        "rmse": 0.0029145067872475587,
+        "bias": -4.87482289644095e-05,
+        "largest": 0.011458756806860038,
+        "native_mean": 1716.3213902934267,
+        "native_std": 361.9010342944673
+       }
+      },
+      "azimuth_error_deg": {
+       "10 s": 0.0,
+       "20 s": 0.0,
+       "60 s": 0.0,
+       "120 s": 0.0
+      },
+      "largest_azimuth_error_deg": 9.094947017729282e-13,
+      "first_time_beyond_5_deg_s": null
+     }
+    },
+    "8 steps per interval": {
+     "stopped": null,
+     "response": {
+      "0.05-10 s": {
+       "tip_flap": {
+        "rmse": 0.01315513252385614,
+        "bias": -0.012462662543248626,
+        "native_mean": 3.1048129426666664,
+        "native_std": 0.472753315970107,
+        "rmse_over_native_std": 0.027826631944106686,
+        "std_ratio": 0.9980287671970659,
+        "correlation": 0.99996218176364,
+        "share_of_mean_square_error": {
+         "mean": 0.8974933022150181,
+         "amplitude": 0.0050182760488998055,
+         "phase": 0.09748842173588734
+        }
+       },
+       "tip_edge": {
+        "rmse": 0.013720676480629284,
+        "bias": 0.00507185294347734,
+        "native_mean": -0.4121896763099313,
+        "native_std": 0.2999927127199163,
+        "rmse_over_native_std": 0.04573669925588955,
+        "std_ratio": 0.9737148220046608,
+        "correlation": 0.99942739785708,
+        "share_of_mean_square_error": {
+         "mean": 0.13664138557518218,
+         "amplitude": 0.33028755220649997,
+         "phase": 0.5330710622181443
+        }
+       },
+       "station_25_moment": {
+        "rmse": 3272.253876099798,
+        "bias": -2373.38658707537,
+        "native_mean": 1500309.8467456142,
+        "native_std": 238375.7910985197,
+        "rmse_over_native_std": 0.013727291102087584,
+        "std_ratio": 1.0026807136905118,
+        "correlation": 0.9999590494925799,
+        "share_of_mean_square_error": {
+         "mean": 0.5260693332365336,
+         "amplitude": 0.038135652160217914,
+         "phase": 0.43579501460494174
+        }
+       }
+      },
+      "1-10 s": {
+       "tip_flap": {
+        "rmse": 0.013763010574942431,
+        "bias": -0.01335216848119939,
+        "native_mean": 3.1655119604666666,
+        "native_std": 0.27326124975729793,
+        "rmse_over_native_std": 0.050365760191634586,
+        "std_ratio": 0.9999955955728774,
+        "correlation": 0.9999254061246186,
+        "share_of_mean_square_error": {
+         "mean": 0.9411887346774138,
+         "amplitude": 7.647298985645488e-09,
+         "phase": 0.058811257675245546
+        }
+       },
+       "tip_edge": {
+        "rmse": 0.013499326510886514,
+        "bias": 0.004166297857016088,
+        "native_mean": -0.4046234378507573,
+        "native_std": 0.3047089465460534,
+        "rmse_over_native_std": 0.04430236349770662,
+        "std_ratio": 0.9736270498353139,
+        "correlation": 0.9994452625023776,
+        "share_of_mean_square_error": {
+         "mean": 0.09525250963750266,
+         "amplitude": 0.3543754567407257,
+         "phase": 0.5503720336218781
+        }
+       },
+       "station_25_moment": {
+        "rmse": 3165.2784571827956,
+        "bias": -2418.4599358946352,
+        "native_mean": 1529677.302777778,
+        "native_std": 141623.70357074568,
+        "rmse_over_native_std": 0.022349920086658624,
+        "std_ratio": 1.0030183834012085,
+        "correlation": 0.9999009011442656,
+        "share_of_mean_square_error": {
+         "mean": 0.5837863694363783,
+         "amplitude": 0.018238825093889383,
+         "phase": 0.39797480547007463
+        }
+       }
+      },
+      "20-120 s": {
+       "tip_flap": {
+        "rmse": 0.013898154145884429,
+        "bias": -0.012940490810623921,
+        "native_mean": 3.0759372087360655,
+        "native_std": 0.4592549192972732,
+        "rmse_over_native_std": 0.030262395810916137,
+        "std_ratio": 0.9930217844431799,
+        "correlation": 0.999963160018145,
+        "share_of_mean_square_error": {
+         "mean": 0.8669364219603077,
+         "amplitude": 0.05317189602537775,
+         "phase": 0.07989168201425831
+        }
+       },
+       "tip_edge": {
+        "rmse": 0.009857305709387783,
+        "bias": 0.0033566607094577157,
+        "native_mean": -0.3254245372452915,
+        "native_std": 0.3229735814594743,
+        "rmse_over_native_std": 0.030520470636774502,
+        "std_ratio": 0.9771509948082562,
+        "correlation": 0.9998457721059375,
+        "share_of_mean_square_error": {
+         "mean": 0.11595739188899422,
+         "amplitude": 0.5604697016032725,
+         "phase": 0.32357290650740916
+        }
+       },
+       "station_25_moment": {
+        "rmse": 3027.22506920178,
+        "bias": -2549.558484259489,
+        "native_mean": 1485370.6766744566,
+        "native_std": 228964.75971169208,
+        "rmse_over_native_std": 0.013221358050966456,
+        "std_ratio": 0.9994418674218394,
+        "correlation": 0.9999747353582749,
+        "share_of_mean_square_error": {
+         "mean": 0.7093172716381713,
+         "amplitude": 0.0017820611923116889,
+         "phase": 0.28890066716962715
+        }
+       }
+      }
+     },
+     "rotor": {
+      "RotSpeed": {
+       "0.05-120 s": {
+        "rmse": 1.545778629975408e-15,
+        "bias": 1.3451303926610773e-15,
+        "largest": 1.7763568394002505e-15,
+        "native_mean": 9.156446057474682,
+        "native_std": 0.45512656595335754
+       },
+       "20-120 s": {
+        "rmse": 1.5350984505845664e-15,
+        "bias": 1.3266069073051609e-15,
+        "largest": 1.7763568394002505e-15,
+        "native_mean": 9.145508491110723,
+        "native_std": 0.49215545728283305
+       }
+      },
+      "GenSpeed": {
+       "0.05-120 s": {
+        "rmse": 0.015176081825683332,
+        "bias": 1.489415763870922e-05,
+        "largest": 0.22278110390050188,
+        "native_mean": 888.1642193543655,
+        "native_std": 44.18127203454917
+       },
+       "20-120 s": {
+        "rmse": 0.001763961914201281,
+        "bias": 3.547146785561801e-07,
+        "largest": 0.005408002710737492,
+        "native_mean": 887.1211587204699,
+        "native_std": 47.736743437781854
+       }
+      },
+      "GenPwr": {
+       "0.05-120 s": {
+        "rmse": 0.028452109708394128,
+        "bias": -2.910410904051372e-05,
+        "largest": 0.411006743703183,
+        "native_mean": 1729.6252252144197,
+        "native_std": 334.3407801726589
+       },
+       "20-120 s": {
+        "rmse": 0.003308508795154094,
+        "bias": -4.8292280166873456e-05,
+        "largest": 0.011885645505572029,
+        "native_mean": 1716.3213902934267,
+        "native_std": 361.9010342944673
+       }
+      },
+      "azimuth_error_deg": {
+       "10 s": 0.0,
+       "20 s": 0.0,
+       "60 s": 0.0,
+       "120 s": 0.0
+      },
+      "largest_azimuth_error_deg": 9.094947017729282e-13,
+      "first_time_beyond_5_deg_s": null
+     }
+    }
+   },
+   "constant_offsets_with_the_free_rotor_error": {
+    "torque": {
+     "azimuth_change_at_120_s_deg_per_percent": 45.653628805303015,
+     "offset_from_azimuth_error_percent": -0.02308088232882335,
+     "offset_from_speed_error_percent": -0.02462328232037798
+    },
+    "pitch": {
+     "azimuth_change_at_120_s_deg_per_deg": -16.37038099606798,
+     "offset_from_azimuth_error_deg": 0.06436783814573861,
+     "offset_from_speed_error_deg": 0.06920271940996944
+    }
+   },
+   "free_minus_prescribed_rotor_rms_over_native_std": {
+    "0.05-10 s": {
+     "tip_flap": 0.001247851630687467,
+     "tip_edge": 0.026297828678102615,
+     "station_25_moment": 0.00421379163079637
+    },
+    "1-10 s": {
+     "tip_flap": 0.0022347004858264924,
+     "tip_edge": 0.02630659197457814,
+     "station_25_moment": 0.0072231802234153175
+    },
+    "20-120 s": {
+     "tip_flap": 0.00797550808868492,
+     "tip_edge": 0.010275221649184133,
+     "station_25_moment": 0.008462500314544562
+    }
+   }
+  },
+  "11 m/s": {
+   "seed": 4011,
+   "wind_section": {
+    "advection_speed_mps": 12.63568115234375,
+    "row_interval_s": 0.1,
+    "x0": -76.4,
+    "dx": 4.8,
+    "grid_dt": 0.1,
+    "farm_step": 3.0
+   },
+   "native_run": {
+    "0-120 s": {
+     "pitch_deg": {
+      "mean": 0.4753167824337415,
+      "low": 0.0,
+      "high": 6.505488873
+     },
+     "rotor_speed_rpm": {
+      "mean": 11.884652121262237,
+      "low": 11.46112347,
+      "high": 12.60418034
+     },
+     "power_kw": 4408.359077159133
+    },
+    "20-120 s": {
+     "pitch_deg": {
+      "mean": 0.570356379021343,
+      "low": 0.0,
+      "high": 6.505488873
+     },
+     "rotor_speed_rpm": {
+      "mean": 11.909486134213948,
+      "low": 11.6865387,
+      "high": 12.60418034
+     },
+     "power_kw": 4497.105625998751
+    },
+    "largest_pitch_rate_deg_per_s": 1.8828963999999981
+   },
+   "wind_at_native_nodes": {
+    "section_minus_box_largest_mps": 5.642764525655504e-07,
+    "box_minus_native_rms_mps": {
+     "0-3 s": 0.005378354689988623,
+     "3-120 s": 0.005130331202844042
+    },
+    "box_minus_native_mean_downwind_mps": 3.053513870003455e-05,
+    "native_wind_std_mps": 1.0759020645138528,
+    "node_position_range_m": {
+     "low": [
+      -10.97763768666304,
+      -62.95390251341976,
+      27.212663199912846
+     ],
+     "high": [
+      3.84168588681944,
+      62.97554661603377,
+      152.93417090385645
+     ]
+    }
+   },
+   "loads_at_native_motion_20_120_s": {
+    "mean_loads": {
+     "native inflow and torsion": {
+      "normal_relative_error": 0.0013026817679018508,
+      "tangential_relative_error": 0.0029962931291675553,
+      "root_moment_mean_error_percent": 0.07227367324895706,
+      "torque_mean_error_percent": 0.1347089207839769
+     },
+     "model inflow": {
+      "normal_relative_error": 0.0011608565761836952,
+      "tangential_relative_error": 0.002869627430685946,
+      "root_moment_mean_error_percent": -0.025481499097235183,
+      "torque_mean_error_percent": -0.03815315037630773
+     },
+     "static torsion": {
+      "normal_relative_error": 0.0018433559569477986,
+      "tangential_relative_error": 0.0030421959884741703,
+      "root_moment_mean_error_percent": 0.015876829775440804,
+      "torque_mean_error_percent": 0.11481618600963639
+     },
+     "model inflow, static torsion (the model)": {
+      "normal_relative_error": 0.002127008286413365,
+      "tangential_relative_error": 0.0029923416324337797,
+      "root_moment_mean_error_percent": -0.08186140010727483,
+      "torque_mean_error_percent": -0.05797907367603994
+     }
+    },
+    "mean_skew_angle_deg": 5.293899121585108,
+    "axial_inflow_rms_error_mps": 0.01053575845062993,
+    "largest_centre_offset_m": 0.581500000914148,
+    "torsion": {
+     "distance_from_root_m": 54.19995,
+     "native_mean_deg": -0.28485319667830306,
+     "static_minus_native_mean_deg": -0.01118323969396552
+    }
+   },
+   "free rotor": {
+    "4 steps per interval": {
+     "stopped": null,
+     "response": {
+      "0.05-10 s": {
+       "tip_flap": {
+        "rmse": 0.04787181339900057,
+        "bias": -0.044813937616509515,
+        "native_mean": 4.722110434725565,
+        "native_std": 0.7285523418379618,
+        "rmse_over_native_std": 0.06570813193494311,
+        "std_ratio": 0.9883529218419366,
+        "correlation": 0.9997984987330902,
+        "share_of_mean_square_error": {
+         "mean": 0.8763275242781441,
+         "amplitude": 0.031419244557621906,
+         "phase": 0.09225323116415006
+        }
+       },
+       "tip_edge": {
+        "rmse": 0.024304590760834383,
+        "bias": 0.009269116029456948,
+        "native_mean": -0.5098674762425163,
+        "native_std": 0.37110182342321035,
+        "rmse_over_native_std": 0.06549305130499734,
+        "std_ratio": 0.9665225041875232,
+        "correlation": 0.9986835628433721,
+        "share_of_mean_square_error": {
+         "mean": 0.14544540709486975,
+         "amplitude": 0.26128560248637916,
+         "phase": 0.5932689904186468
+        }
+       },
+       "station_25_moment": {
+        "rmse": 8581.536571625456,
+        "bias": -5457.399329482085,
+        "native_mean": 2279057.498042105,
+        "native_std": 371582.268483118,
+        "rmse_over_native_std": 0.023094580391731852,
+        "std_ratio": 1.00330164582084,
+        "correlation": 0.9998471281600646,
+        "share_of_mean_square_error": {
+         "mean": 0.4044281260697113,
+         "amplitude": 0.0204381138688083,
+         "phase": 0.5751337600606206
+        }
+       }
+      },
+      "1-10 s": {
+       "tip_flap": {
+        "rmse": 0.049802826306126056,
+        "bias": -0.047280733524732235,
+        "native_mean": 4.844380007852778,
+        "native_std": 0.38634119873930456,
+        "rmse_over_native_std": 0.12890891902970986,
+        "std_ratio": 0.9808567611157079,
+        "correlation": 0.9993505714053985,
+        "share_of_mean_square_error": {
+         "mean": 0.9012814489395998,
+         "amplitude": 0.022052859188501805,
+         "phase": 0.07666569187189017
+        }
+       },
+       "tip_edge": {
+        "rmse": 0.023275937738438505,
+        "bias": 0.007081826330458892,
+        "native_mean": -0.4891949116903444,
+        "native_std": 0.3687541017419864,
+        "rmse_over_native_std": 0.06312048497490191,
+        "std_ratio": 0.9676338379074442,
+        "correlation": 0.9986731524524741,
+        "share_of_mean_square_error": {
+         "mean": 0.09257125910980507,
+         "amplitude": 0.2629309771918434,
+         "phase": 0.6444977636983594
+        }
+       },
+       "station_25_moment": {
+        "rmse": 8124.741790706041,
+        "bias": -5387.976635163385,
+        "native_mean": 2339157.9291666667,
+        "native_std": 204391.17078328654,
+        "rmse_over_native_std": 0.03975094305477904,
+        "std_ratio": 0.9991100064790003,
+        "correlation": 0.9995573872515245,
+        "share_of_mean_square_error": {
+         "mean": 0.4397767566616328,
+         "amplitude": 0.0005012781992597896,
+         "phase": 0.55972196513906
+        }
+       }
+      },
+      "20-120 s": {
+       "tip_flap": {
+        "rmse": 0.06368406999746218,
+        "bias": -0.05086514478225475,
+        "native_mean": 4.968834962648837,
+        "native_std": 0.7343943799097783,
+        "rmse_over_native_std": 0.08671644519568067,
+        "std_ratio": 0.9889523022705062,
+        "correlation": 0.998685196496817,
+        "share_of_mean_square_error": {
+         "mean": 0.6379386984084581,
+         "amplitude": 0.01623082643990527,
+         "phase": 0.34583047515166976
+        }
+       },
+       "tip_edge": {
+        "rmse": 0.027572404571135207,
+        "bias": 0.007449866178662402,
+        "native_mean": -0.5438867338251152,
+        "native_std": 0.3416146010202076,
+        "rmse_over_native_std": 0.08071202017944254,
+        "std_ratio": 0.9656181482828983,
+        "correlation": 0.9974851664073168,
+        "share_of_mean_square_error": {
+         "mean": 0.07300416847379343,
+         "amplitude": 0.1814604947696338,
+         "phase": 0.7455353367565831
+        }
+       },
+       "station_25_moment": {
+        "rmse": 21627.285967524334,
+        "bias": -5598.570897427203,
+        "native_mean": 2404108.7390494877,
+        "native_std": 368492.92160996876,
+        "rmse_over_native_std": 0.05869118427847504,
+        "std_ratio": 1.0075773603902496,
+        "correlation": 0.9984336653348463,
+        "share_of_mean_square_error": {
+         "mean": 0.06701165115630894,
+         "amplitude": 0.016668255200219716,
+         "phase": 0.9163200936435268
+        }
+       }
+      }
+     },
+     "rotor": {
+      "RotSpeed": {
+       "0.05-120 s": {
+        "rmse": 0.013837121888358755,
+        "bias": -0.010868513575976586,
+        "largest": 0.0378841279299138,
+        "native_mean": 11.884647534317565,
+        "native_std": 0.1791001159033237
+       },
+       "20-120 s": {
+        "rmse": 0.014458154709779656,
+        "bias": -0.012466316527983853,
+        "largest": 0.0378841279299138,
+        "native_mean": 11.909486134213948,
+        "native_std": 0.18436059471522223
+       }
+      },
+      "GenSpeed": {
+       "0.05-120 s": {
+        "rmse": 1.6276606742781246,
+        "bias": -1.0540199324390123,
+        "largest": 6.498328275671611,
+        "native_mean": 1152.7768935747029,
+        "native_std": 17.748860967103173
+       },
+       "20-120 s": {
+        "rmse": 1.4666362202512975,
+        "bias": -1.2091108849238144,
+        "largest": 4.431109873121841,
+        "native_mean": 1155.2118924348913,
+        "native_std": 17.89665620912538
+       }
+      },
+      "GenPwr": {
+       "0.05-120 s": {
+        "rmse": 6.309319519382667,
+        "bias": -4.20158952353433,
+        "largest": 21.21678229134477,
+        "native_mean": 4408.29442011169,
+        "native_std": 483.5702363796291
+       },
+       "20-120 s": {
+        "rmse": 6.00969150122185,
+        "bias": -4.836942493945746,
+        "largest": 19.05556914173212,
+        "native_mean": 4497.105625998751,
+        "native_std": 476.9399494782219
+       }
+      },
+      "azimuth_error_deg": {
+       "10 s": -0.06142387156876339,
+       "20 s": -0.3410918048964504,
+       "60 s": -2.2674342478430844,
+       "120 s": -7.821196041717485
+      },
+      "largest_azimuth_error_deg": 7.821196041717485,
+      "first_time_beyond_5_deg_s": 96.875
+     }
+    },
+    "8 steps per interval": {
+     "stopped": null,
+     "response": {
+      "0.05-10 s": {
+       "tip_flap": {
+        "rmse": 0.04786230654683581,
+        "bias": -0.044789425709035574,
+        "native_mean": 4.722110434725565,
+        "native_std": 0.7285523418379618,
+        "rmse_over_native_std": 0.06569508297247492,
+        "std_ratio": 0.9883158046163091,
+        "correlation": 0.9997977033447497,
+        "share_of_mean_square_error": {
+         "mean": 0.8757169179246084,
+         "amplitude": 0.03163238154136464,
+         "phase": 0.09265070053399026
+        }
+       },
+       "tip_edge": {
+        "rmse": 0.024677872827678547,
+        "bias": 0.009262851687540964,
+        "native_mean": -0.5098674762425163,
+        "native_std": 0.37110182342321035,
+        "rmse_over_native_std": 0.06649892635945233,
+        "std_ratio": 0.9665460270261355,
+        "correlation": 0.9986136629695596,
+        "share_of_mean_square_error": {
+         "mean": 0.14088799124106022,
+         "amplitude": 0.2530848428944971,
+         "phase": 0.6060271658644982
+        }
+       },
+       "station_25_moment": {
+        "rmse": 8571.068469466823,
+        "bias": -5444.209675844834,
+        "native_mean": 2279057.498042105,
+        "native_std": 371582.268483118,
+        "rmse_over_native_std": 0.023066408697206796,
+        "std_ratio": 1.0032633797757087,
+        "correlation": 0.9998471262286748,
+        "share_of_mean_square_error": {
+         "mean": 0.40345932467366563,
+         "amplitude": 0.020015906794979693,
+         "phase": 0.5765247685308029
+        }
+       }
+      },
+      "1-10 s": {
+       "tip_flap": {
+        "rmse": 0.04980590298227105,
+        "bias": -0.047280745997830706,
+        "native_mean": 4.844380007852778,
+        "native_std": 0.38634119873930456,
+        "rmse_over_native_std": 0.12891688265397522,
+        "std_ratio": 0.9808404811158808,
+        "correlation": 0.9993498358616636,
+        "share_of_mean_square_error": {
+         "mean": 0.9011705775524766,
+         "amplitude": 0.022087654890339474,
+         "phase": 0.07674176755717968
+        }
+       },
+       "tip_edge": {
+        "rmse": 0.02370213689472123,
+        "bias": 0.007078341288065685,
+        "native_mean": -0.4891949116903444,
+        "native_std": 0.3687541017419864,
+        "rmse_over_native_std": 0.06427626644084188,
+        "std_ratio": 0.9676583646445052,
+        "correlation": 0.9985960964855196,
+        "share_of_mean_square_error": {
+         "mean": 0.08918421481621776,
+         "amplitude": 0.2531760779700101,
+         "phase": 0.6576397072137636
+        }
+       },
+       "station_25_moment": {
+        "rmse": 8119.343571629529,
+        "bias": -5390.11980126039,
+        "native_mean": 2339157.9291666667,
+        "native_std": 204391.17078328654,
+        "rmse_over_native_std": 0.03972453184016628,
+        "std_ratio": 0.9990705312733148,
+        "correlation": 0.999558732931012,
+        "share_of_mean_square_error": {
+         "mean": 0.44071212368842916,
+         "amplitude": 0.000547459489899336,
+         "phase": 0.5587404168217759
+        }
+       }
+      },
+      "20-120 s": {
+       "tip_flap": {
+        "rmse": 0.06366913657156138,
+        "bias": -0.050864777756363014,
+        "native_mean": 4.968834962648837,
+        "native_std": 0.7343943799097783,
+        "rmse_over_native_std": 0.08669611085447475,
+        "std_ratio": 0.9889503951423411,
+        "correlation": 0.9986869630812201,
+        "share_of_mean_square_error": {
+         "mean": 0.6382287765471913,
+         "amplitude": 0.016244047989341395,
+         "phase": 0.3455271754634714
+        }
+       },
+       "tip_edge": {
+        "rmse": 0.027570659465642154,
+        "bias": 0.007450044501437588,
+        "native_mean": -0.5438867338251152,
+        "native_std": 0.3416146010202076,
+        "rmse_over_native_std": 0.08070691177515349,
+        "std_ratio": 0.9656122538031905,
+        "correlation": 0.9974857997228672,
+        "share_of_mean_square_error": {
+         "mean": 0.07301690586734369,
+         "amplitude": 0.1815456998183232,
+         "phase": 0.7454373943143463
+        }
+       },
+       "station_25_moment": {
+        "rmse": 21609.03290858921,
+        "bias": -5598.426895897469,
+        "native_mean": 2404108.7390494877,
+        "native_std": 368492.92160996876,
+        "rmse_over_native_std": 0.05864164992417761,
+        "std_ratio": 1.007574768989069,
+        "correlation": 0.9984365200850559,
+        "share_of_mean_square_error": {
+         "mean": 0.06712145487631804,
+         "amplitude": 0.01668500814721419,
+         "phase": 0.9161935369765525
+        }
+       }
+      }
+     },
+     "rotor": {
+      "RotSpeed": {
+       "0.05-120 s": {
+        "rmse": 0.01386577283056594,
+        "bias": -0.010865230884111258,
+        "largest": 0.03783132208381623,
+        "native_mean": 11.884647534317565,
+        "native_std": 0.1791001159033237
+       },
+       "20-120 s": {
+        "rmse": 0.014457443454762646,
+        "bias": -0.012464490979834066,
+        "largest": 0.03783132208381623,
+        "native_mean": 11.909486134213948,
+        "native_std": 0.18436059471522223
+       }
+      },
+      "GenSpeed": {
+       "0.05-120 s": {
+        "rmse": 1.645189011872006,
+        "bias": -1.0536847007040087,
+        "largest": 6.714830610997296,
+        "native_mean": 1152.7768935747029,
+        "native_std": 17.748860967103173
+       },
+       "20-120 s": {
+        "rmse": 1.4670272896121463,
+        "bias": -1.208942062845415,
+        "largest": 4.426314148495294,
+        "native_mean": 1155.2118924348913,
+        "native_std": 17.89665620912538
+       }
+      },
+      "GenPwr": {
+       "0.05-120 s": {
+        "rmse": 6.360252060276392,
+        "bias": -4.200611865552923,
+        "largest": 21.84254399151314,
+        "native_mean": 4408.29442011169,
+        "native_std": 483.5702363796291
+       },
+       "20-120 s": {
+        "rmse": 6.010589288266902,
+        "bias": -4.836305337815057,
+        "largest": 19.019168255769728,
+        "native_mean": 4497.105625998751,
+        "native_std": 476.9399494782219
+       }
+      },
+      "azimuth_error_deg": {
+       "10 s": -0.06067965032355005,
+       "20 s": -0.33981269817468274,
+       "60 s": -2.265705615996012,
+       "120 s": -7.818819135316517
+      },
+      "largest_azimuth_error_deg": 7.818819135316517,
+      "first_time_beyond_5_deg_s": 96.875
+     }
+    }
+   },
+   "native rotor motion": {
+    "4 steps per interval": {
+     "stopped": null,
+     "response": {
+      "0.05-10 s": {
+       "tip_flap": {
+        "rmse": 0.047826215983636344,
+        "bias": -0.044682424463718576,
+        "native_mean": 4.722110434725565,
+        "native_std": 0.7285523418379618,
+        "rmse_over_native_std": 0.0656455456075844,
+        "std_ratio": 0.9883823025806046,
+        "correlation": 0.9997911001730518,
+        "share_of_mean_square_error": {
+         "mean": 0.8728536214303386,
+         "amplitude": 0.03132056571950995,
+         "phase": 0.09582581285031103
+        }
+       },
+       "tip_edge": {
+        "rmse": 0.020087380356113915,
+        "bias": 0.009554519881825272,
+        "native_mean": -0.5098674762425163,
+        "native_std": 0.37110182342321035,
+        "rmse_over_native_std": 0.05412902628938568,
+        "std_ratio": 0.9649533332181367,
+        "correlation": 0.9994617316089617,
+        "share_of_mean_square_error": {
+         "mean": 0.22624090578098394,
+         "amplitude": 0.41921132754354223,
+         "phase": 0.35454776667551613
+        }
+       },
+       "station_25_moment": {
+        "rmse": 9099.642553716603,
+        "bias": -5407.236969376653,
+        "native_mean": 2279057.498042105,
+        "native_std": 371582.268483118,
+        "rmse_over_native_std": 0.024488904141910166,
+        "std_ratio": 1.0032964671460467,
+        "correlation": 0.9998120788582217,
+        "share_of_mean_square_error": {
+         "mean": 0.35310359523260165,
+         "amplitude": 0.018120025353317238,
+         "phase": 0.6287763794141947
+        }
+       }
+      },
+      "1-10 s": {
+       "tip_flap": {
+        "rmse": 0.0498172356324367,
+        "bias": -0.04724908087088308,
+        "native_mean": 4.844380007852778,
+        "native_std": 0.38634119873930456,
+        "rmse_over_native_std": 0.12894621592260574,
+        "std_ratio": 0.9805410100727189,
+        "correlation": 0.9993414514198248,
+        "share_of_mean_square_error": {
+         "mean": 0.8995544985573443,
+         "amplitude": 0.022773164484880756,
+         "phase": 0.07767233695780505
+        }
+       },
+       "tip_edge": {
+        "rmse": 0.01738811568151937,
+        "bias": 0.007096602829716682,
+        "native_mean": -0.4891949116903444,
+        "native_std": 0.3687541017419864,
+        "rmse_over_native_std": 0.04715368750985627,
+        "std_ratio": 0.9669632251528817,
+        "correlation": 0.9996061489204892,
+        "share_of_mean_square_error": {
+         "mean": 0.16656968269932998,
+         "amplitude": 0.49086714534275194,
+         "phase": 0.34256317195787445
+        }
+       },
+       "station_25_moment": {
+        "rmse": 8700.335615473297,
+        "bias": -5344.121367073632,
+        "native_mean": 2339157.9291666667,
+        "native_std": 204391.17078328654,
+        "rmse_over_native_std": 0.04256708145528535,
+        "std_ratio": 0.9996334666282953,
+        "correlation": 0.9994357028337322,
+        "share_of_mean_square_error": {
+         "mean": 0.3772946208565657,
+         "amplitude": 7.414456044409874e-05,
+         "phase": 0.6226312345828737
+        }
+       }
+      },
+      "20-120 s": {
+       "tip_flap": {
+        "rmse": 0.051355305369924525,
+        "bias": -0.04909735490663763,
+        "native_mean": 4.968834962648837,
+        "native_std": 0.7343943799097783,
+        "rmse_over_native_std": 0.06992878319171454,
+        "std_ratio": 0.9917606485082466,
+        "correlation": 0.9998222037604252,
+        "share_of_mean_square_error": {
+         "mean": 0.9139986595341274,
+         "amplitude": 0.013882705729146485,
+         "phase": 0.07211863473675774
+        }
+       },
+       "tip_edge": {
+        "rmse": 0.018199853495050832,
+        "bias": 0.007958450825169201,
+        "native_mean": -0.5438867338251152,
+        "native_std": 0.3416146010202076,
+        "rmse_over_native_std": 0.05327598246883556,
+        "std_ratio": 0.9663838191941051,
+        "correlation": 0.9993969517197417,
+        "share_of_mean_square_error": {
+         "mean": 0.19121470606968066,
+         "amplitude": 0.39813816199674856,
+         "phase": 0.41064713193368424
+        }
+       },
+       "station_25_moment": {
+        "rmse": 9093.295204918048,
+        "bias": -4692.379816213253,
+        "native_mean": 2404108.7390494877,
+        "native_std": 368492.92160996876,
+        "rmse_over_native_std": 0.024676987457964913,
+        "std_ratio": 1.0105158616874943,
+        "correlation": 0.9998336412890536,
+        "share_of_mean_square_error": {
+         "mean": 0.2662831805184654,
+         "amplitude": 0.18159565368344352,
+         "phase": 0.5521211657980307
+        }
+       }
+      }
+     },
+     "rotor": {
+      "RotSpeed": {
+       "0.05-120 s": {
+        "rmse": 1.6148462987357517e-15,
+        "bias": 1.466540070369617e-15,
+        "largest": 3.552713678800501e-15,
+        "native_mean": 11.884647534317565,
+        "native_std": 0.1791001159033237
+       },
+       "20-120 s": {
+        "rmse": 1.6200842337188648e-15,
+        "bias": 1.475783587644697e-15,
+        "largest": 3.552713678800501e-15,
+        "native_mean": 11.909486134213948,
+        "native_std": 0.18436059471522223
+       }
+      },
+      "GenSpeed": {
+       "0.05-120 s": {
+        "rmse": 0.026992525417056858,
+        "bias": 1.4119608009685916e-05,
+        "largest": 0.39936094843687897,
+        "native_mean": 1152.7768935747029,
+        "native_std": 17.748860967103173
+       },
+       "20-120 s": {
+        "rmse": 0.004885957845747574,
+        "bias": -1.8608861414689927e-06,
+        "largest": 0.03126715604753372,
+        "native_mean": 1155.2118924348913,
+        "native_std": 17.89665620912538
+       }
+      },
+      "GenPwr": {
+       "0.05-120 s": {
+        "rmse": 0.09086033482407224,
+        "bias": -0.00014358424132693024,
+        "largest": 1.3254373599256724,
+        "native_mean": 4408.29442011169,
+        "native_std": 483.5702363796291
+       },
+       "20-120 s": {
+        "rmse": 0.019289055906523116,
+        "bias": -0.00011611172055236957,
+        "largest": 0.10448129314181642,
+        "native_mean": 4497.105625998751,
+        "native_std": 476.9399494782219
+       }
+      },
+      "azimuth_error_deg": {
+       "10 s": 0.0,
+       "20 s": 0.0,
+       "60 s": 0.0,
+       "120 s": 0.0
+      },
+      "largest_azimuth_error_deg": 1.8189894035458565e-12,
+      "first_time_beyond_5_deg_s": null
+     }
+    },
+    "8 steps per interval": {
+     "stopped": null,
+     "response": {
+      "0.05-10 s": {
+       "tip_flap": {
+        "rmse": 0.0478189536109051,
+        "bias": -0.04466111920396894,
+        "native_mean": 4.722110434725565,
+        "native_std": 0.7285523418379618,
+        "rmse_over_native_std": 0.0656355773838698,
+        "std_ratio": 0.9883376964023936,
+        "correlation": 0.9997904638949373,
+        "share_of_mean_square_error": {
+         "mean": 0.872286331958205,
+         "amplitude": 0.031571125593221026,
+         "phase": 0.09614254244848999
+        }
+       },
+       "tip_edge": {
+        "rmse": 0.020089042072292857,
+        "bias": 0.009552663798750452,
+        "native_mean": -0.5098674762425163,
+        "native_std": 0.37110182342321035,
+        "rmse_over_native_std": 0.054133504079776504,
+        "std_ratio": 0.9649578215171325,
+        "correlation": 0.9994611864851437,
+        "share_of_mean_square_error": {
+         "mean": 0.2261156020627667,
+         "amplitude": 0.4190346290513709,
+         "phase": 0.3548497688858806
+        }
+       },
+       "station_25_moment": {
+        "rmse": 9099.642028083692,
+        "bias": -5395.834013946397,
+        "native_mean": 2279057.498042105,
+        "native_std": 371582.268483118,
+        "rmse_over_native_std": 0.024488902727329988,
+        "std_ratio": 1.0032511171070937,
+        "correlation": 0.999811477765983,
+        "share_of_mean_square_error": {
+         "mean": 0.3516159337044082,
+         "amplitude": 0.017624896458722453,
+         "phase": 0.6307591698369112
+        }
+       }
+      },
+      "1-10 s": {
+       "tip_flap": {
+        "rmse": 0.04982282852188977,
+        "bias": -0.04725399813248872,
+        "native_mean": 4.844380007852778,
+        "native_std": 0.38634119873930456,
+        "rmse_over_native_std": 0.12896069247719355,
+        "std_ratio": 0.980513762856023,
+        "correlation": 0.9993416579458453,
+        "share_of_mean_square_error": {
+         "mean": 0.8995397527819293,
+         "amplitude": 0.022831857965800173,
+         "phase": 0.07762838925225105
+        }
+       },
+       "tip_edge": {
+        "rmse": 0.01739250774504219,
+        "bias": 0.007096661061227828,
+        "native_mean": -0.4891949116903444,
+        "native_std": 0.3687541017419864,
+        "rmse_over_native_std": 0.0471655980581107,
+        "std_ratio": 0.9669632452720206,
+        "correlation": 0.9996055704963249,
+        "share_of_mean_square_error": {
+         "mean": 0.16648829913203878,
+         "amplitude": 0.49061866546949207,
+         "phase": 0.3428930353984888
+        }
+       },
+       "station_25_moment": {
+        "rmse": 8700.836993237537,
+        "bias": -5347.19882618738,
+        "native_mean": 2339157.9291666667,
+        "native_std": 204391.17078328654,
+        "rmse_over_native_std": 0.04256953448572849,
+        "std_ratio": 0.9996033317284967,
+        "correlation": 0.999435986813736,
+        "share_of_mean_square_error": {
+         "mean": 0.3776857514451478,
+         "amplitude": 8.682746576197828e-05,
+         "phase": 0.6222274210889194
+        }
+       }
+      },
+      "20-120 s": {
+       "tip_flap": {
+        "rmse": 0.05135678622754431,
+        "bias": -0.04909756199671531,
+        "native_mean": 4.968834962648837,
+        "native_std": 0.7343943799097783,
+        "rmse_over_native_std": 0.06993079962547315,
+        "std_ratio": 0.9917575841565814,
+        "correlation": 0.9998221055019757,
+        "share_of_mean_square_error": {
+         "mean": 0.9139536605051435,
+         "amplitude": 0.013892232875660621,
+         "phase": 0.0721541066193542
+        }
+       },
+       "tip_edge": {
+        "rmse": 0.018214030083622372,
+        "bias": 0.007958608766366008,
+        "native_mean": -0.5438867338251152,
+        "native_std": 0.3416146010202076,
+        "rmse_over_native_std": 0.053317481247076304,
+        "std_ratio": 0.9663776622282476,
+        "correlation": 0.9993948845169645,
+        "share_of_mean_square_error": {
+         "mean": 0.19092474216356628,
+         "amplitude": 0.3976642629552135,
+         "phase": 0.4114109948813277
+        }
+       },
+       "station_25_moment": {
+        "rmse": 9094.415256496057,
+        "bias": -4692.512508589373,
+        "native_mean": 2404108.7390494877,
+        "native_std": 368492.92160996876,
+        "rmse_over_native_std": 0.02468002700502898,
+        "std_ratio": 1.010512038205791,
+        "correlation": 0.9998335311845301,
+        "share_of_mean_square_error": {
+         "mean": 0.26623265121488937,
+         "amplitude": 0.18141892958262573,
+         "phase": 0.5523484192035641
+        }
+       }
+      }
+     },
+     "rotor": {
+      "RotSpeed": {
+       "0.05-120 s": {
+        "rmse": 1.6148462987357517e-15,
+        "bias": 1.466540070369617e-15,
+        "largest": 3.552713678800501e-15,
+        "native_mean": 11.884647534317565,
+        "native_std": 0.1791001159033237
+       },
+       "20-120 s": {
+        "rmse": 1.6200842337188648e-15,
+        "bias": 1.475783587644697e-15,
+        "largest": 3.552713678800501e-15,
+        "native_mean": 11.909486134213948,
+        "native_std": 0.18436059471522223
+       }
+      },
+      "GenSpeed": {
+       "0.05-120 s": {
+        "rmse": 0.03157907606631665,
+        "bias": 3.031770278653146e-05,
+        "largest": 0.4482449707136311,
+        "native_mean": 1152.7768935747029,
+        "native_std": 17.748860967103173
+       },
+       "20-120 s": {
+        "rmse": 0.005639407172183176,
+        "bias": -1.79876175099916e-06,
+        "largest": 0.029940460615534903,
+        "native_mean": 1155.2118924348913,
+        "native_std": 17.89665620912538
+       }
+      },
+      "GenPwr": {
+       "0.05-120 s": {
+        "rmse": 0.10576635047528132,
+        "bias": -9.327580401770919e-05,
+        "largest": 1.4876798778968805,
+        "native_mean": 4408.29442011169,
+        "native_std": 483.5702363796291
+       },
+       "20-120 s": {
+        "rmse": 0.022220075512324123,
+        "bias": -0.00011773176199852152,
+        "largest": 0.1000735806837838,
+        "native_mean": 4497.105625998751,
+        "native_std": 476.9399494782219
+       }
+      },
+      "azimuth_error_deg": {
+       "10 s": 0.0,
+       "20 s": 0.0,
+       "60 s": 0.0,
+       "120 s": 0.0
+      },
+      "largest_azimuth_error_deg": 1.8189894035458565e-12,
+      "first_time_beyond_5_deg_s": null
+     }
+    }
+   },
+   "constant_offsets_with_the_free_rotor_error": {
+    "torque": {
+     "azimuth_change_at_120_s_deg_per_percent": 97.49852194285268,
+     "offset_from_azimuth_error_percent": -0.08021861137855776,
+     "offset_from_speed_error_percent": -0.08281645952288344
+    },
+    "pitch": {
+     "azimuth_change_at_120_s_deg_per_deg": -131.10798971893018,
+     "offset_from_azimuth_error_deg": 0.05965461035963251,
+     "offset_from_speed_error_deg": 0.05837616462811876
+    }
+   },
+   "free_minus_prescribed_rotor_rms_over_native_std": {
+    "0.05-10 s": {
+     "tip_flap": 0.002821866401484283,
+     "tip_edge": 0.054458128993911045,
+     "station_25_moment": 0.009119401126856908
+    },
+    "1-10 s": {
+     "tip_flap": 0.005385743441512866,
+     "tip_edge": 0.055868165258481546,
+     "station_25_moment": 0.016719211937944976
+    },
+    "20-120 s": {
+     "tip_flap": 0.060688874488484104,
+     "tip_edge": 0.06997864136818167,
+     "station_25_moment": 0.06469529736803105
+    }
+   }
+  },
+  "14 m/s": {
+   "seed": 4014,
+   "wind_section": {
+    "advection_speed_mps": 16.081775665283203,
+    "row_interval_s": 0.1,
+    "x0": -76.4,
+    "dx": 4.8,
+    "grid_dt": 0.1,
+    "farm_step": 3.0
+   },
+   "native_run": {
+    "0-120 s": {
+     "pitch_deg": {
+      "mean": 7.860682876835242,
+      "low": 5.50931406,
+      "high": 10.42227554
+     },
+     "rotor_speed_rpm": {
+      "mean": 12.097130641558008,
+      "low": 11.62020397,
+      "high": 12.4765749
+     },
+     "power_kw": 4999.8242437785875
+    },
+    "20-120 s": {
+     "pitch_deg": {
+      "mean": 8.010848044766059,
+      "low": 5.50931406,
+      "high": 10.42227554
+     },
+     "rotor_speed_rpm": {
+      "mean": 12.094516625693576,
+      "low": 11.71148014,
+      "high": 12.4765749
+     },
+     "power_kw": 4999.530793463385
+    },
+    "largest_pitch_rate_deg_per_s": 2.6768112000000244
+   },
+   "wind_at_native_nodes": {
+    "section_minus_box_largest_mps": 8.300660709297264e-07,
+    "box_minus_native_rms_mps": {
+     "0-3 s": 0.006678848673307158,
+     "3-120 s": 0.006495391470230851
+    },
+    "box_minus_native_mean_downwind_mps": -6.3567364993543384e-06,
+    "native_wind_std_mps": 1.1150899065147044,
+    "node_position_range_m": {
+     "low": [
+      -12.464659772863406,
+      -62.98073210259916,
+      27.237940951119384
+     ],
+     "high": [
+      2.0540126086191135,
+      62.98798693500776,
+      152.93597103815642
+     ]
+    }
+   },
+   "loads_at_native_motion_20_120_s": {
+    "mean_loads": {
+     "native inflow and torsion": {
+      "normal_relative_error": 0.0008477380162796825,
+      "tangential_relative_error": 0.0023541570627401026,
+      "root_moment_mean_error_percent": 0.014501763462537731,
+      "torque_mean_error_percent": 0.028125985686644484
+     },
+     "model inflow": {
+      "normal_relative_error": 0.0014188084850237372,
+      "tangential_relative_error": 0.0026844312394210573,
+      "root_moment_mean_error_percent": -0.029630227279964227,
+      "torque_mean_error_percent": -0.01422732718970865
+     },
+     "static torsion": {
+      "normal_relative_error": 0.00500797670703657,
+      "tangential_relative_error": 0.0035745695388920374,
+      "root_moment_mean_error_percent": -0.37939177921209044,
+      "torque_mean_error_percent": -0.24611267353926713
+     },
+     "model inflow, static torsion (the model)": {
+      "normal_relative_error": 0.00556662606021271,
+      "tangential_relative_error": 0.004130869865254879,
+      "root_moment_mean_error_percent": -0.4234877701849271,
+      "torque_mean_error_percent": -0.28837638674584776
+     }
+    },
+    "mean_skew_angle_deg": 5.682231842676555,
+    "axial_inflow_rms_error_mps": 0.006577494997401701,
+    "largest_centre_offset_m": 0.581500000914148,
+    "torsion": {
+     "distance_from_root_m": 54.19995,
+     "native_mean_deg": -0.9218839353765528,
+     "static_minus_native_mean_deg": -0.03151987920782361
+    }
+   },
+   "free rotor": {
+    "4 steps per interval": {
+     "stopped": null,
+     "response": {
+      "0.05-10 s": {
+       "tip_flap": {
+        "rmse": 0.030453269074248765,
+        "bias": -0.02923632095117332,
+        "native_mean": 3.3435916731799495,
+        "native_std": 0.7245467984913718,
+        "rmse_over_native_std": 0.04203078274261592,
+        "std_ratio": 0.9946497298640745,
+        "correlation": 0.999944833201225,
+        "share_of_mean_square_error": {
+         "mean": 0.9216745639004876,
+         "amplitude": 0.016203784711206558,
+         "phase": 0.06212165138856551
+        }
+       },
+       "tip_edge": {
+        "rmse": 0.018270373085187506,
+        "bias": 0.010017385122242085,
+        "native_mean": -0.33052157050716896,
+        "native_std": 0.3257497802234612,
+        "rmse_over_native_std": 0.056087138639523276,
+        "std_ratio": 0.9734097590625812,
+        "correlation": 0.9992330802591852,
+        "share_of_mean_square_error": {
+         "mean": 0.3006172583984039,
+         "amplitude": 0.22475945801643438,
+         "phase": 0.4746232835851985
+        }
+       },
+       "station_25_moment": {
+        "rmse": 13106.219365369097,
+        "bias": -12163.46126143781,
+        "native_mean": 1596207.395794486,
+        "native_std": 364364.6442471977,
+        "rmse_over_native_std": 0.035970063430406214,
+        "std_ratio": 0.999050435546579,
+        "correlation": 0.9999106442707983,
+        "share_of_mean_square_error": {
+         "mean": 0.8613099955815945,
+         "amplitude": 0.0006968936220399934,
+         "phase": 0.1379931107965437
+        }
+       }
+      },
+      "1-10 s": {
+       "tip_flap": {
+        "rmse": 0.03136451758605785,
+        "bias": -0.03047357678470543,
+        "native_mean": 3.4449105487916665,
+        "native_std": 0.6010442912849937,
+        "rmse_over_native_std": 0.05218337157649821,
+        "std_ratio": 0.9960176235766675,
+        "correlation": 0.9999314025914185,
+        "share_of_mean_square_error": {
+         "mean": 0.943994881332396,
+         "amplitude": 0.005823986307512658,
+         "phase": 0.050181132360030495
+        }
+       },
+       "tip_edge": {
+        "rmse": 0.017795903859289454,
+        "bias": 0.008956589013040368,
+        "native_mean": -0.30615999074430666,
+        "native_std": 0.32172916169850085,
+        "rmse_over_native_std": 0.05531330689869627,
+        "std_ratio": 0.9732225469194249,
+        "correlation": 0.9991946728680312,
+        "share_of_mean_square_error": {
+         "mean": 0.25330583327867445,
+         "amplitude": 0.23435773232075932,
+         "phase": 0.5123364344004767
+        }
+       },
+       "station_25_moment": {
+        "rmse": 13097.962389270759,
+        "bias": -12297.874444028404,
+        "native_mean": 1645462.6326375,
+        "native_std": 305158.21426190244,
+        "rmse_over_native_std": 0.042921873890733334,
+        "std_ratio": 0.9998900029258676,
+        "correlation": 0.9998908952092487,
+        "share_of_mean_square_error": {
+         "mean": 0.8815615331100395,
+         "amplitude": 6.567573142153162e-06,
+         "phase": 0.11843189931707124
+        }
+       }
+      },
+      "20-120 s": {
+       "tip_flap": {
+        "rmse": 0.13708513787761292,
+        "bias": -0.022967942034027793,
+        "native_mean": 2.798477347928068,
+        "native_std": 0.6655165398542556,
+        "rmse_over_native_std": 0.20598306678844344,
+        "std_ratio": 0.9899935570873235,
+        "correlation": 0.9792231705453476,
+        "share_of_mean_square_error": {
+         "mean": 0.028071357844709738,
+         "amplitude": 0.002359915236989806,
+         "phase": 0.9695687269183016
+        }
+       },
+       "tip_edge": {
+        "rmse": 0.0803598734695287,
+        "bias": 0.011961405840660914,
+        "native_mean": -0.2732627499570389,
+        "native_std": 0.3359807302819496,
+        "rmse_over_native_std": 0.23918000714532647,
+        "std_ratio": 0.9769378139941648,
+        "correlation": 0.97164213199189,
+        "share_of_mean_square_error": {
+         "mean": 0.022155724860787165,
+         "amplitude": 0.009297178989876542,
+         "phase": 0.9685470961493365
+        }
+       },
+       "station_25_moment": {
+        "rmse": 70266.34328309973,
+        "bias": -12180.525637548008,
+        "native_mean": 1322614.2736482131,
+        "native_std": 330379.14362915495,
+        "rmse_over_native_std": 0.21268395610944657,
+        "std_ratio": 0.9937544441789022,
+        "correlation": 0.977944156583152,
+        "share_of_mean_square_error": {
+         "mean": 0.030049507207333334,
+         "amplitude": 0.000862328477936908,
+         "phase": 0.9690881643147315
+        }
+       }
+      }
+     },
+     "rotor": {
+      "RotSpeed": {
+       "0.05-120 s": {
+        "rmse": 0.02953924668933355,
+        "bias": -0.026978346037078098,
+        "largest": 0.06511555676524239,
+        "native_mean": 12.097129649274848,
+        "native_std": 0.17747577241722493
+       },
+       "20-120 s": {
+        "rmse": 0.03055766429312267,
+        "bias": -0.028236955714897826,
+        "largest": 0.06511555676524239,
+        "native_mean": 12.094516625693576,
+        "native_std": 0.16703511976841814
+       }
+      },
+      "GenSpeed": {
+       "0.05-120 s": {
+        "rmse": 3.090902453038546,
+        "bias": -2.6150759616373915,
+        "largest": 8.1622120788752,
+        "native_mean": 1173.3873252583871,
+        "native_std": 17.73066058636013
+       },
+       "20-120 s": {
+        "rmse": 3.2115359710604383,
+        "bias": -2.7372746753815584,
+        "largest": 8.1622120788752,
+        "native_mean": 1173.166331336166,
+        "native_std": 16.262567027884607
+       }
+      },
+      "GenPwr": {
+       "0.05-120 s": {
+        "rmse": 13.167612201563399,
+        "bias": -11.131644292996295,
+        "largest": 35.04504580560115,
+        "native_mean": 4999.840385050636,
+        "native_std": 26.595979350825026
+       },
+       "20-120 s": {
+        "rmse": 13.695848062005137,
+        "bias": -11.665331325485864,
+        "largest": 35.04504580560115,
+        "native_mean": 4999.530793463385,
+        "native_std": 19.542905636040256
+       }
+      },
+      "azimuth_error_deg": {
+       "10 s": -0.6984196098736675,
+       "20 s": -2.4736635332556034,
+       "60 s": -9.793189619642362,
+       "120 s": -19.41688094802703
+      },
+      "largest_azimuth_error_deg": 19.428043055517264,
+      "first_time_beyond_5_deg_s": 34.925000000000004
+     }
+    },
+    "8 steps per interval": {
+     "stopped": null,
+     "response": {
+      "0.05-10 s": {
+       "tip_flap": {
+        "rmse": 0.030462547117511115,
+        "bias": -0.029240353690401923,
+        "native_mean": 3.3435916731799495,
+        "native_std": 0.7245467984913718,
+        "rmse_over_native_std": 0.04204358804833484,
+        "std_ratio": 0.9946400896533526,
+        "correlation": 0.9999445691847518,
+        "share_of_mean_square_error": {
+         "mean": 0.9213673433529598,
+         "amplitude": 0.01625232530961255,
+         "phase": 0.062380331337408126
+        }
+       },
+       "tip_edge": {
+        "rmse": 0.018554421734921216,
+        "bias": 0.010013386778426977,
+        "native_mean": -0.33052157050716896,
+        "native_std": 0.3257497802234612,
+        "rmse_over_native_std": 0.05695912280337707,
+        "std_ratio": 0.9734220610494541,
+        "correlation": 0.9991817333050089,
+        "share_of_mean_square_error": {
+         "mean": 0.2912508059189742,
+         "amplitude": 0.21772886785487894,
+         "phase": 0.49102032622618225
+        }
+       },
+       "station_25_moment": {
+        "rmse": 13100.771544188552,
+        "bias": -12165.811754050921,
+        "native_mean": 1596207.395794486,
+        "native_std": 364364.6442471977,
+        "rmse_over_native_std": 0.03595511186672802,
+        "std_ratio": 0.9990406806304448,
+        "correlation": 0.9999114065079687,
+        "share_of_mean_square_error": {
+         "mean": 0.8623596701156657,
+         "amplitude": 0.0007118772894140106,
+         "phase": 0.13692845259476333
+        }
+       }
+      },
+      "1-10 s": {
+       "tip_flap": {
+        "rmse": 0.03137370911131584,
+        "bias": -0.030476147288837907,
+        "native_mean": 3.4449105487916665,
+        "native_std": 0.6010442912849937,
+        "rmse_over_native_std": 0.05219866416872687,
+        "std_ratio": 0.9960138269498346,
+        "correlation": 0.9999308338987689,
+        "share_of_mean_square_error": {
+         "mean": 0.943601008757101,
+         "amplitude": 0.005831677774041059,
+         "phase": 0.05056731346854786
+        }
+       },
+       "tip_edge": {
+        "rmse": 0.01811852007560943,
+        "bias": 0.008954457923445118,
+        "native_mean": -0.30615999074430666,
+        "native_std": 0.32172916169850085,
+        "rmse_over_native_std": 0.056316064045784806,
+        "std_ratio": 0.9732321186356495,
+        "correlation": 0.9991367200889771,
+        "share_of_mean_square_error": {
+         "mean": 0.24424920402322794,
+         "amplitude": 0.22592454136342932,
+         "phase": 0.5298262546133725
+        }
+       },
+       "station_25_moment": {
+        "rmse": 13092.520895314092,
+        "bias": -12301.44485315488,
+        "native_mean": 1645462.6326375,
+        "native_std": 305158.21426190244,
+        "rmse_over_native_std": 0.04290404217688015,
+        "std_ratio": 0.9998894755335059,
+        "correlation": 0.9998921321442068,
+        "share_of_mean_square_error": {
+         "mean": 0.8828068547380631,
+         "amplitude": 6.6362147681703225e-06,
+         "phase": 0.11718650904724982
+        }
+       }
+      },
+      "20-120 s": {
+       "tip_flap": {
+        "rmse": 0.1370804962237435,
+        "bias": -0.022968500810838503,
+        "native_mean": 2.798477347928068,
+        "native_std": 0.6655165398542556,
+        "rmse_over_native_std": 0.2059760922752774,
+        "std_ratio": 0.9899887419608928,
+        "correlation": 0.9792245985764858,
+        "share_of_mean_square_error": {
+         "mean": 0.028074624893779168,
+         "amplitude": 0.002362346951919532,
+         "phase": 0.9695630281542957
+        }
+       },
+       "tip_edge": {
+        "rmse": 0.08037123280439806,
+        "bias": 0.011961956323231236,
+        "native_mean": -0.2732627499570389,
+        "native_std": 0.3359807302819496,
+        "rmse_over_native_std": 0.23921381662856625,
+        "std_ratio": 0.9769359931685473,
+        "correlation": 0.971633903783624,
+        "share_of_mean_square_error": {
+         "mean": 0.022151501260454596,
+         "amplitude": 0.009296018847369055,
+         "phase": 0.9685524798921753
+        }
+       },
+       "station_25_moment": {
+        "rmse": 70261.8855736603,
+        "bias": -12180.869674554633,
+        "native_mean": 1322614.2736482131,
+        "native_std": 330379.14362915495,
+        "rmse_over_native_std": 0.21267046340106774,
+        "std_ratio": 0.9937487714853567,
+        "correlation": 0.9779469926256479,
+        "share_of_mean_square_error": {
+         "mean": 0.03005501798891461,
+         "amplitude": 0.0008640052770777433,
+         "phase": 0.9690809767340034
+        }
+       }
+      }
+     },
+     "rotor": {
+      "RotSpeed": {
+       "0.05-120 s": {
+        "rmse": 0.029544196210896902,
+        "bias": -0.02697932170590579,
+        "largest": 0.06515477177384099,
+        "native_mean": 12.097129649274848,
+        "native_std": 0.17747577241722493
+       },
+       "20-120 s": {
+        "rmse": 0.030556529670344806,
+        "bias": -0.028237712444385197,
+        "largest": 0.06515477177384099,
+        "native_mean": 12.094516625693576,
+        "native_std": 0.16703511976841814
+       }
+      },
+      "GenSpeed": {
+       "0.05-120 s": {
+        "rmse": 3.0935713828851013,
+        "bias": -2.6151514892021552,
+        "largest": 8.156010326152455,
+        "native_mean": 1173.3873252583871,
+        "native_std": 17.73066058636013
+       },
+       "20-120 s": {
+        "rmse": 3.2101883427472715,
+        "bias": -2.7373452698770615,
+        "largest": 8.156010326152455,
+        "native_mean": 1173.166331336166,
+        "native_std": 16.262567027884607
+       }
+      },
+      "GenPwr": {
+       "0.05-120 s": {
+        "rmse": 13.179379736389814,
+        "bias": -11.131904740394699,
+        "largest": 35.01841831861657,
+        "native_mean": 4999.840385050636,
+        "native_std": 26.595979350825026
+       },
+       "20-120 s": {
+        "rmse": 13.690062598710735,
+        "bias": -11.665631274164491,
+        "largest": 35.01841831861657,
+        "native_mean": 4999.530793463385,
+        "native_std": 19.542905636040256
+       }
+      },
+      "azimuth_error_deg": {
+       "10 s": -0.6987670549133327,
+       "20 s": -2.4738830073476947,
+       "60 s": -9.793485412653354,
+       "120 s": -19.41755782931068
+      },
+      "largest_azimuth_error_deg": 19.42869309989328,
+      "first_time_beyond_5_deg_s": 34.9
+     }
+    }
+   },
+   "native rotor motion": {
+    "4 steps per interval": {
+     "stopped": null,
+     "response": {
+      "0.05-10 s": {
+       "tip_flap": {
+        "rmse": 0.03159149381983745,
+        "bias": -0.03001515476454571,
+        "native_mean": 3.3435916731799495,
+        "native_std": 0.7245467984913718,
+        "rmse_over_native_std": 0.04360172991670966,
+        "std_ratio": 0.9943831908884304,
+        "correlation": 0.9999228467513577,
+        "share_of_mean_square_error": {
+         "mean": 0.9026946105892519,
+         "amplitude": 0.01659479486275459,
+         "phase": 0.08071059454801667
+        }
+       },
+       "tip_edge": {
+        "rmse": 0.018511873856308765,
+        "bias": 0.010729324218144706,
+        "native_mean": -0.33052157050716896,
+        "native_std": 0.3257497802234612,
+        "rmse_over_native_std": 0.05682850758520788,
+        "std_ratio": 0.9718088332378184,
+        "correlation": 0.9993054856038631,
+        "share_of_mean_square_error": {
+         "mean": 0.3359262744331854,
+         "amplitude": 0.24608979216010946,
+         "phase": 0.417983933406724
+        }
+       },
+       "station_25_moment": {
+        "rmse": 13875.774924373605,
+        "bias": -12590.290857388569,
+        "native_mean": 1596207.395794486,
+        "native_std": 364364.6442471977,
+        "rmse_over_native_std": 0.03808211126807296,
+        "std_ratio": 0.9986718069137814,
+        "correlation": 0.9998725819848896,
+        "share_of_mean_square_error": {
+         "mean": 0.8232979481823725,
+         "amplitude": 0.0012164111580015371,
+         "phase": 0.17548564065980382
+        }
+       }
+      },
+      "1-10 s": {
+       "tip_flap": {
+        "rmse": 0.032602218998947524,
+        "bias": -0.03137649799667953,
+        "native_mean": 3.4449105487916665,
+        "native_std": 0.6010442912849937,
+        "rmse_over_native_std": 0.05424262316716476,
+        "std_ratio": 0.9959797237472232,
+        "correlation": 0.9998991372168224,
+        "share_of_mean_square_error": {
+         "mean": 0.9262209882733669,
+         "amplitude": 0.005493263422995772,
+         "phase": 0.06828574830363561
+        }
+       },
+       "tip_edge": {
+        "rmse": 0.01764309355091663,
+        "bias": 0.009537629503812376,
+        "native_mean": -0.30615999074430666,
+        "native_std": 0.32172916169850085,
+        "rmse_over_native_std": 0.054838341223946444,
+        "std_ratio": 0.9724280105131157,
+        "correlation": 0.9992964986466097,
+        "share_of_mean_square_error": {
+         "mean": 0.2922344571816541,
+         "amplitude": 0.25279448163953183,
+         "phase": 0.4549710611787103
+        }
+       },
+       "station_25_moment": {
+        "rmse": 13913.072298098534,
+        "bias": -12773.598382626049,
+        "native_mean": 1645462.6326375,
+        "native_std": 305158.21426190244,
+        "rmse_over_native_std": 0.04559297979820272,
+        "std_ratio": 0.9997544828752293,
+        "correlation": 0.9998367154387066,
+        "share_of_mean_square_error": {
+         "mean": 0.8429084950012445,
+         "amplitude": 2.8997971903770595e-05,
+         "phase": 0.157062507026825
+        }
+       }
+      },
+      "20-120 s": {
+       "tip_flap": {
+        "rmse": 0.029832805444614623,
+        "bias": -0.028491158768288106,
+        "native_mean": 2.798477347928068,
+        "native_std": 0.6655165398542556,
+        "rmse_over_native_std": 0.04482654247954204,
+        "std_ratio": 0.9948154168272392,
+        "correlation": 0.9999247136715513,
+        "share_of_mean_square_error": {
+         "mean": 0.9120781126464775,
+         "amplitude": 0.013376953174143827,
+         "phase": 0.07454493417918943
+        }
+       },
+       "tip_edge": {
+        "rmse": 0.018878197972943853,
+        "bias": 0.011796829109426902,
+        "native_mean": -0.2732627499570389,
+        "native_std": 0.3359807302819496,
+        "rmse_over_native_std": 0.056188335435492315,
+        "std_ratio": 0.9785050578002372,
+        "correlation": 0.9992528038870966,
+        "share_of_mean_square_error": {
+         "mean": 0.3904896291273542,
+         "amplitude": 0.1463457889943643,
+         "phase": 0.4631645818782251
+        }
+       },
+       "station_25_moment": {
+        "rmse": 15322.461632603085,
+        "bias": -14814.100677163757,
+        "native_mean": 1322614.2736482131,
+        "native_std": 330379.14362915495,
+        "rmse_over_native_std": 0.046378416822226196,
+        "std_ratio": 0.9981643778769254,
+        "correlation": 0.9999313792300619,
+        "share_of_mean_square_error": {
+         "mean": 0.934745748446697,
+         "amplitude": 0.0015665156123236758,
+         "phase": 0.06368773594095066
+        }
+       }
+      }
+     },
+     "rotor": {
+      "RotSpeed": {
+       "0.05-120 s": {
+        "rmse": 1.6480957330492879e-15,
+        "bias": 1.5083671849460348e-15,
+        "largest": 3.552713678800501e-15,
+        "native_mean": 12.097129649274848,
+        "native_std": 0.17747577241722493
+       },
+       "20-120 s": {
+        "rmse": 1.6444841020856196e-15,
+        "bias": 1.505530128069545e-15,
+        "largest": 3.552713678800501e-15,
+        "native_mean": 12.094516625693576,
+        "native_std": 0.16703511976841814
+       }
+      },
+      "GenSpeed": {
+       "0.05-120 s": {
+        "rmse": 0.02932587730179632,
+        "bias": 8.991649345519342e-06,
+        "largest": 0.41418782493883555,
+        "native_mean": 1173.3873252583871,
+        "native_std": 17.73066058636013
+       },
+       "20-120 s": {
+        "rmse": 0.006153348293948006,
+        "bias": 4.033704835735556e-06,
+        "largest": 0.02070717788114962,
+        "native_mean": 1173.166331336166,
+        "native_std": 16.262567027884607
+       }
+      },
+      "GenPwr": {
+       "0.05-120 s": {
+        "rmse": 0.12704914834185171,
+        "bias": -7.401357801989097e-05,
+        "largest": 1.7952499438579252,
+        "native_mean": 4999.840385050636,
+        "native_std": 26.595979350825026
+       },
+       "20-120 s": {
+        "rmse": 0.0262792134019281,
+        "bias": -0.00011098206854811832,
+        "largest": 0.08908885538312461,
+        "native_mean": 4999.530793463385,
+        "native_std": 19.542905636040256
+       }
+      },
+      "azimuth_error_deg": {
+       "10 s": 0.0,
+       "20 s": 0.0,
+       "60 s": 0.0,
+       "120 s": 0.0
+      },
+      "largest_azimuth_error_deg": 1.8189894035458565e-12,
+      "first_time_beyond_5_deg_s": null
+     }
+    },
+    "8 steps per interval": {
+     "stopped": null,
+     "response": {
+      "0.05-10 s": {
+       "tip_flap": {
+        "rmse": 0.031596484987122954,
+        "bias": -0.03001956736256074,
+        "native_mean": 3.3435916731799495,
+        "native_std": 0.7245467984913718,
+        "rmse_over_native_std": 0.04360861859152804,
+        "std_ratio": 0.9943696371958404,
+        "correlation": 0.999922874007322,
+        "share_of_mean_square_error": {
+         "mean": 0.9026747933194795,
+         "amplitude": 0.01666971219438725,
+         "phase": 0.08065549448620683
+        }
+       },
+       "tip_edge": {
+        "rmse": 0.018562460612053126,
+        "bias": 0.010725360709098138,
+        "native_mean": -0.33052157050716896,
+        "native_std": 0.3257497802234612,
+        "rmse_over_native_std": 0.056983800877223795,
+        "std_ratio": 0.9718249944623268,
+        "correlation": 0.9992955228238742,
+        "share_of_mean_square_error": {
+         "mean": 0.33385103259064663,
+         "amplitude": 0.24446978616480772,
+         "phase": 0.4216791812446371
+        }
+       },
+       "station_25_moment": {
+        "rmse": 13880.143291281873,
+        "bias": -12592.269736981982,
+        "native_mean": 1596207.395794486,
+        "native_std": 364364.6442471977,
+        "rmse_over_native_std": 0.03809410026584549,
+        "std_ratio": 0.9986556721619468,
+        "correlation": 0.9998723321947328,
+        "share_of_mean_square_error": {
+         "mean": 0.8230384733365544,
+         "amplitude": 0.0012453600874739491,
+         "phase": 0.17571616657629582
+        }
+       }
+      },
+      "1-10 s": {
+       "tip_flap": {
+        "rmse": 0.03260724566847343,
+        "bias": -0.03137938710727824,
+        "native_mean": 3.4449105487916665,
+        "native_std": 0.6010442912849937,
+        "rmse_over_native_std": 0.054250986393633745,
+        "std_ratio": 0.9959688517270028,
+        "correlation": 0.9998989765050411,
+        "share_of_mean_square_error": {
+         "mean": 0.9261059673529918,
+         "amplitude": 0.005521311722824701,
+         "phase": 0.06837272092407753
+        }
+       },
+       "tip_edge": {
+        "rmse": 0.0177005633068567,
+        "bias": 0.009533209219790542,
+        "native_mean": -0.30615999074430666,
+        "native_std": 0.32172916169850085,
+        "rmse_over_native_std": 0.05501696897294087,
+        "std_ratio": 0.9724476474148736,
+        "correlation": 0.999285447948159,
+        "share_of_mean_square_error": {
+         "mean": 0.29007084048463166,
+         "amplitude": 0.2507979915643835,
+         "phase": 0.45913116795087455
+        }
+       },
+       "station_25_moment": {
+        "rmse": 13915.783380260109,
+        "bias": -12775.185697325027,
+        "native_mean": 1645462.6326375,
+        "native_std": 305158.21426190244,
+        "rmse_over_native_std": 0.04560186398363463,
+        "std_ratio": 0.9997412710457645,
+        "correlation": 0.9998365292157786,
+        "share_of_mean_square_error": {
+         "mean": 0.8427895149113526,
+         "amplitude": 3.219028905521956e-05,
+         "phase": 0.1571782947994684
+        }
+       }
+      },
+      "20-120 s": {
+       "tip_flap": {
+        "rmse": 0.0298342150007164,
+        "bias": -0.028490066714128,
+        "native_mean": 2.798477347928068,
+        "native_std": 0.6655165398542556,
+        "rmse_over_native_std": 0.044828660467627034,
+        "std_ratio": 0.9948116842366049,
+        "correlation": 0.9999245667959907,
+        "share_of_mean_square_error": {
+         "mean": 0.9119220188644642,
+         "amplitude": 0.01339495551063379,
+         "phase": 0.0746830256248762
+        }
+       },
+       "tip_edge": {
+        "rmse": 0.018970419710973938,
+        "bias": 0.011796925159712354,
+        "native_mean": -0.2732627499570389,
+        "native_std": 0.3359807302819496,
+        "rmse_over_native_std": 0.056462820635737855,
+        "std_ratio": 0.9785026616284493,
+        "correlation": 0.9992370647558998,
+        "share_of_mean_square_error": {
+         "mean": 0.38670854564335777,
+         "amplitude": 0.14495868650581167,
+         "phase": 0.46833276785085265
+        }
+       },
+       "station_25_moment": {
+        "rmse": 15325.426691403449,
+        "bias": -14813.550173782263,
+        "native_mean": 1322614.2736482131,
+        "native_std": 330379.14362915495,
+        "rmse_over_native_std": 0.046387391537663115,
+        "std_ratio": 0.9981598983352294,
+        "correlation": 0.9999308952775668,
+        "share_of_mean_square_error": {
+         "mean": 0.9343146434267725,
+         "amplitude": 0.0015735615414599648,
+         "phase": 0.06411179503182246
+        }
+       }
+      }
+     },
+     "rotor": {
+      "RotSpeed": {
+       "0.05-120 s": {
+        "rmse": 1.6480957330492879e-15,
+        "bias": 1.5083671849460348e-15,
+        "largest": 3.552713678800501e-15,
+        "native_mean": 12.097129649274848,
+        "native_std": 0.17747577241722493
+       },
+       "20-120 s": {
+        "rmse": 1.6444841020856196e-15,
+        "bias": 1.505530128069545e-15,
+        "largest": 3.552713678800501e-15,
+        "native_mean": 12.094516625693576,
+        "native_std": 0.16703511976841814
+       }
+      },
+      "GenSpeed": {
+       "0.05-120 s": {
+        "rmse": 0.03451951735406557,
+        "bias": 2.6827076653142847e-05,
+        "largest": 0.47254973789426913,
+        "native_mean": 1173.3873252583871,
+        "native_std": 17.73066058636013
+       },
+       "20-120 s": {
+        "rmse": 0.006820080028639804,
+        "bias": 5.413924892963741e-06,
+        "largest": 0.02375036944522435,
+        "native_mean": 1173.166331336166,
+        "native_std": 16.262567027884607
+       }
+      },
+      "GenPwr": {
+       "0.05-120 s": {
+        "rmse": 0.14963374331679927,
+        "bias": 7.485437643543581e-06,
+        "largest": 2.048182999325036,
+        "native_mean": 4999.840385050636,
+        "native_std": 26.595979350825026
+       },
+       "20-120 s": {
+        "rmse": 0.029171310286988487,
+        "bias": -0.00010420650694366612,
+        "largest": 0.10228635694784316,
+        "native_mean": 4999.530793463385,
+        "native_std": 19.542905636040256
+       }
+      },
+      "azimuth_error_deg": {
+       "10 s": 0.0,
+       "20 s": 0.0,
+       "60 s": 0.0,
+       "120 s": 0.0
+      },
+      "largest_azimuth_error_deg": 1.8189894035458565e-12,
+      "first_time_beyond_5_deg_s": null
+     }
+    }
+   },
+   "constant_offsets_with_the_free_rotor_error": {
+    "torque": {
+     "azimuth_change_at_120_s_deg_per_percent": 42.66658158368955,
+     "offset_from_azimuth_error_percent": -0.4550840547171854,
+     "offset_from_speed_error_percent": -0.4654819398698818
+    },
+    "pitch": {
+     "azimuth_change_at_120_s_deg_per_deg": -586.6767473899017,
+     "offset_from_azimuth_error_deg": 0.03309638746449702,
+     "offset_from_speed_error_deg": 0.032836552466049766
+    }
+   },
+   "free_minus_prescribed_rotor_rms_over_native_std": {
+    "0.05-10 s": {
+     "tip_flap": 0.004495043928997076,
+     "tip_edge": 0.025335342964084462,
+     "station_25_moment": 0.007027074472804226
+    },
+    "1-10 s": {
+     "tip_flap": 0.005674886481191445,
+     "tip_edge": 0.025972943878904965,
+     "station_25_moment": 0.008179287743902452
+    },
+    "20-120 s": {
+     "tip_flap": 0.20992295234287364,
+     "tip_edge": 0.2309606115536129,
+     "station_25_moment": 0.2141236881279489
+    }
+   }
+  },
+  "18 m/s": {
+   "seed": 4018,
+   "wind_section": {
+    "advection_speed_mps": 20.676570892333984,
+    "row_interval_s": 0.1,
+    "x0": -76.4,
+    "dx": 4.8,
+    "grid_dt": 0.1,
+    "farm_step": 3.0
+   },
+   "native_run": {
+    "0-120 s": {
+     "pitch_deg": {
+      "mean": 14.087770070466568,
+      "low": 12.11866188,
+      "high": 15.95615387
+     },
+     "rotor_speed_rpm": {
+      "mean": 12.107252300162466,
+      "low": 11.64077377,
+      "high": 12.45378494
+     },
+     "power_kw": 4999.6184229056435
+    },
+    "20-120 s": {
+     "pitch_deg": {
+      "mean": 13.9758830883979,
+      "low": 12.11866188,
+      "high": 15.95615387
+     },
+     "rotor_speed_rpm": {
+      "mean": 12.119441726973255,
+      "low": 11.64077377,
+      "high": 12.45378494
+     },
+     "power_kw": 5000.125806566108
+    },
+    "largest_pitch_rate_deg_per_s": 1.5882871999999537
+   },
+   "wind_at_native_nodes": {
+    "section_minus_box_largest_mps": 1.253159983879875e-06,
+    "box_minus_native_rms_mps": {
+     "0-3 s": 0.008437911148196371,
+     "3-120 s": 0.008428961103584815
+    },
+    "box_minus_native_mean_downwind_mps": -2.7551076944925093e-05,
+    "native_wind_std_mps": 1.6785745212363548,
+    "node_position_range_m": {
+     "low": [
+      -13.98520429442545,
+      -62.987353426896796,
+      27.354627020091513
+     ],
+     "high": [
+      0.6908163644314707,
+      62.989809674738986,
+      152.93752474838237
+     ]
+    }
+   },
+   "loads_at_native_motion_20_120_s": {
+    "mean_loads": {
+     "native inflow and torsion": {
+      "normal_relative_error": 0.002063131928581375,
+      "tangential_relative_error": 0.002273335166244738,
+      "root_moment_mean_error_percent": 0.022850445058630875,
+      "torque_mean_error_percent": 0.04698431147216464
+     },
+     "model inflow": {
+      "normal_relative_error": 0.0026146296493578264,
+      "tangential_relative_error": 0.0027065015980602567,
+      "root_moment_mean_error_percent": 0.0588258906341288,
+      "torque_mean_error_percent": 0.0813448654058746
+     },
+     "static torsion": {
+      "normal_relative_error": 0.008196533079463006,
+      "tangential_relative_error": 0.005875449457591753,
+      "root_moment_mean_error_percent": -0.9445602605587355,
+      "torque_mean_error_percent": -0.6287079114359995
+     },
+     "model inflow, static torsion (the model)": {
+      "normal_relative_error": 0.008354633030003805,
+      "tangential_relative_error": 0.006058466137933776,
+      "root_moment_mean_error_percent": -0.9085706433353491,
+      "torque_mean_error_percent": -0.5943500180719763
+     }
+    },
+    "mean_skew_angle_deg": 5.213896219686613,
+    "axial_inflow_rms_error_mps": 0.007633433476929169,
+    "largest_centre_offset_m": 0.581500000914148,
+    "torsion": {
+     "distance_from_root_m": 54.19995,
+     "native_mean_deg": -1.4236705343155391,
+     "static_minus_native_mean_deg": -0.04533949216405385
+    }
+   },
+   "free rotor": {
+    "4 steps per interval": {
+     "stopped": null,
+     "response": {
+      "0.05-10 s": {
+       "tip_flap": {
+        "rmse": 0.015902048941021388,
+        "bias": -0.012086874377872524,
+        "native_mean": 0.9627830425406767,
+        "native_std": 0.9815315097661681,
+        "rmse_over_native_std": 0.016201261786093612,
+        "std_ratio": 0.9986607665524541,
+        "correlation": 0.9999454042185124,
+        "share_of_mean_square_error": {
+         "mean": 0.5777259099886639,
+         "amplitude": 0.006833054671917507,
+         "phase": 0.41544103533918086
+        }
+       },
+       "tip_edge": {
+        "rmse": 0.015039042647582119,
+        "bias": 0.004026850366843707,
+        "native_mean": -0.091606108337869,
+        "native_std": 0.32373496138336183,
+        "rmse_over_native_std": 0.04645479926949602,
+        "std_ratio": 0.9778484560331389,
+        "correlation": 0.9992265490782286,
+        "share_of_mean_square_error": {
+         "mean": 0.07169528611608728,
+         "amplitude": 0.22737715510075956,
+         "phase": 0.7009275587830919
+        }
+       },
+       "station_25_moment": {
+        "rmse": 11278.823237680566,
+        "bias": -9276.049372822923,
+        "native_mean": 389772.8769385163,
+        "native_std": 480083.9216190107,
+        "rmse_over_native_std": 0.023493440896009254,
+        "std_ratio": 0.99733274846881,
+        "correlation": 0.9999140214292729,
+        "share_of_mean_square_error": {
+         "mean": 0.676392093298545,
+         "amplitude": 0.012889458961135702,
+         "phase": 0.31071844773994817
+        }
+       }
+      },
+      "1-10 s": {
+       "tip_flap": {
+        "rmse": 0.0150016454484937,
+        "bias": -0.011043874644801686,
+        "native_mean": 0.8727739797273055,
+        "native_std": 0.9647061185694977,
+        "rmse_over_native_std": 0.015550482327963982,
+        "std_ratio": 0.9997609285414721,
+        "correlation": 0.9999446339816139,
+        "share_of_mean_square_error": {
+         "mean": 0.5419573902826615,
+         "amplitude": 0.0002363566000524384,
+         "phase": 0.45780625311608275
+        }
+       },
+       "tip_edge": {
+        "rmse": 0.014735620406355036,
+        "bias": 0.0029182096321865945,
+        "native_mean": -0.053897950218010374,
+        "native_std": 0.31046960185069655,
+        "rmse_over_native_std": 0.04746236126988474,
+        "std_ratio": 0.978000647188002,
+        "correlation": 0.9991409225503467,
+        "share_of_mean_square_error": {
+         "mean": 0.03921896445734477,
+         "amplitude": 0.21484296036500924,
+         "phase": 0.7459380751778679
+        }
+       },
+       "station_25_moment": {
+        "rmse": 10741.976209081877,
+        "bias": -8758.48020075353,
+        "native_mean": 346836.92669046664,
+        "native_std": 472055.6254860941,
+        "rmse_over_native_std": 0.02275574239374956,
+        "std_ratio": 0.9982878448430732,
+        "correlation": 0.9999145313869168,
+        "share_of_mean_square_error": {
+         "mean": 0.6647971251829363,
+         "amplitude": 0.005661144223336399,
+         "phase": 0.32954173059358355
+        }
+       }
+      },
+      "20-120 s": {
+       "tip_flap": {
+        "rmse": 0.1632893374277788,
+        "bias": -0.00901727844875795,
+        "native_mean": 1.2968663955677344,
+        "native_std": 0.9338476604387151,
+        "rmse_over_native_std": 0.1748565042729417,
+        "std_ratio": 0.9982510388661596,
+        "correlation": 0.9847340509755792,
+        "share_of_mean_square_error": {
+         "mean": 0.003049546835258923,
+         "amplitude": 0.00010004530983557474,
+         "phase": 0.996850407854909
+        }
+       },
+       "tip_edge": {
+        "rmse": 0.0629735390385809,
+        "bias": 0.006568069680012571,
+        "native_mean": -0.1263275970555621,
+        "native_std": 0.34918223524478365,
+        "rmse_over_native_std": 0.1803457698655122,
+        "std_ratio": 0.9788257869708038,
+        "correlation": 0.9837956667456119,
+        "share_of_mean_square_error": {
+         "mean": 0.010878256662912226,
+         "amplitude": 0.013784868769493567,
+         "phase": 0.9753368745675969
+        }
+       },
+       "station_25_moment": {
+        "rmse": 82808.22855110346,
+        "bias": -7589.486568196669,
+        "native_mean": 556405.0077493334,
+        "native_std": 461054.8322423192,
+        "rmse_over_native_std": 0.17960603112729437,
+        "std_ratio": 0.9971262630038789,
+        "correlation": 0.9839643682943113,
+        "share_of_mean_square_error": {
+         "mean": 0.008399971352218465,
+         "amplitude": 0.0002560072155028769,
+         "phase": 0.9913440214322782
+        }
+       }
+      }
+     },
+     "rotor": {
+      "RotSpeed": {
+       "0.05-120 s": {
+        "rmse": 0.02309050861189734,
+        "bias": -0.019685841655496278,
+        "largest": 0.07034355174760698,
+        "native_mean": 12.107248787599499,
+        "native_std": 0.1816038730260725
+       },
+       "20-120 s": {
+        "rmse": 0.023614151532138965,
+        "bias": -0.019877901999098932,
+        "largest": 0.06214636967077247,
+        "native_mean": 12.119441726973255,
+        "native_std": 0.1881204212125944
+       }
+      },
+      "GenSpeed": {
+       "0.05-120 s": {
+        "rmse": 2.7731217045539585,
+        "bias": -1.9085088020734502,
+        "largest": 10.05908797332745,
+        "native_mean": 1174.3697844007086,
+        "native_std": 18.016042903554048
+       },
+       "20-120 s": {
+        "rmse": 2.9125894952572358,
+        "bias": -1.927775211225034,
+        "largest": 10.05908797332745,
+        "native_mean": 1175.586059448388,
+        "native_std": 18.347772201604855
+       }
+      },
+      "GenPwr": {
+       "0.05-120 s": {
+        "rmse": 11.791470434999251,
+        "bias": -8.135952831232395,
+        "largest": 42.567418116399494,
+        "native_mean": 4999.634421524693,
+        "native_std": 26.130562206569586
+       },
+       "20-120 s": {
+        "rmse": 12.376718494231325,
+        "bias": -8.21157306380459,
+        "largest": 42.567418116399494,
+        "native_mean": 5000.125806566108,
+        "native_std": 22.423677194618953
+       }
+      },
+      "azimuth_error_deg": {
+       "10 s": -0.9839114184145501,
+       "20 s": -2.239591421872319,
+       "60 s": -7.449825751207754,
+       "120 s": -14.165910021691161
+      },
+      "largest_azimuth_error_deg": 14.165910021691161,
+      "first_time_beyond_5_deg_s": 40.900000000000006
+     }
+    },
+    "8 steps per interval": {
+     "stopped": null,
+     "response": {
+      "0.05-10 s": {
+       "tip_flap": {
+        "rmse": 0.015901892241884364,
+        "bias": -0.012090048160186431,
+        "native_mean": 0.9627830425406767,
+        "native_std": 0.9815315097661681,
+        "rmse_over_native_std": 0.016201102138506687,
+        "std_ratio": 0.9986539543574846,
+        "correlation": 0.9999454554719084,
+        "share_of_mean_square_error": {
+         "mean": 0.5780407413932656,
+         "amplitude": 0.006902882054370418,
+         "phase": 0.415056376554081
+        }
+       },
+       "tip_edge": {
+        "rmse": 0.015071932827262215,
+        "bias": 0.004026345409229028,
+        "native_mean": -0.091606108337869,
+        "native_std": 0.32373496138336183,
+        "rmse_over_native_std": 0.04655639527735242,
+        "std_ratio": 0.9778002444465508,
+        "correlation": 0.9992227524442722,
+        "share_of_mean_square_error": {
+         "mean": 0.07136481731947704,
+         "amplitude": 0.22737237127674342,
+         "phase": 0.7012628114037044
+        }
+       },
+       "station_25_moment": {
+        "rmse": 11275.197474000013,
+        "bias": -9278.661029296069,
+        "native_mean": 389772.8769385163,
+        "native_std": 480083.9216190107,
+        "rmse_over_native_std": 0.02348588854210345,
+        "std_ratio": 0.9973213072627597,
+        "correlation": 0.9999143343931712,
+        "share_of_mean_square_error": {
+         "mean": 0.6772083506781221,
+         "amplitude": 0.013008637427870173,
+         "phase": 0.3097830118937534
+        }
+       }
+      },
+      "1-10 s": {
+       "tip_flap": {
+        "rmse": 0.015007825167689073,
+        "bias": -0.011050440298526538,
+        "native_mean": 0.8727739797273055,
+        "native_std": 0.9647061185694977,
+        "rmse_over_native_std": 0.015556888132878473,
+        "std_ratio": 0.999753987989584,
+        "correlation": 0.999944613577885,
+        "share_of_mean_square_error": {
+         "mean": 0.5421552174607537,
+         "amplitude": 0.0002500732063909911,
+         "phase": 0.457594709332702
+        }
+       },
+       "tip_edge": {
+        "rmse": 0.014775027954013488,
+        "bias": 0.0029200902712598867,
+        "native_mean": -0.053897950218010374,
+        "native_std": 0.31046960185069655,
+        "rmse_over_native_std": 0.04758929011387959,
+        "std_ratio": 0.9779332563948008,
+        "correlation": 0.9991362714011286,
+        "share_of_mean_square_error": {
+         "mean": 0.03906033217649475,
+         "amplitude": 0.21500969586826058,
+         "phase": 0.7459299719551079
+        }
+       },
+       "station_25_moment": {
+        "rmse": 10740.041593969749,
+        "bias": -8764.370533108766,
+        "native_mean": 346836.92669046664,
+        "native_std": 472055.6254860941,
+        "rmse_over_native_std": 0.02275164411590331,
+        "std_ratio": 0.9982729314194262,
+        "correlation": 0.999914881207192,
+        "share_of_mean_square_error": {
+         "mean": 0.6659314617008653,
+         "amplitude": 0.0057622698837906305,
+         "phase": 0.32830626841521826
+        }
+       }
+      },
+      "20-120 s": {
+       "tip_flap": {
+        "rmse": 0.16327693668847804,
+        "bias": -0.009019295671740759,
+        "native_mean": 1.2968663955677344,
+        "native_std": 0.9338476604387151,
+        "rmse_over_native_std": 0.1748432250842409,
+        "std_ratio": 0.9982458558202777,
+        "correlation": 0.9847363276483592,
+        "share_of_mean_square_error": {
+         "mean": 0.0030513748398730517,
+         "amplitude": 0.00010065444445873367,
+         "phase": 0.9968479707156651
+        }
+       },
+       "tip_edge": {
+        "rmse": 0.06290282068084475,
+        "bias": 0.006569053926688537,
+        "native_mean": -0.1263275970555621,
+        "native_std": 0.34918223524478365,
+        "rmse_over_native_std": 0.1801432442195939,
+        "std_ratio": 0.9788476583373555,
+        "correlation": 0.9838329030813278,
+        "share_of_mean_square_error": {
+         "mean": 0.010905997988744132,
+         "amplitude": 0.013787354621133804,
+         "phase": 0.9753066473901194
+        }
+       },
+       "station_25_moment": {
+        "rmse": 82798.19587366817,
+        "bias": -7590.45790381035,
+        "native_mean": 556405.0077493334,
+        "native_std": 461054.8322423192,
+        "rmse_over_native_std": 0.1795842708577262,
+        "std_ratio": 0.9971207627619112,
+        "correlation": 0.9839682498125591,
+        "share_of_mean_square_error": {
+         "mean": 0.008404157917379692,
+         "amplitude": 0.0002570504152005064,
+         "phase": 0.9913387916674271
+        }
+       }
+      }
+     },
+     "rotor": {
+      "RotSpeed": {
+       "0.05-120 s": {
+        "rmse": 0.02308485362925723,
+        "bias": -0.01968534890100872,
+        "largest": 0.07065420226237329,
+        "native_mean": 12.107248787599499,
+        "native_std": 0.1816038730260725
+       },
+       "20-120 s": {
+        "rmse": 0.023608301242209265,
+        "bias": -0.01987724065351136,
+        "largest": 0.06210370783403185,
+        "native_mean": 12.119441726973255,
+        "native_std": 0.1881204212125944
+       }
+      },
+      "GenSpeed": {
+       "0.05-120 s": {
+        "rmse": 2.7708748892624913,
+        "bias": -1.9084377527834993,
+        "largest": 10.041698026210042,
+        "native_mean": 1174.3697844007086,
+        "native_std": 18.016042903554048
+       },
+       "20-120 s": {
+        "rmse": 2.9099130255897387,
+        "bias": -1.9277072469224081,
+        "largest": 10.041698026210042,
+        "native_mean": 1175.586059448388,
+        "native_std": 18.347772201604855
+       }
+      },
+      "GenPwr": {
+       "0.05-120 s": {
+        "rmse": 11.781816318018771,
+        "bias": -8.135614612515031,
+        "largest": 42.493829552126954,
+        "native_mean": 4999.634421524693,
+        "native_std": 26.130562206569586
+       },
+       "20-120 s": {
+        "rmse": 12.3652776396128,
+        "bias": -8.211278824361644,
+        "largest": 42.493829552126954,
+        "native_mean": 5000.125806566108,
+        "native_std": 22.423677194618953
+       }
+      },
+      "azimuth_error_deg": {
+       "10 s": -0.9838560743506832,
+       "20 s": -2.239592075069595,
+       "60 s": -7.44982712410183,
+       "120 s": -14.165506941646527
+      },
+      "largest_azimuth_error_deg": 14.165506941646527,
+      "first_time_beyond_5_deg_s": 40.900000000000006
+     }
+    }
+   },
+   "native rotor motion": {
+    "4 steps per interval": {
+     "stopped": null,
+     "response": {
+      "0.05-10 s": {
+       "tip_flap": {
+        "rmse": 0.02468235953715016,
+        "bias": -0.02384498465889258,
+        "native_mean": 0.9627830425406767,
+        "native_std": 0.9815315097661681,
+        "rmse_over_native_std": 0.025146782646876288,
+        "std_ratio": 1.0014096252656348,
+        "correlation": 0.9999799322281433,
+        "share_of_mean_square_error": {
+         "mean": 0.9332988835629766,
+         "amplitude": 0.0031422627311445315,
+         "phase": 0.06355885370587501
+        }
+       },
+       "tip_edge": {
+        "rmse": 0.015655430754530825,
+        "bias": 0.005429656925593247,
+        "native_mean": -0.091606108337869,
+        "native_std": 0.32373496138336183,
+        "rmse_over_native_std": 0.048358789200996774,
+        "std_ratio": 0.9757129209434978,
+        "correlation": 0.9992480303650232,
+        "share_of_mean_square_error": {
+         "mean": 0.12028590378322997,
+         "amplitude": 0.25223174003193455,
+         "phase": 0.62748235618479
+        }
+       },
+       "station_25_moment": {
+        "rmse": 15756.040830943099,
+        "bias": -15145.905069949198,
+        "native_mean": 389772.8769385163,
+        "native_std": 480083.9216190107,
+        "rmse_over_native_std": 0.032819347037926674,
+        "std_ratio": 0.9997651480522975,
+        "correlation": 0.9999591156514471,
+        "share_of_mean_square_error": {
+         "mean": 0.9240516902247927,
+         "amplitude": 5.120689706250451e-05,
+         "phase": 0.07589710287802384
+        }
+       }
+      },
+      "1-10 s": {
+       "tip_flap": {
+        "rmse": 0.024795772033415157,
+        "bias": -0.023957154587089254,
+        "native_mean": 0.8727739797273055,
+        "native_std": 0.9647061185694977,
+        "rmse_over_native_std": 0.025702928131297906,
+        "std_ratio": 1.0018285033607988,
+        "correlation": 0.9999797430786775,
+        "share_of_mean_square_error": {
+         "mean": 0.9335018880662336,
+         "amplitude": 0.005060883289708981,
+         "phase": 0.06143722864406565
+        }
+       },
+       "tip_edge": {
+        "rmse": 0.015207480402361083,
+        "bias": 0.004253662911813768,
+        "native_mean": -0.053897950218010374,
+        "native_std": 0.31046960185069655,
+        "rmse_over_native_std": 0.048982187987841375,
+        "std_ratio": 0.9763000249245993,
+        "correlation": 0.9991550467907075,
+        "share_of_mean_square_error": {
+         "mean": 0.07823689572504527,
+         "amplitude": 0.23410970464802217,
+         "phase": 0.6876533996269719
+        }
+       },
+       "station_25_moment": {
+        "rmse": 15786.441713000317,
+        "bias": -15204.506938301745,
+        "native_mean": 346836.92669046664,
+        "native_std": 472055.6254860941,
+        "rmse_over_native_std": 0.03344190993750874,
+        "std_ratio": 1.0000149001557137,
+        "correlation": 0.9999595344760933,
+        "share_of_mean_square_error": {
+         "mean": 0.9276329815786408,
+         "amplitude": 1.9851780663448582e-07,
+         "phase": 0.07236681990374078
+        }
+       }
+      },
+      "20-120 s": {
+       "tip_flap": {
+        "rmse": 0.025255393664592386,
+        "bias": -0.023912755732299465,
+        "native_mean": 1.2968663955677344,
+        "native_std": 0.9338476604387151,
+        "rmse_over_native_std": 0.027044447113277102,
+        "std_ratio": 0.9996328516299208,
+        "correlation": 0.9999622039731765,
+        "share_of_mean_square_error": {
+         "mean": 0.8965013963746193,
+         "amplitude": 0.00018430070412428997,
+         "phase": 0.10331430292115037
+        }
+       },
+       "tip_edge": {
+        "rmse": 0.019900807576081224,
+        "bias": 0.00750578667837643,
+        "native_mean": -0.1263275970555621,
+        "native_std": 0.34918223524478365,
+        "rmse_over_native_std": 0.05699261178659437,
+        "std_ratio": 0.9802017612639363,
+        "correlation": 0.9987787522375542,
+        "share_of_mean_square_error": {
+         "mean": 0.14224959331640524,
+         "amplitude": 0.12067463509945581,
+         "phase": 0.7370757715842264
+        }
+       },
+       "station_25_moment": {
+        "rmse": 15813.780960267519,
+        "bias": -15247.859619791992,
+        "native_mean": 556405.0077493334,
+        "native_std": 461054.8322423192,
+        "rmse_over_native_std": 0.03429913288915749,
+        "std_ratio": 0.9988042884671005,
+        "correlation": 0.999959319096146,
+        "share_of_mean_square_error": {
+         "mean": 0.9297074945483778,
+         "amplitude": 0.0012153085535541153,
+         "phase": 0.0690771968981332
+        }
+       }
+      }
+     },
+     "rotor": {
+      "RotSpeed": {
+       "0.05-120 s": {
+        "rmse": 1.6364850513106772e-15,
+        "bias": 1.489859612124611e-15,
+        "largest": 3.552713678800501e-15,
+        "native_mean": 12.107248787599499,
+        "native_std": 0.1816038730260725
+       },
+       "20-120 s": {
+        "rmse": 1.6435246597040161e-15,
+        "bias": 1.4993144330553976e-15,
+        "largest": 3.552713678800501e-15,
+        "native_mean": 12.119441726973255,
+        "native_std": 0.1881204212125944
+       }
+      },
+      "GenSpeed": {
+       "0.05-120 s": {
+        "rmse": 0.025800386350525006,
+        "bias": 2.8334822097636887e-05,
+        "largest": 0.3359441261095526,
+        "native_mean": 1174.3697844007086,
+        "native_std": 18.016042903554048
+       },
+       "20-120 s": {
+        "rmse": 0.010913136750336,
+        "bias": 3.1488958518698867e-06,
+        "largest": 0.04806845024199902,
+        "native_mean": 1175.586059448388,
+        "native_std": 18.347772201604855
+       }
+      },
+      "GenPwr": {
+       "0.05-120 s": {
+        "rmse": 0.1098951977517496,
+        "bias": 5.9295211124606894e-06,
+        "largest": 1.4418039100655733,
+        "native_mean": 4999.634421524693,
+        "native_std": 26.130562206569586
+       },
+       "20-120 s": {
+        "rmse": 0.04635726284763776,
+        "bias": -0.00010861908420450135,
+        "largest": 0.20586871181694733,
+        "native_mean": 5000.125806566108,
+        "native_std": 22.423677194618953
+       }
+      },
+      "azimuth_error_deg": {
+       "10 s": 0.0,
+       "20 s": 0.0,
+       "60 s": 0.0,
+       "120 s": 0.0
+      },
+      "largest_azimuth_error_deg": 1.8189894035458565e-12,
+      "first_time_beyond_5_deg_s": null
+     }
+    },
+    "8 steps per interval": {
+     "stopped": null,
+     "response": {
+      "0.05-10 s": {
+       "tip_flap": {
+        "rmse": 0.024685925436610724,
+        "bias": -0.02384747918055581,
+        "native_mean": 0.9627830425406767,
+        "native_std": 0.9815315097661681,
+        "rmse_over_native_std": 0.02515041564227693,
+        "std_ratio": 1.0013991891586185,
+        "correlation": 0.9999798878041212,
+        "share_of_mean_square_error": {
+         "mean": 0.9332244979145615,
+         "amplitude": 0.0030950133698250406,
+         "phase": 0.0636804887162554
+        }
+       },
+       "tip_edge": {
+        "rmse": 0.015641005114453876,
+        "bias": 0.005425674584815314,
+        "native_mean": -0.091606108337869,
+        "native_std": 0.32373496138336183,
+        "rmse_over_native_std": 0.048314229169496604,
+        "std_ratio": 0.9757021500183473,
+        "correlation": 0.9992502863706706,
+        "share_of_mean_square_error": {
+         "mean": 0.12033117820762275,
+         "amplitude": 0.25292140328073187,
+         "phase": 0.6267474185115189
+        }
+       },
+       "station_25_moment": {
+        "rmse": 15761.743791584813,
+        "bias": -15147.59513976559,
+        "native_mean": 389772.8769385163,
+        "native_std": 480083.9216190107,
+        "rmse_over_native_std": 0.032831226129029084,
+        "std_ratio": 0.9997521845119258,
+        "correlation": 0.9999588393151432,
+        "share_of_mean_square_error": {
+         "mean": 0.9235892095964651,
+         "amplitude": 5.6974783877602104e-05,
+         "phase": 0.0763538156193633
+        }
+       }
+      },
+      "1-10 s": {
+       "tip_flap": {
+        "rmse": 0.024803883246588894,
+        "bias": -0.023962627473045325,
+        "native_mean": 0.8727739797273055,
+        "native_std": 0.9647061185694977,
+        "rmse_over_native_std": 0.02571133609411436,
+        "std_ratio": 1.0018177070048433,
+        "correlation": 0.9999796481051647,
+        "share_of_mean_square_error": {
+         "mean": 0.9333177287895187,
+         "amplitude": 0.004998025537793949,
+         "phase": 0.061684245673229186
+        }
+       },
+       "tip_edge": {
+        "rmse": 0.015190642164577493,
+        "bias": 0.0042492780648245194,
+        "native_mean": -0.053897950218010374,
+        "native_std": 0.31046960185069655,
+        "rmse_over_native_std": 0.04892795324897091,
+        "std_ratio": 0.9762916691339834,
+        "correlation": 0.9991577638809989,
+        "share_of_mean_square_error": {
+         "mean": 0.07824886303444735,
+         "amplitude": 0.23479446863892606,
+         "phase": 0.6869566683267595
+        }
+       },
+       "station_25_moment": {
+        "rmse": 15791.933911409722,
+        "bias": -15207.694046828514,
+        "native_mean": 346836.92669046664,
+        "native_std": 472055.6254860941,
+        "rmse_over_native_std": 0.03345354457993833,
+        "std_ratio": 1.0000015783258374,
+        "correlation": 0.9999593621597035,
+        "share_of_mean_square_error": {
+         "mean": 0.9273765238063385,
+         "amplitude": 2.225917435785085e-09,
+         "phase": 0.07262347396813634
+        }
+       }
+      },
+      "20-120 s": {
+       "tip_flap": {
+        "rmse": 0.025262590867907973,
+        "bias": -0.02391398644982046,
+        "native_mean": 1.2968663955677344,
+        "native_std": 0.9338476604387151,
+        "rmse_over_native_std": 0.027052154155464483,
+        "std_ratio": 0.9996265929091667,
+        "correlation": 0.9999620312751337,
+        "share_of_mean_square_error": {
+         "mean": 0.8960828806217439,
+         "amplitude": 0.00019052914315611182,
+         "phase": 0.10372659023537611
+        }
+       },
+       "tip_edge": {
+        "rmse": 0.020272970873524105,
+        "bias": 0.007507179095519138,
+        "native_mean": -0.1263275970555621,
+        "native_std": 0.34918223524478365,
+        "rmse_over_native_std": 0.058058425736671145,
+        "std_ratio": 0.9802318551565796,
+        "correlation": 0.9987157218663468,
+        "share_of_mean_square_error": {
+         "mean": 0.1371256694083647,
+         "amplitude": 0.11593146331674736,
+         "phase": 0.7469428672748988
+        }
+       },
+       "station_25_moment": {
+        "rmse": 15820.194332055717,
+        "bias": -15248.43841545553,
+        "native_mean": 556405.0077493334,
+        "native_std": 461054.8322423192,
+        "rmse_over_native_std": 0.03431304310403802,
+        "std_ratio": 0.9987976432228758,
+        "correlation": 0.999958890591493,
+        "share_of_mean_square_error": {
+         "mean": 0.9290243822890468,
+         "amplitude": 0.001227858269858147,
+         "phase": 0.06974775944120394
+        }
+       }
+      }
+     },
+     "rotor": {
+      "RotSpeed": {
+       "0.05-120 s": {
+        "rmse": 1.6364850513106772e-15,
+        "bias": 1.489859612124611e-15,
+        "largest": 3.552713678800501e-15,
+        "native_mean": 12.107248787599499,
+        "native_std": 0.1816038730260725
+       },
+       "20-120 s": {
+        "rmse": 1.6435246597040161e-15,
+        "bias": 1.4993144330553976e-15,
+        "largest": 3.552713678800501e-15,
+        "native_mean": 12.119441726973255,
+        "native_std": 0.1881204212125944
+       }
+      },
+      "GenSpeed": {
+       "0.05-120 s": {
+        "rmse": 0.029479803796794563,
+        "bias": 4.485350472317191e-05,
+        "largest": 0.39732545440961076,
+        "native_mean": 1174.3697844007086,
+        "native_std": 18.016042903554048
+       },
+       "20-120 s": {
+        "rmse": 0.011239667912281794,
+        "bias": 1.510727880856528e-06,
+        "largest": 0.046800984221818,
+        "native_mean": 1175.586059448388,
+        "native_std": 18.347772201604855
+       }
+      },
+      "GenPwr": {
+       "0.05-120 s": {
+        "rmse": 0.12557079942178145,
+        "bias": 8.07900657267501e-05,
+        "largest": 1.7052643431343313,
+        "native_mean": 4999.634421524693,
+        "native_std": 26.130562206569586
+       },
+       "20-120 s": {
+        "rmse": 0.047737221800632015,
+        "bias": -0.00011413825508074403,
+        "largest": 0.20043486917347764,
+        "native_mean": 5000.125806566108,
+        "native_std": 22.423677194618953
+       }
+      },
+      "azimuth_error_deg": {
+       "10 s": 0.0,
+       "20 s": 0.0,
+       "60 s": 0.0,
+       "120 s": 0.0
+      },
+      "largest_azimuth_error_deg": 1.8189894035458565e-12,
+      "first_time_beyond_5_deg_s": null
+     }
+    }
+   },
+   "constant_offsets_with_the_free_rotor_error": {
+    "torque": {
+     "azimuth_change_at_120_s_deg_per_percent": 19.287544273920503,
+     "offset_from_azimuth_error_percent": -0.7344589762443466,
+     "offset_from_speed_error_percent": -0.727536582534096
+    },
+    "pitch": {
+     "azimuth_change_at_120_s_deg_per_deg": -480.0961694479156,
+     "offset_from_azimuth_error_deg": 0.02950640084877408,
+     "offset_from_speed_error_deg": 0.02914321274208627
+    }
+   },
+   "free_minus_prescribed_rotor_rms_over_native_std": {
+    "0.05-10 s": {
+     "tip_flap": 0.015070204720380306,
+     "tip_edge": 0.016474936901629333,
+     "station_25_moment": 0.015614221912836478
+    },
+    "1-10 s": {
+     "tip_flap": 0.016114719953833546,
+     "tip_edge": 0.017233251375869993,
+     "station_25_moment": 0.016453856582756728
+    },
+    "20-120 s": {
+     "tip_flap": 0.17994647488609955,
+     "tip_edge": 0.18327963979857084,
+     "station_25_moment": 0.18225605726064667
+    }
+   }
+  }
+ },
+ "one_torque_factor_for_all_wind_speeds": {
+  "change_percent": 0.19432851904244913,
+  "largest_azimuth_error_at_120_s_deg": 11.125547336264805
+ }
+}

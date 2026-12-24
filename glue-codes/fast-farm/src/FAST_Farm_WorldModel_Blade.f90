@@ -48,7 +48,7 @@ module FAST_Farm_WorldModel_Blade
 
    type NodeInput
       real(wp) :: position(3,ns)=0, velocity(3,ns)=0, bent(3,3,ns)=0, angle(ns)=0
-      real(wp) :: pitch=0, azimuth=0, wind(3,nn)=0
+      real(wp) :: pitch=0, azimuth=0, omega=0, pitch_rate=0, wind(3,nn)=0
    end type
    type NodeOutput
       real(wp) :: position(3,nn)=0, velocity(3,nn)=0, relative(3,nn)=0, vx(nn)=0, vy(nn)=0, theta(nn)=0
@@ -57,6 +57,9 @@ module FAST_Farm_WorldModel_Blade
       private
       real(wp) :: frame(3,3), rotation(3,3), slope(11,ns), normal(3,nn), tilt(nn)
       real(wp) :: dposition(3,nn,2), dvelocity(3,nn,2), dflow(3,nn)
+      ! Offsets of the aerodynamic centers with their partials in bent, angle and pitch, and the angular
+      ! velocity of the root axes with its partials in omega, pitch and pitch_rate.
+      real(wp) :: center(3,ns), dcenter(3,11,ns), spin(3), dspin(3,3)
       logical :: valid=.false.
    end type
 
@@ -390,18 +393,58 @@ contains
       ds(11) = ds(11)+grad(1)*t(2)
    end subroutine
 
-   ! Positions of the aerodynamic nodes in ground axes, where the wind is sampled.
-   function node_positions(m,position,pitch,azimuth) result(place)
+   ! The aerodynamic nodes are the aerodynamic centers, as in AeroDyn, not points of the blade axis.
+   ! Position and velocity of the centers at the stations, along the pitched root axes. The velocity
+   ! includes the turning of the root axes, but not the rates of the elastic rotations.
+   subroutine centers(m,x,position,velocity,slope,message,lin)
       type(BladeModel), intent(in) :: m
-      real(wp), intent(in) :: position(3,ns), pitch, azimuth
-      real(wp) :: place(3,nn), f(3,3), df(3,3)
+      type(NodeInput), intent(in) :: x
+      real(wp), intent(out) :: position(3,ns), velocity(3,ns), slope(ns)
+      character(*), intent(out) :: message
+      type(NodeLinearization), optional, intent(inout) :: lin
+      real(wp) :: axes(3,3), da(9,11), spin(3), center(3), axis(3)
+      integer :: j, k
+      axis = shaft(m,x%pitch)
+      spin = x%omega*axis-x%pitch_rate*z
+      do j=1,ns
+         if (present(lin)) then
+            call geometry(x%bent(:,:,j),x%angle(j),x%pitch,axes,slope(j),message,da,lin%slope(:,j))
+         else
+            call geometry(x%bent(:,:,j),x%angle(j),x%pitch,axes,slope(j),message)
+         end if
+         if (message/='') return
+         center = matmul(axes,m%offset(:,j))
+         position(:,j) = x%position(:,j)+center
+         velocity(:,j) = x%velocity(:,j)+matmul(skew(spin),center)
+         if (.not.present(lin)) cycle
+         lin%center(:,j) = center
+         do k=1,11
+            lin%dcenter(:,k,j) = matmul(square(da(:,k)),m%offset(:,j))
+         end do
+      end do
+      if (.not.present(lin)) return
+      lin%spin = spin
+      lin%dspin(:,1) = axis
+      lin%dspin(:,2) = x%omega*matmul(skew(z),axis)
+      lin%dspin(:,3) = -z
+   end subroutine
+
+   ! Positions of the aerodynamic nodes in ground axes, where the wind is sampled.
+   subroutine node_positions(m,x,place,message)
+      type(BladeModel), intent(in) :: m
+      type(NodeInput), intent(in) :: x
+      real(wp), intent(out) :: place(3,nn)
+      character(*), intent(out) :: message
+      real(wp) :: position(3,ns), velocity(3,ns), slope(ns), f(3,3), df(3,3)
       integer :: j
-      call frame(m,azimuth,f,df)
-      place = matmul(matmul(f,rotate(-pitch)),matmul(position,transpose(m%inward)))
+      call centers(m,x,position,velocity,slope,message)
+      if (message/='') return
+      call frame(m,x%azimuth,f,df)
+      place = matmul(matmul(f,rotate(-x%pitch)),matmul(position,transpose(m%inward)))
       do j=1,nn
          place(:,j) = place(:,j)+m%apex
       end do
-   end function
+   end subroutine
 
    ! Wind is a separate input, sampled at node_positions.
    subroutine nodes(m,x,y,message,lin)
@@ -410,16 +453,18 @@ contains
       type(NodeOutput), intent(out) :: y
       character(*), intent(out) :: message
       type(NodeLinearization), optional, intent(out) :: lin
-      real(wp) :: f(3,3), df(3,3), rotation(3,3), axes(3,3), da(9,11), slope(ns), tilt(nn)
-      real(wp) :: pos(3,nn), vel(3,nn), flow(3,nn), dir(3,3)
+      real(wp) :: f(3,3), df(3,3), rotation(3,3), slope(ns), tilt(nn)
+      real(wp) :: position(3,ns), velocity(3,ns), pos(3,nn), vel(3,nn), flow(3,nn), dir(3,3)
       integer :: j
       message = 'invalid node input'
-      if (.not.m%ready.or..not.all(finite([x%angle,x%pitch,x%azimuth]))) return
+      if (.not.m%ready.or..not.all(finite([x%angle,x%pitch,x%azimuth,x%omega,x%pitch_rate]))) return
       if (.not.(all(finite(x%position)).and.all(finite(x%velocity)).and.all(finite(x%bent)).and.all(finite(x%wind)))) return
+      call centers(m,x,position,velocity,slope,message,lin)
+      if (message/='') return
       call frame(m,x%azimuth,f,df)
       rotation = matmul(f,rotate(-x%pitch))
-      pos = matmul(x%position,transpose(m%inward))
-      vel = matmul(x%velocity,transpose(m%inward))
+      pos = matmul(position,transpose(m%inward))
+      vel = matmul(velocity,transpose(m%inward))
       y%position = matmul(rotation,pos)
       do j=1,nn
          y%position(:,j) = y%position(:,j)+m%apex
@@ -427,14 +472,6 @@ contains
       y%velocity = matmul(rotation,vel)
       y%relative = x%wind-y%velocity
       flow = matmul(transpose(f),y%relative)
-      do j=1,ns
-         if (present(lin)) then
-            call geometry(x%bent(:,:,j),x%angle(j),x%pitch,axes,slope(j),message,da,lin%slope(:,j))
-         else
-            call geometry(x%bent(:,:,j),x%angle(j),x%pitch,axes,slope(j),message)
-         end if
-         if (message/='') return
-      end do
       tilt = matmul(m%inward,slope)
       y%vx = cos(tilt)*flow(1,:)-sin(tilt)*flow(3,:)
       y%vy = flow(2,:)
@@ -465,13 +502,21 @@ contains
       type(NodeOutput), intent(out) :: y
       character(*), intent(out) :: message
       real(wp), optional, intent(in) :: gradient(3,3,nn)
-      real(wp) :: flow(3,nn), slope(ns)
+      real(wp) :: flow(3,nn), slope(ns), position(3,ns), velocity(3,ns), d(11), center(3), turn(3,3)
       integer :: j
       message = 'invalid node tangent'
       if (.not.lin%valid.or..not.m%ready) return
-      y%position = matmul(lin%rotation,matmul(x%position,transpose(m%inward))) &
+      turn = skew(matmul(lin%dspin,[x%omega,x%pitch,x%pitch_rate]))
+      do j=1,ns
+         d = [flat(x%bent(:,:,j)),x%angle(j),x%pitch]
+         slope(j) = dot_product(lin%slope(:,j),d)
+         center = matmul(lin%dcenter(:,:,j),d)
+         position(:,j) = x%position(:,j)+center
+         velocity(:,j) = x%velocity(:,j)+matmul(skew(lin%spin),center)+matmul(turn,lin%center(:,j))
+      end do
+      y%position = matmul(lin%rotation,matmul(position,transpose(m%inward))) &
                   +x%pitch*lin%dposition(:,:,1)+x%azimuth*lin%dposition(:,:,2)
-      y%velocity = matmul(lin%rotation,matmul(x%velocity,transpose(m%inward))) &
+      y%velocity = matmul(lin%rotation,matmul(velocity,transpose(m%inward))) &
                   +x%pitch*lin%dvelocity(:,:,1)+x%azimuth*lin%dvelocity(:,:,2)
       y%relative = x%wind-y%velocity
       if (present(gradient)) then
@@ -480,9 +525,6 @@ contains
          end do
       end if
       flow = matmul(transpose(lin%frame),y%relative)+x%azimuth*lin%dflow
-      do j=1,ns
-         slope(j) = dot_product(lin%slope(:,j),[flat(x%bent(:,:,j)),x%angle(j),x%pitch])
-      end do
       y%vx = sum(lin%normal*flow,1)+lin%tilt*matmul(m%inward,slope)
       y%vy = flow(2,:)
       y%theta = x%pitch-matmul(m%inward,x%angle)
@@ -496,7 +538,7 @@ contains
       type(NodeInput), intent(out) :: x
       character(*), intent(out) :: message
       real(wp), optional, intent(in) :: gradient(3,3,nn)
-      real(wp) :: flow(3,nn), vel(3,nn), place(3,nn), slope(ns), d(2)
+      real(wp) :: flow(3,nn), vel(3,nn), place(3,nn), slope(ns), d(2), local(11), turn(3), drive(3)
       integer :: j
       message = 'invalid node adjoint'
       if (.not.lin%valid.or..not.m%ready) return
@@ -518,13 +560,23 @@ contains
          d(j) = sum(place*lin%dposition(:,:,j))+sum(vel*lin%dvelocity(:,:,j))
       end do
       slope = matmul(y%vx*lin%tilt,m%inward)
+      x%angle = -matmul(y%theta,m%inward)
+      x%pitch = sum(y%theta)+d(1)
+      turn = 0
       do j=1,ns
-         x%bent(:,:,j) = square(slope(j)*lin%slope(:9,j))
+         local = slope(j)*lin%slope(:,j) &
+                +matmul(x%position(:,j)-matmul(skew(lin%spin),x%velocity(:,j)),lin%dcenter(:,:,j))
+         x%bent(:,:,j) = square(local(:9))
+         x%angle(j) = x%angle(j)+local(10)
+         x%pitch = x%pitch+local(11)
+         turn = turn+matmul(skew(lin%center(:,j)),x%velocity(:,j))
       end do
-      x%angle = slope*lin%slope(10,:)-matmul(y%theta,m%inward)
-      x%pitch = sum(y%theta)+d(1)+dot_product(slope,lin%slope(11,:))
+      drive = matmul(turn,lin%dspin)
+      x%omega = drive(1)
+      x%pitch = x%pitch+drive(2)
+      x%pitch_rate = drive(3)
       x%azimuth = d(2)+sum(flow*lin%dflow)
-      if (all(finite([x%pitch,x%azimuth]))) message = ''
+      if (all(finite([x%pitch,x%azimuth,x%omega,x%pitch_rate]))) message = ''
    end subroutine
 
    subroutine wrench(m,j,x,density,full,p,force,couple,rigid,message)

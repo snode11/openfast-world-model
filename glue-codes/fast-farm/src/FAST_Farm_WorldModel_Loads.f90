@@ -126,7 +126,10 @@ contains
          x%angle = angle(:,b)
          x%pitch = s%pitch(b)
          x%azimuth = s%psi+phase(b)
-         place = node_positions(m%blade, x%position, x%pitch, x%azimuth)
+         x%omega = s%omega
+         x%pitch_rate = s%pitch_rate(b)
+         call node_positions(m%blade, x, place, message)
+         if (message/='') return
          do i=1,naero
             if (present(lin)) then
                call sample(m%wind, time, place(:,i), x%wind(:,i), message, lin%wind(:,:,i,b))
@@ -221,6 +224,8 @@ contains
          x%angle = dangle(:,b)
          x%pitch = ds%pitch(b)
          x%azimuth = ds%psi
+         x%omega = ds%omega
+         x%pitch_rate = ds%pitch_rate(b)
          x%wind = 0
          call nodes_jvp(m%blade, lin%nodes(b), x, node, message, lin%wind(:,:,:,b))
          if (message/='') return
@@ -307,10 +312,10 @@ contains
             sbar%a(:,b) = x%dv
             sbar%p(:,b) = x%v-rate*matmul(x%dv,m%spin)
             sbar%q(:,b) = x%q-rate*matmul(x%v,m%spin)
-            sbar%pitch_rate(b) = x%pitch_rate-dot_product(x%v,matmul(m%spin,lin%at%q(:,b))) &
+            sbar%pitch_rate(b) = ni%pitch_rate+x%pitch_rate-dot_product(x%v,matmul(m%spin,lin%at%q(:,b))) &
                                  -dot_product(x%dv,matmul(m%spin,lin%at%p(:,b)))
          end associate
-         sbar%omega = sbar%omega+x%omega
+         sbar%omega = sbar%omega+ni%omega+x%omega
          sbar%accel = sbar%accel+x%accel
          sbar%pitch(b) = sbar%pitch(b)+x%pitch
       end do

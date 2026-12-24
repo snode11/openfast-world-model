@@ -58,7 +58,7 @@ def prepare(archive, wind, folder, name):
     path.write_text(head + "====== Outputs for all blade stations" + "\n".join(rows) + "\n")
 
 
-def run(executable, case):
+def run(executable, case, exchanges=EXCHANGES):
     """Advance FAST.Farm through its super-controller link, holding a zero yaw command."""
     # Spawned jobs on one machine must reach each other through the loopback interface.
     os.environ.update(OMPI_MCA_btl="self,tcp", OMPI_MCA_btl_tcp_if_include="lo0")
@@ -67,8 +67,8 @@ def run(executable, case):
     link = MPI.COMM_SELF.Spawn(str(executable), args=[str(case)], maxprocs=1)
     count = np.zeros(1, dtype=int)
     link.Recv(count, source=0, tag=COM)
-    link.Send(np.array([EXCHANGES], dtype=float), dest=0, tag=COM)
-    for _ in range(EXCHANGES):
+    link.Send(np.array([exchanges], dtype=float), dest=0, tag=COM)
+    for _ in range(exchanges):
         for tag, active in ((YAW, 1.0), (PITCH, 0.0), (TORQUE, 0.0)):
             link.Send(np.array([active, 0.0]), dest=0, tag=tag)
         while not link.Iprobe(source=0, tag=MEASURES):
