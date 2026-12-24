@@ -235,6 +235,14 @@ def predict(e, probes, dt):
     gt = (g[k-1] - g[k-2]) / dt
     if gt == 0 or g[k-1] * gt > 0:
         return dict(excluded="no approach to zero", dg_dt=gt)
+    pr = stiffness_partial(e, probes, ix, g[k-2:k], gt)
+    if "excluded" not in pr:
+        pr.update(endpoint=e["crossing"], dt_dh=-pr["dg_dh"]/gt, extrapolated_root_offset_s=-g[k-1]/gt)
+    return pr
+
+
+def stiffness_partial(e, probes, ix, g, gt):
+    k, b, j = position(e)
     for pos, neg in (("small", "negative"), ("tiny", "opposite")):
         if pos not in probes:
             continue
@@ -243,8 +251,7 @@ def predict(e, probes, dt):
         h = EPS if pos == "small" else EPS / 10
         values = [probes[x]["g"][k-1, b, j, ix] for x in (pos, neg)]
         gh = (values[0] - values[1]) / (2*h)
-        return dict(endpoint=e["crossing"], h=h, g_before=g[k-2:k].tolist(), g_plus_minus=values,
-                    dg_dt=gt, dg_dh=gh, dt_dh=-gh / gt, extrapolated_root_offset_s=-g[k-1]/gt)
+        return dict(h=h, g_before=g.tolist(), g_plus_minus=values, dg_dt=gt, dg_dh=gh)
     return dict(excluded="perturbed history differs")
 
 
@@ -405,8 +412,135 @@ def response(out, batch, last):
     return correction, np.sqrt(variance), bound, observed, strict
 
 
+def upper_zero(e, base):
+    """Signed distance into the switching interval, from the adjacent upper midpoint."""
+    k, b, j = position(e)
+    down = e["direction"] == "down"
+    start = k-2 if down else k
+    if start < 0 or start+1 >= len(base["low"]) or base["low"][start:start+2, b, j].any():
+        return dict(unavailable="insufficient adjacent upper steps")
+    a, z = base["g"][start:start+2, b, j, 0]
+    if z == a:
+        return dict(g=[a, z], unavailable="zero upper slope")
+    distance = (-z if down else a) / (z-a)
+    return dict(g=[a, z], distance_steps=distance, within_step=bool(0 <= distance <= 1))
+
+
+def edge_partial(e, batch, dt):
+    """Use the pre-event branch, including the lower-state approximation for upward events."""
+    k, b, j = position(e)
+    base = batch["base"]
+    if k < 2 or base["low"][k-2, b, j] != base["low"][k-1, b, j]:
+        return dict(excluded="insufficient same-branch history")
+    g = base["g"][k-2:k, b, j, 0]
+    gt = (g[1] - g[0]) / dt
+    if gt == 0:
+        return dict(excluded="zero time slope", g_before=g)
+    return stiffness_partial(e, batch, 0, g, gt)
+
+
+def prior_term(earlier, e, batch, dt):
+    """Match only midpoint histories through k-1. Output solves do not feed the states."""
+    k, b, j = position(e)
+    i, a, c = position(earlier)
+    slot = (i - int(earlier["direction"] == "down"), a, c)
+    idx = earlier["shift_run"]
+    target = batch[idx]["low"][:k].copy()
+    target[slot] = False
+    reference = "control"
+    if not np.array_equal(batch[reference]["low"][:k], target):
+        reference = next((r for r, row in batch.items() if isinstance(r, int)
+                          and np.array_equal(row["low"][:k], target)), None)
+    if reference is None:
+        return None
+    g = [batch[r]["g"][k-1, b, j, 0] for r in (idx, reference)]
+    return dict(source=idx, reference=reference, g_shift_reference=g,
+                dg_dt_event=(g[0]-g[1]) / (earlier["move_steps"]*dt))
+
+
+def edge_response(out, batch):
+    """Predict only from healthy switches and small fixed-history probes."""
+    events, dt = out["events"]["base"], out["dt_s"]
+    counts = Counter(map(key, events))
+    repeated = {(b, j) for (b, j, _), count in counts.items() if count > 1}
+    info = out["edge_analysis"] = dict(
+        repeated=[dict(blade=b, node=j, steps=[e["step"] for e in events if key(e)[:2] == (b, j)])
+                  for b, j in sorted(repeated)], omitted=[], applied=0)
+    correction, independent, variance, bound = (np.zeros_like(batch["control"]["y"]) for _ in range(4))
+    prior = []
+    for e in events:
+        e["upper_zero"] = upper_zero(e, batch["base"])
+        if key(e)[:2] in repeated:
+            e["edge_timing"] = dict(excluded="repeated switching")
+            continue
+        timing = e["edge_timing"] = edge_partial(e, batch, dt)
+        if "excluded" in timing:
+            continue
+        timing["independent_dt_dh"] = -timing["dg_dh"] / timing["dg_dt"]
+        terms = timing["prior_terms"] = []
+        total = timing["dg_dh"]
+        for source in prior:
+            if source["step"] >= e["step"]:
+                continue
+            term = prior_term(source, e, batch, dt)
+            if term is None:
+                info["omitted"].append(dict(source=source["shift_run"], target=e["shift_run"],
+                                            reason="no matching collateral history"))
+                continue
+            terms.append(term)
+            total += term["dg_dt_event"] * source["edge_timing"]["dt_dh"]
+        timing["dt_dh"] = -total / timing["dg_dt"]
+        prior.append(e)
+        if "isolated_difference" not in e:
+            timing["response_excluded"] = "not isolated"
+            continue
+        delta = batch[e["shift_run"]]["y"] - batch[e["reference"]]["y"]
+        deriv = delta / (e["move_steps"]*dt)
+        correction += deriv * timing["dt_dh"]
+        independent += deriv * timing["independent_dt_dh"]
+        variance += (deriv*dt)**2 / 24
+        bound += abs(deriv*dt)/2
+        info["applied"] += 1
+
+    # Five-run pairing is descriptive only and never enters the prediction.
+    paired = {tuple(v["key"]) for v in out["pairs"]}
+    excluded = [e for e in events if "excluded" in e["prediction"]]
+    info["upper_zero"] = {}
+    for name, group in (("all", events), ("original_excluded", excluded),
+                        ("paired_excluded", [e for e in excluded if key(e) in paired])):
+        info["upper_zero"][name] = dict(total=len(group),
+                                        available=sum("distance_steps" in e["upper_zero"] for e in group),
+                                        within_step=sum(e["upper_zero"].get("within_step", False) for e in group))
+    return correction, independent, np.sqrt(variance), bound
+
+
+def lower_attribution(out, runs, batch, p):
+    """Sum signed one-step lower extensions, allowing multiple changes at a node."""
+    plus, minus = (runs[f"{sign}{p}"]["low"] for sign in ("plus", "minus"))
+    isolated = [e for e in out["events"]["base"] if "isolated_difference" in e]
+    effect = np.zeros_like(batch["control"]["y"])
+    records = out.setdefault("lower_differences", {})[p] = []
+    for k, b, j in np.argwhere(plus != minus):
+        candidates = [e for e in isolated if key(e)[:2] == (b+1, j+2)]
+        weight = .5 if plus[k, b, j] else -.5
+        entry = dict(step=int(k), blade=int(b+1), node=int(j+2), weight=weight)
+        records.append(entry)
+        if not candidates:
+            entry["excluded"] = "no isolated healthy event"
+            continue
+        e = min(candidates, key=lambda event: abs(event["step"]-k))
+        entry["event_step"] = e["step"]
+        effect += weight * (batch[e["shift_run"]]["y"] - batch[e["reference"]]["y"])
+    return effect
+
+
+def sufficiency(ratio, remaining, quant):
+    return "pass" if ratio <= .25 else "undetermined" if remaining <= quant else "fail"
+
+
 def comparison(out, cases, raw, runs, common, batch, last, sample_only):
     correction, quant, bound, post, strict = response(out, batch, last)
+    edge, independent, edge_quant, edge_bound = edge_response(out, batch)
     truth = {k: {x: y[:last+1] for x, y in (native_seen(c) | {MOMENT: c.d.my}).items() if x in SHOWN}
              for k, c in cases.items()}
     out["series"] = dict(tangent=raw["tangent"], correction=correction, direct_only=strict,
@@ -420,7 +554,12 @@ def comparison(out, cases, raw, runs, common, batch, last, sample_only):
         original, remaining = fd - tangent, fd - corrected
         sample_effect = np.zeros_like(fd)
         sample_effect[:, 1] = half({k: v["y"] for k,v in runs.items()}, p)[:, 1] - sample_only[p]
+        lower = lower_attribution(out, runs, batch, p)
+        edge_values = dict(corrected=fd-(tangent+edge*h), correction=edge*h,
+                           independent_remaining=fd-(tangent+independent*h),
+                           quantization=edge_quant, rounding_envelope=edge_bound)
         values = dict(original=original, corrected=remaining, correction=correction*h,
+                      attribution_remaining=original-(lower+sample_effect),
                       direct_only_remaining=original-strict*h, output_branch_effect=sample_effect,
                       after_unifying_samples=original-sample_effect,
                       posthoc_after_nonformula=remaining-post[p]["excluded"]-sample_effect,
@@ -459,19 +598,24 @@ def comparison(out, cases, raw, runs, common, batch, last, sample_only):
                 m["corrected_ratio"] = m["corrected"] / m["original"]
                 if "common" in m:
                     m["common_ratio"] = m["common"] / m["original"]
+                em = m["edge"] = {k: rms(v[s, i])/denom for k, v in edge_values.items()}
+                em["corrected_ratio"] = em["corrected"] / m["original"]
+                em["independent_ratio"] = em["independent_remaining"] / m["original"]
                 target = x == MOMENT and p == 1 and s.stop == LAST+1
                 if target:
                     if "common" in out:
                         m["necessity"] = ("undetermined" if "common_ratio" not in m else
                                           "pass" if m["common_ratio"] <= .10 else "fail")
-                    m["sufficiency"] = ("pass" if m["corrected_ratio"] <= .25 else
-                                        "undetermined" if m["corrected"] <= m["quantization"] else "fail")
+                    for test in (m, em):
+                        test["sufficiency"] = sufficiency(
+                            test["corrected_ratio"], test["corrected"], test["quantization"])
                 metrics.setdefault(p, {}).setdefault(w, {})[x] = m
     return metrics
 
 
 def needs_refinement(result):
-    return any(row[MOMENT].get("sufficiency") == "undetermined" for row in result["metrics"][1].values())
+    return any(test.get("sufficiency") == "undetermined" for row in result["metrics"][1].values()
+               for test in (row[MOMENT], row[MOMENT]["edge"]))
 
 
 def main():
@@ -503,6 +647,23 @@ def main():
                               quantization="independent uniform rounding of both times, dt/sqrt(24) per half shift",
                               rounding_envelope="sum of absolute contributions using dt/2 per half shift",
                               posthoc="observed paired half shifts times isolated responses, excluded from prediction",
+                              edge_analysis="post hoc on the same development seeds. Exclude healthy blade/nodes "
+                                            "with either direction repeated. Applied counts isolated events",
+                              upper_zero="report only. Upper edge pair k-2,k-1 (down) or k,k+1 (up). Distance "
+                                         "forward from k-1 or backward from k in steps, inclusive [0,1]. "
+                                         "Exclusions refer to original prediction, paired uses all five runs",
+                              edge_timing="pre-switch edge partials at k-1, backward slope, lower-state approximation "
+                                          "for up. independent_dt_dh ignores earlier switches",
+                              prior_terms="source shift_run, prefix-matched reference and edge values at k-1. "
+                                          "Add dg_dt_event times source dt_dh to dg_dh, then divide by -dg_dt",
+                              omitted="source and target shift_run for missing collateral controls through k-1",
+                              edge="same scale and decision as original sufficiency with recursive timing. "
+                                   "Independent remaining and ratio omit timing interactions. "
+                                   "Both use isolated edge events for rounding",
+                              lower_differences="natural lower steps exclusive to plus (+0.5) or minus (-0.5), "
+                                                "nearest isolated event on same blade/node by step, earlier on ties",
+                              attribution_remaining="post hoc only. Original gap minus weighted lower extensions "
+                                                    "and output_branch_effect. No timing prediction",
                               necessity_limit=.10, sufficiency_limit=.25))
     with ProcessPoolExecutor(args.workers) as pool:
         jobs = {(n, s): pool.submit(check, args, s, n) for n in (32, 16) for s in SEEDS}
