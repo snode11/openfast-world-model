@@ -10,6 +10,9 @@ on:
       - 'docs/**'
       - 'share/**'
       - 'vs-build/**'
+      # Documentation and archived check results are not read by any job.
+      - '**/*.md'
+      - '风电叶片健康项目申报/物理主干核验/*.json'
 
   pull_request:
     types: [opened, synchronize, edited, reopened] #labeled, assigned]
