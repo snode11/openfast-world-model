@@ -424,18 +424,18 @@
    "largest_azimuth_error_deg": 0.06339793431072849
   },
   "largest_difference_from_offline_rotor": {
-   "tip_flap": 2.0463698735539992e-08,
-   "tip_edge": 4.336280334804599e-09,
-   "station_25_flap": 3.056971620285509e-09,
-   "station_25_edge": 1.2043667035888106e-09,
-   "tip_flap_velocity": 1.6342609607256087e-07,
-   "tip_edge_velocity": 4.0642735787965734e-08,
-   "station_25_moment": 0.019018897437490523,
-   "station_25_physical_moment": 0.017929314635694027,
-   "RotSpeed": 2.5470932030202675e-09,
-   "GenSpeed": 2.5006465875776485e-07,
-   "LSShftMxa": 1.1990899793090648e-05,
-   "GenPwr": 4.819708010472823e-07
+   "tip_flap": 2.0463699179629202e-08,
+   "tip_edge": 4.336281611561077e-09,
+   "station_25_flap": 3.056971842330114e-09,
+   "station_25_edge": 1.204367244822535e-09,
+   "tip_flap_velocity": 1.634260929639364e-07,
+   "tip_edge_velocity": 4.0642716414573954e-08,
+   "station_25_moment": 0.019018898019567132,
+   "station_25_physical_moment": 0.017929315799847245,
+   "RotSpeed": 2.547082544879231e-09,
+   "GenSpeed": 2.5006352188938763e-07,
+   "LSShftMxa": 1.199086273118155e-05,
+   "GenPwr": 4.819687546842033e-07
   },
   "step_halving": {
    "4 to 8 steps per sample": {
@@ -1560,13 +1560,13 @@
   },
   "largest_difference_from_offline_rotor": {
    "tip_flap": 2.0554372870407178e-08,
-   "tip_edge": 4.5190288178176274e-09,
+   "tip_edge": 4.519027818616905e-09,
    "station_25_flap": 2.9834947290474645e-09,
-   "station_25_edge": 1.3032172563320898e-09,
-   "tip_flap_velocity": 1.6540685493504625e-07,
-   "tip_edge_velocity": 5.438871913954202e-08,
-   "station_25_moment": 0.01881729264277965,
-   "station_25_physical_moment": 0.017730435240082443,
+   "station_25_edge": 1.303217311843241e-09,
+   "tip_flap_velocity": 1.6540685587873583e-07,
+   "tip_edge_velocity": 5.438872230367764e-08,
+   "station_25_moment": 0.018817292526364326,
+   "station_25_physical_moment": 0.017730434890836477,
    "RotSpeed": 1.7763568394002505e-15,
    "GenSpeed": 1.4779288903810084e-12,
    "LSShftMxa": 1.1141310096718371e-10,
@@ -1999,23 +1999,22 @@
   }
  },
  "steady_wind_600_s": {
-  "model": "fe345c9f9, without the four terms of the model that computes its own loads",
   "wind_mps": 8.0,
   "rotor_speed_rpm": 9.0,
   "tip_flap": {
-   "amplitude_100_140_s": 0.07961452460022019,
-   "amplitude_560_600_s": 0.07961452490769565,
-   "change": 3.862052455616549e-09
+   "amplitude_100_140_s": 0.08017550498024585,
+   "amplitude_560_600_s": 0.08017550527362823,
+   "change": 3.6592520125111605e-09
   },
   "tip_edge": {
-   "amplitude_100_140_s": 0.4217146005397583,
-   "amplitude_560_600_s": 0.4217146009825559,
-   "change": 1.0499936475838467e-09
+   "amplitude_100_140_s": 0.4217032869875588,
+   "amplitude_560_600_s": 0.4217032874281624,
+   "change": 1.0448188980660689e-09
   },
   "station_25_moment": {
-   "amplitude_100_140_s": 42791.24661568525,
-   "amplitude_560_600_s": 42791.24683500095,
-   "change": 5.125246671511263e-09
+   "amplitude_100_140_s": 42659.798106660004,
+   "amplitude_560_600_s": 42659.798333121085,
+   "change": 5.308536277226494e-09
   },
   "tip_edge_within_1pct": true
  }
