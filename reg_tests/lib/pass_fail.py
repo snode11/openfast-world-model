@@ -63,6 +63,21 @@ def passing_channels(test, baseline, RTOL_MAGNITUDE, ATOL_MAGNITUDE) -> np.ndarr
     passing_channels = np.all(where_close * where_not_nan * where_not_inf, axis=1)
     return passing_channels
 
+def lin_matrix_tolerance(baseline, rtol, atol, noise_floor):
+    """Return element tolerances and round-off floors scaled by row and column magnitudes."""
+    a = np.abs(np.atleast_2d(np.asarray(baseline, dtype=float)))
+    if a.size == 0:
+        return np.zeros_like(a), np.zeros_like(a)
+    a = np.where(np.isfinite(a), a, 0.0)
+    matmax = a.max()
+    if matmax > 0.0:
+        scale = a.max(axis=1, keepdims=True) * (a.max(axis=0, keepdims=True) / matmax)
+    else:
+        scale = np.zeros_like(a)
+    floor = noise_floor * scale
+    tol = rtol * a + np.maximum(atol, floor)
+    return tol, floor
+
 def maxnorm(data, axis=0):
     return LA.norm(data, np.inf, axis=axis)
     

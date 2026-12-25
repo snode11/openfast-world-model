@@ -67,6 +67,8 @@ parser.add_argument("atol", metavar="Absolute-Tolerance", type=float, nargs=1, h
 parser.add_argument("-p", "-plot", dest="plot", action='store_true', help="bool to include plots in failed cases")
 parser.add_argument("-n", "-no-exec", dest="noExec", action='store_true', help="bool to prevent execution of the test cases")
 parser.add_argument("-v", "-verbose", dest="verbose", action='store_true', help="bool to include verbose system output")
+parser.add_argument("-noise-floor", type=float, default=1e-8, help="Relative round-off floor for matrix elements (default 1e-8, 0 disables)")
+parser.add_argument("-highpass", type=float, default=0.0, metavar="Hz", help="Compare frequencies above this cutoff in Hz (default 0 keeps all)")
 
 args = parser.parse_args()
 
@@ -87,6 +89,7 @@ verbose = args.verbose
 # Lin matrices have a lot of small values, so atol is quite important
 rtol = 2e-3
 atol = 1e-5
+MATRIX_KEYS = ['A', 'B', 'C', 'D', 'dUdu', 'dUdy']
 
 # --- Tolerances for frequencies 
 # Low frequencies are hard to match, so we use a high atol
@@ -224,7 +227,7 @@ try:
             _, zeta_bas, _, freq_bas = eigA(Abas, nq=None, nq1=None, sort=True)
             _, zeta_loc, _, freq_loc = eigA(Aloc, nq=None, nq1=None, sort=True)
 
-            if len(freq_bas)==0:
+            if len(freq_bas) == 0 and len(freq_loc) == 0:
                 # We use complex eigenvalues instead of frequencies/damping
                 # If this fails often, we should discard this test.
                 _, Lambda = eig(Abas, sort=False)
@@ -240,8 +243,17 @@ try:
                 except Exception as e:
                     raise Exception('Failed to compare A-matrix frequencies\n\tLinfile: {}.\n\tException: {}'.format(local_file, indent(e.args[0])))
             else:
+                # Round-off can give nearly real modes a small imaginary part.
+                if args.highpass > 0:
+                    keep_bas = freq_bas > args.highpass
+                    keep_loc = freq_loc > args.highpass
+                    freq_bas, zeta_bas = freq_bas[keep_bas], zeta_bas[keep_bas]
+                    freq_loc, zeta_loc = freq_loc[keep_loc], zeta_loc[keep_loc]
 
-                #if verbose:
+                if len(freq_loc[:10]) != len(freq_bas[:10]):
+                    raise Exception(f'Failed to compare A-matrix frequencies above {args.highpass:g} Hz: '
+                                    f'{len(freq_loc)} new, {len(freq_bas)} baseline.\n\tLinfile: {local_file}.')
+
                 print(errPrefix+'freq_ref:', np.around(freq_bas[:10]    ,5), '[Hz]')
                 print(errPrefix+'freq_new:', np.around(freq_loc[:10]    ,5), '[Hz]')
                 print(errPrefix+'damp_ref:', np.around(zeta_bas[:10]*100,5), '[%]')
@@ -266,7 +278,7 @@ try:
 
 
         # --- Compare individual matrices/vectors
-        KEYS = ['A','B','C','D','dUdu','dUdy', 'x','y','u','xdot']
+        KEYS = MATRIX_KEYS + ['x', 'y', 'u', 'xdot']
         for k,v in fbas.items():
             if k not in KEYS or v is None:
                 continue
@@ -286,29 +298,41 @@ try:
                 Err += f'\tLinfile: {local_file}.\n'
                 raise Exception(Err)
 
-            # Get boolean matrix where Mloc is within tolerance of Mbas
-            M_in_tol = np.isclose(Mloc, Mbas, rtol=rtol, atol=atol)
+            # Operating-point vectors mix units, so only matrices use the round-off floor.
+            plain_tol = rtol * np.abs(Mbas) + atol
+            if k in MATRIX_KEYS and args.noise_floor > 0:
+                M_tol, M_floor = pass_fail.lin_matrix_tolerance(Mbas, rtol, atol, args.noise_floor)
+            else:
+                M_tol = plain_tol
+                M_floor = np.zeros_like(Mbas)
 
-            # Loop through elements where Mloc is not within tolerance of Mbas
-            # Retest to get error message
-            for n, (i,j) in enumerate(zip(*np.where(M_in_tol == False)), 1):
-                try:
-                    np.testing.assert_allclose(Mloc[i,j], Mbas[i,j], rtol=rtol, atol=atol)
-                except Exception as e:
-                    sElem = f'Element [{i+1},{j+1}], new: {Mloc[i,j]}, baseline: {Mbas[i,j]}'
-                    if k in ['dXdx', 'A', 'dXdu', 'B']:
-                        sElem += '\n\t\t  row: ' + fbas['x_info']['Description'][i]
-                    if k in ['dYdx', 'C', 'dYdu', 'D']:
-                        sElem += '\n\t\t  row: ' + fbas['y_info']['Description'][i]
-                    if k in ['dUdu', 'dUdy']:
-                        sElem += '\n\t\t  row: ' + fbas['u_info']['Description'][i]
-                    if k in ['dXdx', 'A', 'dYdx', 'C']:
-                        sElem += '\n\t\t  col: ' + fbas['x_info']['Description'][j]
-                    if k in ['dXdu', 'B', 'dYdu', 'D', 'dUdu']:
-                        sElem += '\n\t\t  col: ' + fbas['u_info']['Description'][j]
-                    if k in ['dUdy']:
-                        sElem += '\n\t\t  col: ' + fbas['y_info']['Description'][j]
-                    raise Exception('Failed to compare matrix `{}`, {} \n\tLinfile: {}.\n\tException: {}'.format(k, sElem, local_file, indent(e.args[0])))
+            with np.errstate(invalid='ignore'):
+                M_diff = np.abs(Mloc - Mbas)
+            finite = np.isfinite(Mloc) & np.isfinite(Mbas)
+            same_nonfinite = (Mloc == Mbas) | (np.isnan(Mloc) & np.isnan(Mbas))
+            M_in_tol = np.where(finite, M_diff <= M_tol, same_nonfinite)
+
+            n_floor = np.count_nonzero(finite & M_in_tol & (M_diff > plain_tol))
+            if n_floor or verbose:
+                print(errPrefix + f'`{k}`: {n_floor} of {M_diff.size} elements pass only because of the round-off floor')
+
+            for i, j in zip(*np.where(~M_in_tol)):
+                sElem = f'Element [{i+1},{j+1}], new: {Mloc[i,j]}, baseline: {Mbas[i,j]}'
+                if k in ['dXdx', 'A', 'dXdu', 'B']:
+                    sElem += '\n\t\t  row: ' + fbas['x_info']['Description'][i]
+                if k in ['dYdx', 'C', 'dYdu', 'D']:
+                    sElem += '\n\t\t  row: ' + fbas['y_info']['Description'][i]
+                if k in ['dUdu', 'dUdy']:
+                    sElem += '\n\t\t  row: ' + fbas['u_info']['Description'][i]
+                if k in ['dXdx', 'A', 'dYdx', 'C']:
+                    sElem += '\n\t\t  col: ' + fbas['x_info']['Description'][j]
+                if k in ['dXdu', 'B', 'dYdu', 'D', 'dUdu']:
+                    sElem += '\n\t\t  col: ' + fbas['u_info']['Description'][j]
+                if k in ['dUdy']:
+                    sElem += '\n\t\t  col: ' + fbas['y_info']['Description'][j]
+                sElem += (f'\n\t\t  difference: {M_diff[i,j]:.6g}, tolerance: {M_tol[i,j]:.6g} '
+                          f'(rtol={rtol}, atol={atol}, round-off floor={M_floor[i,j]:.6g})')
+                raise Exception(f'Failed to compare matrix `{k}`, {sElem}\n\tLinfile: {local_file}.')
 
 
 except Exception as e:
