@@ -1,14 +1,16 @@
 """Check the rotor and blade equations under their own aerodynamic loads, without native loads.
 
 The loads of all three blades follow from the wind box and the computed motion by the blade element
-model of refined_moment.py. Torsion is the static balance of the computed loads. The only native
-time series read by the model is the generator torque, which the controller supplies; the pitch is
-zero in these runs. The rotor either turns freely or, to separate its errors from those of the
-blades, follows the native azimuth and speed. The native motion, loads, moments and shaft torque
+model of refined_moment.py. Torsion is the static balance of the computed loads and of the rotary
+inertia of the sections, with the stiffening by the axial force. With computed loads the blade
+equations also contain the work of the axial air load and the exact bending curvature. The only
+native time series read by the model is the generator torque, which the controller supplies; the
+pitch is zero in these runs. The rotor either turns freely or, to separate its errors from those of
+the blades, follows the native azimuth and speed. The native motion, loads, moments and shaft torque
 serve for comparison only.
 
-The same integrator with the native loads is compared with the compiled model, and shows what a
-second edgewise mode changes. Nothing is fitted. Writes JSON to stdout.
+The same integrator with the native loads on the linear beam is compared with the compiled model, and
+shows what a second edgewise mode changes. Nothing is fitted. Writes JSON to stdout.
 """
 
 import argparse
@@ -126,6 +128,23 @@ def outer_integral(density, s):
     return out
 
 
+def rotation_matrices(turbine, beam):
+    """Station data of the rotations: rotary inertia, bending stiffness and gain of torsional stiffness.
+
+    The matrices are along the section axes without pre-twist. The gain is per unit of axial force.
+    """
+    turn, stiffness = beam.turn[:, :3, :3], turbine.section_stiffness
+    rotary, bending = (turn @ x[:, 3:, 3:] @ turn.swapaxes(1, 2) for x in (turbine.section_mass, stiffness))
+    return rotary, bending[:, :2, :2], (stiffness[:, 3, 3] + stiffness[:, 4, 4]) / stiffness[:, 2, 2]
+
+
+def rotary_couple(rotary, axes, speed, change):
+    """Couple per length (row, station, 3) of sections that turn at `speed` (row, 3) with its rate `change`."""
+    inertia = axes @ rotary @ axes.swapaxes(-1, -2)
+    spun, driven = (np.einsum("rjab,rb->rja", inertia, x) for x in (speed, change))
+    return -driven - np.cross(speed[:, None], spun)
+
+
 class BeamElement:
     """Section moments as BeamDyn forms them, with the fifth-order element that spans the blade.
 
@@ -180,7 +199,10 @@ class Rotor:
         inputs = archive / "baseline-inputs"
         self.turbine = t = Turbine(inputs / "FarmInputs/FFTest_WT1.fst")
         beam = Blade(t, MATRICES)
-        self.model = m = Structure(t, beam, mode_shapes(beam, modes))
+        shapes = mode_shapes(beam, modes)
+        self.model = m = Structure(t, beam, shapes)
+        self.rotary, self.bending, self.stretch = rotation_matrices(t, beam)
+        self.curving = np.einsum("jk,kai->jai", beam.slope, shapes[:, 3:5])  # derivative of the bending rotations
         self.static = Model(archive, TurbSimFile(str(wind)))  # wind box and static torsion data
         self.element, self.bands = NodeElement(self.static.folder, fixed_skew), bands
         if azimuth_count and bands == "nodes":
@@ -327,8 +349,35 @@ class Rotor:
         self.static.set_torsion(state, angle)
         return state.axes
 
-    def torsion(self, moments, axes, h):
-        """Static section angle for given root-axis moments at the stations, as in refined_moment.py."""
+    def bending_forces(self, q, force, h):
+        """Modal forces of the axial air load and of the exact bending curvature, (row, mode).
+
+        The spanwise component of the air loads outboard of a station is a tension on the slope there.
+        An inextensible blade with the bending rotation a = (x, y) has the curvature a' + e, where
+        e = g (a . a') a and g = 1 / (z + z^2) with z^2 = 1 - |a|^2. The energy of e is what the linear
+        stiffness leaves out.
+        """
+        m, w = self.model, self.model.blade.weight
+        gain = np.where(self.sections.zone, 1 + h[:, None], 1.0)
+        turned, change, slope = (np.einsum("jai,ri->rja", x, q) for x in (m.turning[:, :2], self.curving, m.slopes))
+        z = np.sqrt(1 - (turned**2).sum(-1))
+        g, both = 1 / (z + z**2), (turned * change).sum(-1)
+        extra = (g * both)[..., None] * turned
+        moment, added = (gain[..., None] * np.einsum("jab,rjb->rja", self.bending, x) for x in (change + extra, extra))
+        along = (moment * turned).sum(-1)
+        on_change = added + (g * along)[..., None] * turned
+        on_turned = (g * both)[..., None] * moment + (g * along)[..., None] * change
+        on_turned += (g**2 * (1 + 2 * z) / z * along * both)[..., None] * turned
+        tension = outer_integral(force, self.sections.s)[..., 2]
+        out = np.einsum("j,rj,rja,jai->ri", w, tension, slope, m.slopes)
+        out += np.einsum("j,rja,jai->ri", w, on_change, self.curving)
+        return -out - np.einsum("j,rja,jai->ri", w, on_turned, m.turning[:, :2])
+
+    def torsion(self, moments, axes, h, force):
+        """Static section angle for given root-axis moments and axial forces at the stations.
+
+        As in refined_moment.py, with the torsional stiffness that a section gains under axial force.
+        """
         b, rig = self.sections, self.static
         gain = np.where(b.zone, 1 + h[:, None], 1.0)
         local = np.einsum("rjba,rjb->rja", axes, moments)
@@ -349,6 +398,8 @@ class Rotor:
         angle[:, 1:] = section_angle(np.stack(frames, 1)) - np.cumsum(z, 1)
         drive = (local[..., 2] * rig.weight) @ rig.slope
         stiffness = rig.torsion_k + h[:, None, None] * rig.torsion_dk
+        gained = rig.weight * self.stretch * (axes[..., 2] * force).sum(-1)
+        stiffness = stiffness + np.einsum("rj,ja,jb->rab", gained, rig.slope, rig.slope)
         return np.linalg.solve(stiffness, drive[..., None])[..., 0] @ rig.shape.T + angle
 
     def skew(self, flow, frame, azimuth):
@@ -384,7 +435,10 @@ class Rotor:
         return wind
 
     def aerodynamics(self, state, angle, branch=None):
-        """Loads for a given section angle, and the section angle that these loads produce."""
+        """Loads for a given section angle, and the section angle that these loads produce.
+
+        `modal` is the force in the blade equations, `air` its part that is the projection of the air loads.
+        """
         runs, s, span = len(state.h), self.sections.s, self.element.span
         move, place, velocity, acceleration, turning = self.kinematics(state)
         azimuth = (state.psi[:, None] + 2 * np.pi * np.arange(3) / 3).ravel()
@@ -405,18 +459,23 @@ class Rotor:
         cos, sin = np.cos(slope), np.sin(slope)
         force = np.stack([normal * cos, -tangential, -normal * sin], -1)
         couple = np.cross(center, force) + pitching[..., None] * np.stack([sin, 0 * sin, cos], -1)
-        modal = self.model.generalized(force, couple).reshape(runs, 3, -1)
-        weight = self.model.blade.weight
-        torque = ((np.cross(place, force) + couple) @ self.axis @ weight).reshape(runs, 3)
-        # Moments at every station from the loads, weight and inertia forces outboard of it.
-        total = force + self.sections.mass[:, None] * (state.gravity.reshape(-1, 1, 3) - acceleration)
-        moments = outer_integral(np.cross(place, total) + couple, s)
-        moments -= np.cross(place, outer_integral(total, s))
         h = np.zeros(3 * runs)
         h[::3] = state.h
+        air = self.model.generalized(force, couple)
+        modal = air + self.bending_forces(state.q.reshape(air.shape), force, h)
+        weight = self.model.blade.weight
+        torque = ((np.cross(place, force) + couple) @ self.axis @ weight).reshape(runs, 3)
+        # Moments at every station from the loads, weight and inertia outboard of it. The couple of the rotary
+        # inertia belongs to the rotation of the root axes. It enters here only, because the modal masses and
+        # the rotor inertia already contain the rotary inertia.
+        total = force + self.sections.mass[:, None] * (state.gravity.reshape(-1, 1, 3) - acceleration)
+        spin = (np.repeat(x, 3)[:, None] * self.axis for x in (state.omega, state.accel))
+        couple = couple + rotary_couple(self.rotary, axes, *spin)
+        outward = outer_integral(total, s)
+        moments = outer_integral(np.cross(place, total) + couple, s) - np.cross(place, outward)
         return SimpleNamespace(
-            modal=modal, torque=torque, moments=moments, axes=axes, used=used, vx=vx,
-            angle=self.torsion(moments, axes, h), density=(total, couple, place),
+            modal=modal.reshape(runs, 3, -1), air=air.reshape(runs, 3, -1), torque=torque, moments=moments,
+            axes=axes, used=used, vx=vx, angle=self.torsion(moments, axes, h, outward), density=(total, couple, place),
         )
 
     def coupled_loads(self, memory):
@@ -503,7 +562,7 @@ class Rotor:
         """Loads, accelerations and moments at the samples of the chosen runs, from the continuous equations.
 
         `station_25_moment` is formed as BeamDyn forms the native channel, `station_25_physical_moment`
-        is the integral of the loads outboard of the station.
+        is the integral of the loads outboard of the station. `modal` is the projection of the air loads.
         """
         t, times = self.turbine, len(states.psi)
 
@@ -553,7 +612,7 @@ class Rotor:
 
         return dict(
             station_25_moment=flapwise(nodal), station_25_physical_moment=flapwise(moments),
-            root_moment=runwise(moments[:, 0, 1]), modal=runwise(out.modal[:, 0]), torque=runwise(out.torque),
+            root_moment=runwise(moments[:, 0, 1]), modal=runwise(out.air[:, 0]), torque=runwise(out.torque),
             torsion=runwise(angle[first]), vx=runwise(out.vx[first]),
         )
 

@@ -21,7 +21,7 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from autonomous_checks import SAMPLE_SHIFT, NodeElement, Rotor
+from autonomous_checks import SAMPLE_SHIFT, NodeElement, Rotor, outer_integral, rotary_couple, rotation_matrices
 from coupled_checks import COLUMNS, FREE, MOMENT, PRESCRIBED, ROTOR, CoupledBackend
 from moment_budget import gravity, rotation
 from moment_checks import Blade as Sections
@@ -30,7 +30,7 @@ from multispeed_native import CONDITIONS, DURATION, FARM, INFLOW
 from physics_checks import RPM
 from refined_moment import HUB_HEIGHT, OVERHANG, TILT, Model, box_wind, root_axes, section_angle
 from structure_checks import MATRICES, SUBSTEPS, shaft
-from build_physics import Turbine, lines, scalar, structure
+from build_physics import Blade, Turbine, lines, scalar, structure
 from nrel5mw_drivers import cut_wind_section, write_wind_section
 from test_wind_section import compile_driver, evaluate
 
@@ -208,14 +208,15 @@ def load_sources(archive, turbine, box, data, nodes):
 
     Replaces, one at a time and together, the native inflow by the box wind minus the velocity of the
     aerodynamic centres, and the native torsion by the static torsion of the native loads. As in the
-    model, that velocity is the native one of the blade axis plus the turning of the root axes.
+    model, that velocity is the native one of the blade axis plus the turning of the root axes, and the
+    torsion includes the rotary inertia and the stiffening by the axial force.
     """
     model, late = Model(archive, box), SPANS[LATE]
     blade, element = model.blade, NodeElement(model.folder)
     span, r = element.span, element.bem.r
     inward = np.stack([np.interp(span, blade.s, x) for x in np.eye(49)], 1)
     outward = np.stack([np.interp(blade.s, span, x) for x in np.eye(19)], 1)
-    pitching_rate = np.gradient(np.deg2rad(data["BlPitch1"]), DT)[late]
+    pitching_rate, speeding = (np.gradient(x, DT)[late] for x in (np.deg2rad(data["BlPitch1"]), data["RotSpeed"] * RPM))
     data = {k: v[late] for k, v in data.items()}
     angles, frame, place = (x[3 * late.start :] for x in nodes[:3])
     arm = nodes[3][late]
@@ -229,7 +230,8 @@ def load_sources(archive, turbine, box, data, nodes):
     level = np.einsum("tba,tjbc,tcd->tjad", turn, axes, turn)
     slope = np.arctan2(level[..., 0, 2], level[..., 2, 2])
     offset = np.array(Rotor.offsets(model.folder))
-    spin = np.outer(data["RotSpeed"] * RPM, shaft(turbine)) - np.outer(pitching_rate, [0, 0, 1])
+    axis, up, omega = shaft(turbine), np.array([0, 0, 1.0]), data["RotSpeed"] * RPM
+    spin = np.outer(omega, axis) - np.outer(pitching_rate, up)
     velocity = np.einsum("nj,tba,tjb->tna", inward, turn, beam(data, "TV")) + np.cross(spin[:, None], arm)
     tilt = slope @ inward.T
     wind = np.einsum("rab,rjb->rja", frame, box_wind(box, time, place))
@@ -237,22 +239,23 @@ def load_sources(archive, turbine, box, data, nodes):
     inflow = flow[..., 0] * np.cos(tilt) - flow[..., 2] * np.sin(tilt), flow[..., 1]
     skew = [x[::3] for x in Rotor.skew(SimpleNamespace(element=element), wind, frame, angles)]
 
-    # Static torsion of the native loads, as in moment_budget.py but with pitch.
+    # Static torsion of the native loads, as in Rotor but with pitch.
     normal, tangential, pitching = (nodal(x) @ outward.T for x in ("Fx", "Fy", "Mm"))
     cos, sin = np.cos(slope), np.sin(slope)
     force = np.einsum("tab,tjb->tja", turn, np.stack([normal * cos, -tangential, -normal * sin], -1))
     couple = np.einsum("tab,tjb->tja", turn, pitching[..., None] * np.stack([sin, 0 * sin, cos], -1))
     couple += np.cross(np.einsum("tjab,jb->tja", axes, outward @ offset), force)
+    rotary, _, stretch = rotation_matrices(turbine, Blade(turbine, MATRICES))
+    change = np.outer(speeding, axis) + np.outer(omega * pitching_rate, np.cross(up, axis))
+    couple += rotary_couple(rotary, axes, *(np.einsum("tab,tb->ta", turn, x) for x in (spin, change)))
     weight = np.einsum("tab,tb->ta", turn, gravity(np.deg2rad(data["Azimuth"])))
     total = force + blade.mass[:, None] * (weight[:, None] - beam(data, "TA"))
-    station = beam(data, "TD") + blade.s[:, None] * np.array([0, 0, 1.0])
-
-    def balance(i):
-        density = np.cross(station[:, i:] - station[:, [i]], total[:, i:]) + couple[:, i:]
-        return np.einsum("tjc,j->tc", (density[:, 1:] + density[:, :-1]) / 2, np.diff(blade.s[i:]))
-
+    station = beam(data, "TD") + blade.s[:, None] * up
+    outboard = outer_integral(total, blade.s)
+    moments = outer_integral(np.cross(station, total) + couple, blade.s) - np.cross(station, outboard)
     native_angle = section_angle(axes)
-    static = model.torsion(SimpleNamespace(axes=axes, balance=balance, gravity=weight), 0.0, 0)
+    beamed = SimpleNamespace(sections=blade, static=model, stretch=stretch)
+    static = Rotor.torsion(beamed, moments, axes, np.zeros(len(axes)), outboard)
     theta = np.deg2rad(nodal("Theta"))
     static_theta = theta - (static - native_angle) @ inward.T
 

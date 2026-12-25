@@ -16,9 +16,10 @@ module FAST_Farm_WorldModel_Blade
    public :: motion, motion_jvp, motion_vjp, node_positions, nodes, nodes_jvp, nodes_vjp, loads, loads_jvp, loads_vjp
 
    ! Lengths of the arrays that make_blade takes: hub, apex, s, weight, mass, principal, rigidity, zone,
-   ! shape, slope, rotation, stiffness, dk, nodal, gradient, offset, span, twist, inward, outward, fit.
-   integer, parameter :: blade_sizes(21) = [1,3,ns,ns,ns,ns,3*ns,ns, 3*nm*ns,2*nm*ns,3*nm*ns, &
-      nm*nm,nm*nm,ns*ne,ns*nm, 3*ns,nn,nn,nn*ns,ns*nn, ne*ns]
+   ! shape, slope, rotation, stiffness, dk, nodal, gradient, offset, span, twist, inward, outward, fit,
+   ! rotary, stretch, bending, turning.
+   integer, parameter :: blade_sizes(25) = [1,3,ns,ns,ns,ns,3*ns,ns, 3*nm*ns,2*nm*ns,3*nm*ns, &
+      nm*nm,nm*nm,ns*ne,ns*nm, 3*ns,nn,nn,nn*ns,ns*nn, ne*ns, 9*ns,ns,4*ns,2*nm*ns]
 
    type BladeModel
       private
@@ -31,6 +32,10 @@ module FAST_Farm_WorldModel_Blade
       ! the element order that is given at the stations. The first node is the clamped root.
       real(wp) :: nodal(ns,ne), fit(ne,ns)
       real(wp) :: offset(3,ns), span(nn), twist(nn), inward(nn,ns), outward(ns,nn)
+      ! Rotary inertia per length in section axes without pre-twist, torsional stiffness per axial force,
+      ! and the bending stiffness that acts on the change of the tangent along the span. turning holds
+      ! that change, the x and y components, for every mode.
+      real(wp) :: rotary(3,3,ns), stretch(ns), bending(2,2,ns), turning(2,nm,ns)
       logical :: ready=.false.
    end type
 
@@ -67,6 +72,7 @@ module FAST_Farm_WorldModel_Blade
       ! load rows are normal, tangential and pitching densities in AeroDyn conventions.
       real(wp) :: position(3,ns)=0, acceleration(3,ns)=0, bent(3,3,ns)=0, angle(ns)=0
       real(wp) :: pitch=0, azimuth=0, h=0, load(3,nn)=0
+      real(wp) :: q(nm)=0, omega=0, accel=0, pitch_rate=0
    end type
    ! moments, the static torsion and `physical` come from the loads outboard of each station. `myl` is
    ! the same component of the moment that BeamDyn reports, see node_levers.
@@ -78,12 +84,17 @@ module FAST_Farm_WorldModel_Blade
       real(wp) :: axes(3,3), da(9,11), wrench(6,14), rigid(14)
       real(wp) :: force(3), total(3), position(3), outer(3), moment(3), axis(3), dtorque
       real(wp) :: compliance(3,3), dh(3), turn(3,3), dturn(9,3), dangle(10)
+      ! Partials of the inertia couple in bent, angle, pitch, omega, accel and pitch_rate.
+      real(wp) :: gyro(3,14)
    end type
    type LoadLinearization
       private
       type(Section), allocatable :: station(:)
       real(wp) :: dg(3,2), inverse(nm,nm), drift(nm), my(3)
       real(wp) :: lever(ne,ns), carry(ns), arm(3,ne), push(3,ne), reported(3)
+      ! Torsion drive per axial force of a section. Of bow_loads: the stiffness, the partial of the modal
+      ! force in h, and the modal force per outboard air force along the span.
+      real(wp) :: untwist(ns), hessian(nm,nm), dmodal(nm), bow(nm,ns)
       integer :: index=0
    end type
 contains
@@ -126,8 +137,15 @@ contains
       m%inward = reshape(next(),shape(m%inward))
       m%outward = reshape(next(),shape(m%outward))
       m%fit = reshape(next(),shape(m%fit))
+      m%rotary = reshape(next(),shape(m%rotary))
+      m%stretch = next()
+      m%bending = reshape(next(),shape(m%bending))
+      m%turning = reshape(next(),shape(m%turning))
       if (any(m%s(2:)<=m%s(:ns-1)).or.any(m%span(2:)<=m%span(:nn-1)).or.any(m%weight<=0).or.any(m%mass<=0)) return
-      if (any(m%rigidity<=0).or.any(zone/=0.and.zone/=1).or.m%hub<=0) return
+      if (any(m%rigidity<=0).or.any(m%stretch<=0).or.any(zone/=0.and.zone/=1).or.m%hub<=0) return
+      do part=1,ns
+         if (.not.(nonnegative(m%rotary(:,:,part)).and.nonnegative(m%bending(:,:,part)))) return
+      end do
       m%zone = nint(zone)
       m%ready = .true.
       message = ''
@@ -139,6 +157,20 @@ contains
          last = last+size(a)
       end function
    end subroutine
+
+   ! Symmetric up to rounding, without a negative diagonal entry or minor of order two.
+   pure logical function nonnegative(a)
+      real(wp), intent(in) :: a(:,:)
+      real(wp) :: slack
+      integer :: i, j
+      slack = 1e-12_wp*maxval(abs(a))
+      nonnegative = all(abs(a-transpose(a))<=slack)
+      do j=1,size(a,2)
+         do i=1,j
+            nonnegative = nonnegative.and.a(j,j)>=0.and.a(i,j)**2<=a(i,i)*a(j,j)+slack*maxval(abs(a))
+         end do
+      end do
+   end function
 
    pure function skew(x) result(a)
       real(wp), intent(in) :: x(3)
@@ -637,6 +669,86 @@ contains
       p%rigid(12:) = [dot_product(lever,rot(:,1)),-dot_product(lever,rot(:,2)),p%axis(3)]
    end subroutine
 
+   ! Inertia couple per length of a section that turns with the root axes, -(J*a + w x J*w). rates holds
+   ! w and a, drates their partials in pitch, omega, accel and pitch_rate. The rates of the elastic
+   ! rotations are left out, because the torsion is static.
+   subroutine inertia_couple(rotary,rates,drates,full,p,couple)
+      real(wp), intent(in) :: rotary(3,3), rates(3,2), drates(3,2,4)
+      logical, intent(in) :: full
+      type(Section), intent(inout) :: p
+      real(wp), intent(out) :: couple(3)
+      real(wp) :: inertia(3,3), part(3,3), w(3,3)
+      integer :: k
+      w = skew(rates(:,1))
+      inertia = matmul(matmul(p%axes,rotary),transpose(p%axes))
+      couple = -matmul(inertia,rates(:,2))-matmul(w,matmul(inertia,rates(:,1)))
+      if (.not.full) return
+      do k=1,11
+         part = matmul(matmul(square(p%da(:,k)),rotary),transpose(p%axes))
+         part = part+transpose(part)
+         p%gyro(:,k) = -matmul(part,rates(:,2))-matmul(w,matmul(part,rates(:,1)))
+      end do
+      p%gyro(:,12:) = 0
+      do k=1,4
+         p%gyro(:,10+k) = p%gyro(:,10+k)-matmul(inertia,drates(:,2,k)) &
+            -matmul(skew(drates(:,1,k)),matmul(inertia,rates(:,1)))-matmul(w,matmul(inertia,drates(:,1,k)))
+      end do
+   end subroutine
+
+   ! Modal forces that follow from the bent shape of an inextensible blade: the work of the spanwise part
+   ! of air, the outboard air force, and the exact bending curvature in place of the linear one. With the
+   ! tangent t, its linear change c along the span and t3 = sqrt(1-t.t), the curvature is k = c + e*t with
+   ! e = (t.c)/(t3*(1+t3)). Its energy is k.D*k/2, while the modal stiffness contains c.D*c/2.
+   subroutine bow_loads(m,q,h,air,full,modal,lin,message)
+      type(BladeModel), intent(in) :: m
+      real(wp), intent(in) :: q(nm), h, air(3,ns)
+      logical, intent(in) :: full
+      real(wp), intent(inout) :: modal(nm)
+      type(LoadLinearization), intent(inout) :: lin
+      character(*), intent(out) :: message
+      real(wp) :: tilt(2,nm), t(2), c(2), k(2), f(2), tc, t3, e, g, dg, ddg, gain
+      real(wp) :: a(nm), b(nm), de(nm), dk(2,nm), force(nm), bend(nm,nm), pair(nm,nm)
+      integer :: j
+      message = 'blade tangent outside bending domain'
+      lin%hessian = 0
+      lin%dmodal = 0
+      do j=1,ns
+         associate(d=>m%bending(:,:,j), turn=>m%turning(:,:,j), slope=>m%slope(:,:,j))
+            tilt(1,:) = m%rotation(2,:,j)
+            tilt(2,:) = -m%rotation(1,:,j)
+            t = matmul(tilt,q)
+            c = matmul(turn,q)
+            if (sum(t**2)>=1) return
+            t3 = sqrt(1-sum(t**2))
+            tc = dot_product(t,c)
+            ! g and its derivatives in t.t/2.
+            g = 1/(t3*(1+t3))
+            dg = (1+2*t3)*g**2/t3
+            ddg = dg*(3/t3+2/(1+t3)-2/(1+2*t3))/t3
+            e = g*tc
+            k = c+e*t
+            f = matmul(d,k)
+            a = matmul(t,tilt)
+            b = matmul(c,tilt)+matmul(t,turn)
+            de = g*b+tc*dg*a
+            dk = turn+e*tilt+outer_product(t,de)
+            force = matmul(f,dk)-matmul(matmul(d,c),turn)
+            gain = m%weight(j)*(1+h*m%zone(j))
+            lin%bow(:,j) = -m%weight(j)*matmul(matmul(slope,q),slope)
+            modal = modal-gain*force+air(3,j)*lin%bow(:,j)
+            if (.not.full) cycle
+            pair = g*matmul(transpose(tilt),turn)+dg*outer_product(a,b)
+            bend = matmul(transpose(dk),matmul(d,dk))-matmul(transpose(turn),matmul(d,turn))+dot_product(f,t) &
+               *(pair+transpose(pair)+tc*(dg*matmul(transpose(tilt),tilt)+ddg*outer_product(a,a)))
+            pair = outer_product(de,matmul(f,tilt))
+            lin%hessian = lin%hessian+gain*(bend+pair+transpose(pair)) &
+                         +m%weight(j)*air(3,j)*matmul(transpose(slope),slope)
+            lin%dmodal = lin%dmodal-m%weight(j)*m%zone(j)*force
+         end associate
+      end do
+      message = ''
+   end subroutine
+
    ! Trapezoidal outboard integral and its transpose. The tip row is identically zero.
    function outer(s,density,reverse) result(value)
       real(wp), intent(in) :: s(ns), density(3,ns)
@@ -720,7 +832,8 @@ contains
    end subroutine
 
    ! Integrate the full curvature frame. Remove the plain integral of kappa_z
-   ! and replace it with the clamped finite-element torsion displacement.
+   ! and replace it with the clamped finite-element torsion displacement. The axial force of a section
+   ! adds to its torsional stiffness by stretch, a ratio of stiffnesses that does not depend on h.
    subroutine torsion(m,h,beta,station,full,y,lin,message)
       type(BladeModel), intent(in) :: m
       real(wp), intent(in) :: h, beta
@@ -729,11 +842,14 @@ contains
       type(LoadOutput), intent(inout) :: y
       type(LoadLinearization), intent(inout) :: lin
       character(*), intent(out) :: message
-      real(wp) :: local(3,ns), curv(3,ns), basis(3,3), gain, drive(nm), u(nm)
+      real(wp) :: local(3,ns), curv(3,ns), basis(3,3), gain, drive(nm), u(nm), added(nm,ns)
       real(wp) :: r(3,3), step(3), a(3,3), da(3,3), plain, angle
       logical :: defined
       integer :: j,k
-      call compliance(m%stiffness+h*m%dk,lin%inverse,message)
+      do j=1,ns
+         added(:,j) = m%weight(j)*m%stretch(j)*dot_product(lin%station(j)%outer,lin%station(j)%axes(:,3))*m%gradient(j,:)
+      end do
+      call compliance(m%stiffness+h*m%dk+matmul(added,m%gradient),lin%inverse,message)
       if (message/='') return
       do j=1,ns
          associate(p=>lin%station(j))
@@ -752,6 +868,7 @@ contains
       drive = matmul(local(3,:)*m%weight,m%gradient)
       u = matmul(lin%inverse,drive)
       lin%drift = matmul(m%dk,u)
+      lin%untwist = m%weight*m%stretch*matmul(m%gradient,u)
       y%angle = matmul(m%nodal(:,2:),u)
       r = eye
       plain = 0
@@ -794,9 +911,10 @@ contains
       type(LoadLinearization), pointer :: work
       real(wp) :: f(3,3), df(3,3), g(3), density(3,ns), force(3), couple(3), rigid
       real(wp) :: total(3,ns), first(3,ns), outboard(3,ns), couples(3,ns), aero(3)
+      real(wp) :: air(3,ns), rates(3,2), drates(3,2,4), a(3), b(3), turning(3)
       integer :: j
       message = 'invalid blade load input'
-      if (.not.m%ready.or..not.all(finite([x%pitch,x%azimuth,x%h,x%angle]))) return
+      if (.not.m%ready.or..not.all(finite([x%pitch,x%azimuth,x%h,x%angle,x%q,x%omega,x%accel,x%pitch_rate]))) return
       if (.not.(all(finite(x%position)).and.all(finite(x%acceleration)).and.all(finite(x%bent)).and.all(finite(x%load)))) return
       if (station<1.or.station>ns.or.x%h<=-1) return
       work => own
@@ -806,6 +924,18 @@ contains
       g = -m%gravity*matmul(rotate(x%pitch),f(3,:))
       work%dg(:,1) = matmul(skew(z),g)
       work%dg(:,2) = -m%gravity*matmul(rotate(x%pitch),df(3,:))
+      a = shaft(m,x%pitch)
+      b = matmul(skew(z),a)
+      rates(:,1) = x%omega*a-x%pitch_rate*z
+      rates(:,2) = x%accel*a+x%omega*x%pitch_rate*b
+      drates(:,1,1) = x%omega*b
+      drates(:,2,1) = x%accel*b+x%omega*x%pitch_rate*matmul(skew(z),b)
+      drates(:,1,2) = a
+      drates(:,2,2) = x%pitch_rate*b
+      drates(:,1,3) = 0
+      drates(:,2,3) = a
+      drates(:,1,4) = -z
+      drates(:,2,4) = x%omega*b
       density = matmul(x%load,transpose(m%outward))
       do j=1,ns
          associate(p=>work%station(j))
@@ -815,12 +945,19 @@ contains
             aero = matmul(skew(p%position),force)+couple
             y%torque = y%torque+m%weight(j)*dot_product(p%axis,aero)
             y%rigid_torque = y%rigid_torque+m%weight(j)*rigid
+            air(:,j) = force
             total(:,j) = force+m%mass(j)*(g-x%acceleration(:,j))
             p%total = total(:,j)
-            first(:,j) = matmul(skew(p%position),total(:,j))+couple
-            couples(:,j) = couple
+            ! This couple enters the section moments only. In the equations of motion the rotary inertia
+            ! acts through the modal mass and the rotor inertia, and its centrifugal part is left out.
+            call inertia_couple(m%rotary(:,:,j),rates,drates,present(lin),p,turning)
+            couples(:,j) = couple+turning
+            first(:,j) = matmul(skew(p%position),total(:,j))+couples(:,j)
          end associate
       end do
+      air = outer(m%s,air,.false.)
+      call bow_loads(m,x%q,x%h,air,present(lin),y%modal,work,message)
+      if (message/='') return
       outboard = outer(m%s,total,.false.)
       y%moments = outer(m%s,first,.false.)
       do j=1,ns
@@ -851,7 +988,7 @@ contains
       character(*), intent(out) :: message
       real(wp) :: g(3), density(3,ns), d(14), pair(6), force(3), couple(3), aero(3), axes(3,3,ns)
       real(wp) :: total(3,ns), first(3,ns), outboard(3,ns), couples(3,ns), curv(3,ns), local(3,ns)
-      real(wp) :: drive(nm), r(3,3), step(3), plain, arm(3,ne), push(3,ne), reported(3)
+      real(wp) :: drive(nm), r(3,3), step(3), plain, arm(3,ne), push(3,ne), reported(3), air(3,ns), axial(ns)
       integer :: j
       message = 'invalid load tangent'
       if (.not.m%ready.or.lin%index==0) return
@@ -868,11 +1005,14 @@ contains
             aero = matmul(skew(dr),p%force)+matmul(skew(p%position),force)+couple
             y%torque = y%torque+m%weight(j)*(dot_product(p%axis,aero)+p%dtorque*x%pitch)
             y%rigid_torque = y%rigid_torque+m%weight(j)*dot_product(p%rigid,d)
+            air(:,j) = force
             total(:,j) = force+m%mass(j)*(g-x%acceleration(:,j))
-            first(:,j) = matmul(skew(dr),p%total)+matmul(skew(p%position),total(:,j))+couple
-            couples(:,j) = couple
+            couples(:,j) = couple+matmul(p%gyro,[d(:11),x%omega,x%accel,x%pitch_rate])
+            first(:,j) = matmul(skew(dr),p%total)+matmul(skew(p%position),total(:,j))+couples(:,j)
          end associate
       end do
+      air = outer(m%s,air,.false.)
+      y%modal = y%modal+matmul(lin%bow,air(3,:))-matmul(lin%hessian,x%q)+x%h*lin%dmodal
       outboard = outer(m%s,total,.false.)
       y%moments = outer(m%s,first,.false.)
       do j=1,ns
@@ -880,6 +1020,7 @@ contains
             y%moments(:,j) = y%moments(:,j)-matmul(skew(x%position(:,j)),p%outer)-matmul(skew(p%position),outboard(:,j))
             local(:,j) = matmul(y%moments(:,j),p%axes)+matmul(p%moment,axes(:,:,j))
             curv(:,j) = matmul(p%compliance,local(:,j))+x%h*p%dh
+            axial(j) = dot_product(outboard(:,j),p%axes(:,3))+dot_product(p%outer,axes(:,3,j))
          end associate
       end do
       y%physical = dot_product(lin%my,local(:,lin%index))
@@ -890,7 +1031,7 @@ contains
          reported = reported+matmul(skew(arm(:,j)),lin%push(:,j))+matmul(skew(lin%arm(:,j)),push(:,j))
       end do
       y%myl = dot_product(lin%my,matmul(reported,lin%station(lin%index)%axes)+matmul(lin%reported,axes(:,:,lin%index)))
-      drive = matmul(local(3,:)*m%weight,m%gradient)-x%h*lin%drift
+      drive = matmul(local(3,:)*m%weight-axial*lin%untwist,m%gradient)-x%h*lin%drift
       y%angle = matmul(m%nodal(:,2:),matmul(lin%inverse,drive))
       r = 0
       plain = 0
@@ -913,7 +1054,7 @@ contains
       character(*), intent(out) :: message
       real(wp) :: curv(3,ns), local(3,ns), drive(nm), r(3,3), step(3), plain, axes(3,3)
       real(wp) :: moment(3,ns), outboard(3,ns), first(3,ns), total(3,ns), density(3,ns)
-      real(wp) :: aero(3), force(3), couple(3), g(3), d(14), reported(3)
+      real(wp) :: aero(3), force(3), couple(3), g(3), d(14), reported(3), air(3,ns), axial(ns), turning(14)
       integer :: j
       message = 'invalid load adjoint'
       if (.not.m%ready.or.lin%index==0) return
@@ -934,7 +1075,12 @@ contains
          end associate
       end do
       drive = matmul(matmul(y%angle,m%nodal(:,2:)),lin%inverse)
-      x%h = -dot_product(lin%drift,drive)
+      x%h = dot_product(lin%dmodal,y%modal)-dot_product(lin%drift,drive)
+      x%q = -matmul(lin%hessian,y%modal)
+      axial = -lin%untwist*matmul(m%gradient,drive)
+      air = 0
+      air(3,:) = matmul(y%modal,lin%bow)
+      air = outer(m%s,air,.true.)
       local = 0
       local(3,:) = m%weight*matmul(m%gradient,drive)
       local(:,lin%index) = local(:,lin%index)+y%physical*lin%my
@@ -943,7 +1089,7 @@ contains
             x%h = x%h+dot_product(p%dh,curv(:,j))
             local(:,j) = local(:,j)+matmul(curv(:,j),p%compliance)
             moment(:,j) = y%moments(:,j)+matmul(p%axes,local(:,j))
-            outboard(:,j) = matmul(skew(p%position),moment(:,j))
+            outboard(:,j) = matmul(skew(p%position),moment(:,j))+axial(j)*p%axes(:,3)
             x%position(:,j) = -matmul(skew(p%outer),moment(:,j))
          end associate
       end do
@@ -962,10 +1108,17 @@ contains
             total(:,j) = total(:,j)-matmul(skew(p%position),first(:,j))
             x%acceleration(:,j) = -m%mass(j)*total(:,j)
             g = g-x%acceleration(:,j)
-            force = total(:,j)-matmul(skew(p%position),aero)+m%weight(j)*matmul(m%shape(:,:,j),y%modal)
-            couple = first(:,j)+lin%carry(j)*reported+aero+m%weight(j)*matmul(m%rotation(:,:,j),y%modal)
+            force = air(:,j)+total(:,j)-matmul(skew(p%position),aero)+m%weight(j)*matmul(m%shape(:,:,j),y%modal)
+            couple = first(:,j)+lin%carry(j)*reported
+            turning = matmul(couple,p%gyro)
+            couple = couple+aero+m%weight(j)*matmul(m%rotation(:,:,j),y%modal)
             d = matmul([force,couple],p%wrench)+m%weight(j)*y%rigid_torque*p%rigid
+            d(:11) = d(:11)+turning(:11)
+            x%omega = x%omega+turning(12)
+            x%accel = x%accel+turning(13)
+            x%pitch_rate = x%pitch_rate+turning(14)
             axes = outer_product(p%moment,local(:,j))
+            axes(:,3) = axes(:,3)+axial(j)*p%outer
             if (j==lin%index) axes = axes+outer_product(lin%reported,y%myl*lin%my)
             d(:11) = d(:11)+matmul(flat(axes),p%da)
             x%bent(:,:,j) = square(d(:9))

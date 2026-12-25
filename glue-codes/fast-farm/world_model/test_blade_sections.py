@@ -12,6 +12,7 @@ from unittest.mock import patch
 import numpy as np
 
 from blade_data import blade_lines, blade_values
+from build_physics import Blade, Turbine
 
 HERE = Path(__file__).resolve().parent
 REFERENCE = HERE.parents[2] / "风电叶片健康项目申报" / "物理主干核验"
@@ -23,7 +24,8 @@ INPUT = {
     "motion": dict(q=5, v=5, dv=5, omega=(), accel=(), pitch=(), pitch_rate=()),
     "nodes": dict(position=STATIONS, velocity=STATIONS, bent=BENT, angle=49, pitch=(), azimuth=(), omega=(),
                   pitch_rate=(), wind=NODES),
-    "loads": dict(position=STATIONS, acceleration=STATIONS, bent=BENT, angle=49, pitch=(), azimuth=(), h=(), load=NODES),
+    "loads": dict(position=STATIONS, acceleration=STATIONS, bent=BENT, angle=49, pitch=(), azimuth=(), h=(), load=NODES,
+                  q=5, omega=(), accel=(), pitch_rate=()),
 }
 OUTPUT = {
     "motion": dict(position=STATIONS, velocity=STATIONS, acceleration=STATIONS, bent=BENT),
@@ -133,7 +135,8 @@ def inputs(motion, x, azimuth, angle, wind, load, h):
     """Inputs of `nodes` and `loads` for the output of `motion` at x."""
     common = dict(position=motion["position"], bent=motion["bent"], angle=angle, pitch=x["pitch"], azimuth=azimuth)
     return (dict(common, velocity=motion["velocity"], omega=x["omega"], pitch_rate=x["pitch_rate"], wind=wind),
-            dict(common, acceleration=motion["acceleration"], h=h, load=load))
+            dict(common, acceleration=motion["acceleration"], h=h, load=load,
+                 **{k: x[k] for k in ("q", "omega", "accel", "pitch_rate")}))
 
 
 def compare(errors, name, actual, expected):
@@ -223,9 +226,117 @@ def turned_back(data, beta):
     out = dict(data, twist=data["twist"] + beta, principal=data["principal"] + beta)
     for name in ("shape", "rotation"):
         out[name] = np.einsum("ab,b...->a...", back, data[name])
-    out["slope"] = np.einsum("ab,b...->a...", back[:2, :2], data["slope"])
+    for name in ("slope", "turning"):
+        out[name] = np.einsum("ab,b...->a...", back[:2, :2], data[name])
     out["offset"] = back @ data["offset"]
+    for name in ("rotary", "bending"):
+        turn = back[: len(data[name]), : len(data[name])]
+        out[name] = np.einsum("ab,bcj,dc->adj", turn, data[name], turn)
     return out
+
+
+def section_loads(data, x):
+    """Section axes and air force per length of a `loads` input, station first, along the pitched root axes."""
+    rot = rotation(x["pitch"])
+    normal, tangential, _ = x["load"] @ data["outward"].T
+    axes, force = [], []
+    for j, bent in enumerate(np.moveaxis(x["bent"], -1, 0)):
+        level = rot.T @ bent @ rot
+        axes.append(rotation(x["angle"][j] - np.arctan2(-level[0, 1], level[1, 1])) @ bent)
+        along = rot.T @ axes[-1][:, 2]
+        slope = np.arctan2(along[0], along[2])
+        force.append(rot @ [normal[j] * np.cos(slope), -tangential[j], -normal[j] * np.sin(slope)])
+    return np.array(axes), np.array(force)
+
+
+def outboard(density, s):
+    steps = (density[1:] + density[:-1]) / 2 * np.diff(s)[:, None]
+    return np.vstack([np.cumsum(steps[::-1], 0)[::-1], 0 * steps[:1]])
+
+
+def check_tables(data, fst, archive):
+    """Rotary inertia, bending stiffness and extension-twist against the matrices of BeamDyn and the material table."""
+    turbine = Turbine(fst)
+    blade, sections = Blade(turbine, archive), turbine.section_stiffness
+    rest = sections.copy()
+    rest[:, 3:5, 3:5] = 0
+    # `bending` belongs to the change of the tangent, which is a quarter turn from that of the rotations.
+    quarter = np.array([[0, -1], [1, 0]])
+    bending = np.einsum("ab,bcj,dc->adj", quarter, data["bending"], quarter)
+    gaps = {}
+    for name, table, shape, native in (("rotary", data["rotary"], blade.shape, blade.mass),
+                                       ("bending", bending, blade.slope, blade.stiffness-blade.assemble(rest))):
+        ours = np.einsum("j,ja,jb,cdj->acbd", data["weight"], shape, shape, table)
+        part = slice(3, 3+len(table))
+        native = native.reshape(6, 6, 6, 6)[:, part, :, part]
+        gaps[name] = np.max(abs(ours-native))/np.max(abs(native))
+    stretch = (sections[:, 3, 3]+sections[:, 4, 4])/sections[:, 2, 2]
+    gaps["stretch"] = np.max(abs(data["stretch"]/stretch-1))
+    assert max(gaps.values()) < 1e-6, gaps
+    print("Station tables against BeamDyn, max relative " + " ".join(f"{k}={v:.3e}" for k, v in gaps.items()))
+
+
+def check_couplings(probe, data, x):
+    """Rotary inertia, extension-twist, axial air load and bending curvature against their definitions."""
+    from refined_moment import root_axes
+
+    axes, air = section_loads(data, x)
+    full = probe("loads", x)
+    s, w, gain = data["s"], data["weight"], 1 + x["h"]*data["zone"]
+    rot, frame = rotation(x["pitch"]), root_axes(np.array([x["azimuth"]]))[0]
+
+    # The modal force is the gradient of the work of the air load and of the bending energy, by the complex step.
+    # The curvature is the change of the tangent along the section axes of the bent blade.
+    def energy(q, bent=True):
+        slope, turning = (np.einsum("aij,i->ja", data[k], q) for k in ("slope", "turning"))
+        about = np.einsum("aij,i->ja", data["rotation"], q)
+        a, b = about[:, 1], -about[:, 0]
+        c = np.sqrt(1 - a*a - b*b)
+        change = np.column_stack((turning, -(a*turning[:, 0] + b*turning[:, 1])/c))
+        first = np.column_stack((1 - a*a/(1+c), -a*b/(1+c), -a))
+        second = np.column_stack((-a*b/(1+c), 1 - b*b/(1+c), -b))
+        exact = np.column_stack(((first*change).sum(1), (second*change).sum(1)))
+        bending = [np.einsum("ja,abj,jb->j", k, data["bending"], k) for k in (exact, turning)]
+        return w @ (outboard(air, s)[:, 2]*(slope**2).sum(1) + gain*(bending[0]-bending[1]))/2
+
+    straight = probe("loads", dict(x, q=np.zeros(5)))
+    force = -np.array([energy(x["q"] + 1e-30j*e).imag for e in np.eye(5)])/1e-30
+    gaps = dict(modal=np.max(abs(full["modal"]-straight["modal"]-force))/np.max(abs(force)))
+
+    # Without its rotary inertia the blade misses the moments of the rate of change of the angular momentum.
+    probe.load(dict(data, rotary=0*data["rotary"]))
+    light = probe("loads", x)
+    probe.load(data)
+
+    def momentum(t):
+        pitch, omega = x["pitch"]+t*x["pitch_rate"], x["omega"]+t*x["accel"]
+        azimuth = x["azimuth"]+t*x["omega"]+.5*t*t*x["accel"]
+        ground = root_axes(np.array([azimuth]))[0].T @ rotation(-pitch)
+        cone = data["cone"]
+        spin = omega*rotation(pitch) @ [np.cos(cone), 0, np.sin(cone)] - [0, 0, x["pitch_rate"]]
+        return np.einsum("ab,jbc,cdj,jed,e->ja", ground, axes, data["rotary"], axes, spin)
+
+    dt = 1e-4
+    couple = -(momentum(dt)-momentum(-dt))/(2*dt) @ frame.T @ rot.T
+    expected = outboard(couple, s)
+    gaps["rotary"] = np.max(abs((full["moments"]-light["moments"]).T-expected))/np.max(abs(expected))
+
+    # The torsion displacement with the added stiffness of the axial force minus the one without.
+    probe.load(dict(data, stretch=1e-30*data["stretch"]))
+    plain = probe("loads", x)
+    probe.load(data)
+    total = air+data["mass"][:, None]*(-data["gravity"]*rot @ frame[:, 2]-x["acceleration"].T)
+    axial = np.einsum("ja,ja->j", outboard(total, s), axes[:, :, 2])
+    twisting = np.einsum("aj,ja->j", full["moments"], axes[:, :, 2])
+    g = data["gradient"]
+    stiffness = data["stiffness"]+x["h"]*data["dk"]
+    added = g.T @ (g*(w*data["stretch"]*axial)[:, None])
+    turned = [data["nodal"][:, 1:] @ np.linalg.solve(k, g.T @ (w*twisting)) for k in (stiffness+added, stiffness)]
+    expected = turned[0]-turned[1]
+    gaps["twist"] = np.max(abs(full["angle"]-plain["angle"]-expected))/np.max(abs(expected))
+    assert min(np.max(abs(force)), np.max(abs(couple))) > 1 and np.max(abs(expected)) > 1e-5
+    print("Couplings against their definitions, max relative " + " ".join(f"{k}={v:.3e}" for k, v in gaps.items()))
+    assert gaps["modal"] < 1e-11 and gaps["rotary"] < 1e-7 and gaps["twist"] < 1e-9, gaps
 
 
 def check_center_velocity(probe, bent, rigid, psi, angle, wind):
@@ -351,7 +462,7 @@ def derivatives(probe, cases, rng):
         fields = OUTPUT[op]
         for trial in range(5):
             direction = {k: rng.normal(size=np.shape(v))*max(1., np.max(abs(v))) for k, v in x.items()}
-            if op == "motion":
+            if op != "nodes":
                 direction["q"] = rng.normal(size=5)*[50, 12, 6, 2, 4]
             if op == "loads" and trial == 3:
                 direction = dict(zeros(INPUT[op]), h=1.)
@@ -396,9 +507,15 @@ def failures(probe, cases, data):
     probe.run("loads", dict(loads, h=-1.), error="load")
     probe.run("loads", dict(loads, h=np.nan), error="load")
     probe.run("loads", dict(loads, bent=np.zeros(BENT)), error="section")
-    probe.load(dict(data, stiffness=np.zeros((5, 5))))
-    probe.run("loads", dict(loads, h=0.), error="singular")
-    for bad in (dict(twist=data["twist"][1:]), dict(mass=-data["mass"]), dict(s=0 * data["s"]), dict(zone=data["zone"] + 0.5)):
+    probe.run("loads", dict(loads, q=np.full(5, 1e6)), error="tangent")
+    probe.run("loads", dict(loads, omega=np.nan), error="load")
+    # Without any force along the blade nothing adds to the torsional stiffness.
+    probe.load(dict(data, stiffness=np.zeros((5, 5)), gravity=0.))
+    probe.run("loads", dict(loads, h=0., load=np.zeros(NODES), acceleration=np.zeros(STATIONS)), error="singular")
+    lopsided = data["rotary"] + np.array([[0, 1, 0], [0, 0, 0], [0, 0, 0]])[..., None]
+    for bad in (dict(twist=data["twist"][1:]), dict(mass=-data["mass"]), dict(s=0 * data["s"]), dict(zone=data["zone"] + 0.5),
+                dict(stretch=0 * data["stretch"]), dict(rotary=-data["rotary"]), dict(rotary=lopsided),
+                dict(bending=-data["bending"])):
         probe.load(dict(data, **bad))
         probe.run("motion", x, error="blade data")
     print("Error cases passed")
@@ -413,12 +530,15 @@ def main():
     fst = parser.parse_args().fst.expanduser().resolve(strict=True)
     # SciPy's barycentric interpolators in the reference permute the abscissae.
     np.random.seed(714)
-    data = blade_values(fst, REFERENCE.parent / "模态核验数据/停机模态复算.zip")
+    archive = REFERENCE.parent / "模态核验数据/停机模态复算.zip"
+    data = blade_values(fst, archive)
+    check_tables(data, fst, archive)
     rng = np.random.default_rng(714)
     with TemporaryDirectory() as folder:
         probe = Probe(Path(folder), data)
         cases = reference(probe, fst, rng)
         cases = pitched(probe, data, cases)
+        check_couplings(probe, data, cases["loads"])
         derivatives(probe, cases, rng)
         failures(probe, cases, data)
 

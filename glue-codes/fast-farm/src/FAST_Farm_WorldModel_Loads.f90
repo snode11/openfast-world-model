@@ -175,6 +175,10 @@ contains
          li%azimuth = s%psi+phase(b)
          li%h = merge(s%h, 0._wp, b==1)
          li%load = density(:,:,b)
+         li%q = s%q(:,b)
+         li%omega = s%omega
+         li%accel = s%accel
+         li%pitch_rate = s%pitch_rate(b)
          if (present(lin)) then
             call loads(m%blade, li, m%station, lo, message, lin%loads(b))
          else
@@ -245,6 +249,10 @@ contains
          li%azimuth = ds%psi
          li%h = merge(ds%h, 0._wp, b==1)
          li%load = density(:,:,b)
+         li%q = ds%q(:,b)
+         li%omega = ds%omega
+         li%accel = ds%accel
+         li%pitch_rate = ds%pitch_rate(b)
          call loads_jvp(m%blade, lin%loads(b), li, lo, message)
          if (message/='') return
          dy%modal(:,b) = lo%modal
@@ -286,6 +294,10 @@ contains
          sbar%pitch(b) = li%pitch
          sbar%psi = sbar%psi+li%azimuth
          if (b==1) sbar%h = li%h
+         sbar%q(:,b) = li%q
+         sbar%omega = sbar%omega+li%omega
+         sbar%accel = sbar%accel+li%accel
+         sbar%pitch_rate(b) = li%pitch_rate
          density(:,:,b) = li%load
       end do
       call aero_vjp(lin%aero, density, vx, vy, theta, flow, message)
@@ -311,8 +323,9 @@ contains
          associate (rate => lin%at%pitch_rate(b))
             sbar%a(:,b) = x%dv
             sbar%p(:,b) = x%v-rate*matmul(x%dv,m%spin)
-            sbar%q(:,b) = x%q-rate*matmul(x%v,m%spin)
-            sbar%pitch_rate(b) = ni%pitch_rate+x%pitch_rate-dot_product(x%v,matmul(m%spin,lin%at%q(:,b))) &
+            sbar%q(:,b) = sbar%q(:,b)+x%q-rate*matmul(x%v,m%spin)
+            sbar%pitch_rate(b) = sbar%pitch_rate(b)+ni%pitch_rate+x%pitch_rate &
+                                 -dot_product(x%v,matmul(m%spin,lin%at%q(:,b))) &
                                  -dot_product(x%dv,matmul(m%spin,lin%at%p(:,b)))
          end associate
          sbar%omega = sbar%omega+ni%omega+x%omega

@@ -43,6 +43,13 @@ def blade_values(fst, archive):
     outward = interpolation(span, b.s)
     nodal = pick_modes(b)[1].reshape(6, 6, 5)
     slopes = np.einsum("jk,kai->aij", b.slope, nodal[:, :2])
+    turn, stretching = b.turn[:, :3, :3], t.section_stiffness.diagonal(axis1=1, axis2=2)[:, 2:5]
+    rotary, bending = (turn @ x[:, 3:, 3:] @ turn.swapaxes(1, 2) for x in (t.section_mass, t.section_stiffness))
+    # The tangent follows the bending rotations as (theta_y, -theta_x), so its change along the span
+    # meets the bending stiffness of the root axes turned by a quarter.
+    quarter = np.array([[0, 1], [-1, 0]])
+    turning = np.einsum("ab,jk,kbi->aij", quarter, b.slope, nodal[:, 3:5])
+    bending = quarter @ bending[:, :2, :2] @ quarter.T
     # The torsion block omits all six clamped root coordinates. `nodal` holds the shape functions of all
     # six nodes, and `fit` the nodal values of a quintic that is given at the stations.
     data = dict(
@@ -56,6 +63,8 @@ def blade_values(fst, archive):
         nodal=b.shape, gradient=b.slope[:, 1:], fit=np.linalg.pinv(b.shape),
         offset=np.vstack((outward @ curve, outward @ sweep, np.zeros(len(b.s)))),
         span=span, twist=np.deg2rad(twist), inward=interpolation(b.s, span), outward=outward,
+        rotary=rotary.transpose(1, 2, 0), stretch=stretching[:, 1:].sum(1) / stretching[:, 0],
+        bending=bending.transpose(1, 2, 0), turning=turning,
     )
     if not all(np.isfinite(value).all() for value in data.values()):
         raise ValueError("nonfinite blade data")
@@ -67,7 +76,8 @@ def blade_lines(model):
     records = []
     for name in ("hub", "apex", "s", "weight", "mass", "principal",
                  "rigidity", "zone", "shape", "slope", "rotation", "stiffness", "dk", "nodal",
-                 "gradient", "offset", "span", "twist", "inward", "outward", "fit"):
+                 "gradient", "offset", "span", "twist", "inward", "outward", "fit", "rotary", "stretch",
+                 "bending", "turning"):
         values = np.ravel(model[name], order="F")
         for start in range(0, len(values), 10):
             records.append(" ".join(f"{v:.17g}" for v in values[start:start + 10]))

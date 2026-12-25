@@ -1,0 +1,951 @@
+{
+ "5 m/s": {
+  "window": "20-120 s",
+  "native_torsion_deg": {
+   "54.2 m": -0.2624859791582857,
+   "tip": -0.3175962814446247
+  },
+  "static_minus_native_torsion_deg": {
+   "model": {
+    "54.2 m": {
+     "mean": -0.00393494621203455,
+     "std": 0.0023162969543282933
+    },
+    "tip": {
+     "mean": -0.0016830261364587083,
+     "std": 0.004587352574972607
+    }
+   },
+   "rotary inertia": {
+    "54.2 m": {
+     "mean": -0.0015595282395121893,
+     "std": 0.0012045845849594189
+    },
+    "tip": {
+     "mean": 0.001012845350099285,
+     "std": 0.004038216470559811
+    }
+   },
+   "extension-twist": {
+    "54.2 m": {
+     "mean": -0.002552749963181201,
+     "std": 0.0025460152700092966
+    },
+    "tip": {
+     "mean": -5.4835072464758064e-05,
+     "std": 0.004273992316313328
+    }
+   },
+   "both": {
+    "54.2 m": {
+     "mean": -0.00018529594432024508,
+     "std": 0.0015849703845032532
+    },
+    "tip": {
+     "mean": 0.0026330835703831297,
+     "std": 0.0036688580052713633
+    }
+   },
+   "both, rates of the root axes": {
+    "54.2 m": {
+     "mean": -0.00018626968790089104,
+     "std": 0.002570437858426862
+    },
+    "tip": {
+     "mean": 0.0026320116053378507,
+     "std": 0.004241383478440877
+    }
+   }
+  },
+  "loads_from_native_inflow_and_static_torsion": {
+   "native": {
+    "root_moment_mean_error_percent": 0.020242860477726055,
+    "torque_mean_error_percent": 0.06034581186675769
+   },
+   "model": {
+    "root_moment_mean_error_percent": -0.005888084513105962,
+    "torque_mean_error_percent": 0.07469085632143546
+   },
+   "rotary inertia": {
+    "root_moment_mean_error_percent": 0.014375636630670208,
+    "torque_mean_error_percent": 0.06527950727446274
+   },
+   "extension-twist": {
+    "root_moment_mean_error_percent": 0.0036409418070926236,
+    "torque_mean_error_percent": 0.0708026021068342
+   },
+   "both": {
+    "root_moment_mean_error_percent": 0.023845368842900783,
+    "torque_mean_error_percent": 0.061416961839122486
+   },
+   "both, rates of the root axes": {
+    "root_moment_mean_error_percent": 0.023850589866514227,
+    "torque_mean_error_percent": 0.0614507514248519
+   }
+  },
+  "native_mean_tip_flap_m": 1.56733698419802,
+  "samples": 101,
+  "tip_flap_error_mm": {
+   "five modes, model": {
+    "mean": -1.4162774612845226,
+    "std": 0.6959289736610615
+   },
+   "five modes, axial aerodynamic load": {
+    "mean": 1.4361967928020491,
+    "std": 0.5429574585233075
+   },
+   "five modes, curvature": {
+    "mean": -3.1497530413442982,
+    "std": 1.1426609270596968
+   },
+   "five modes, both": {
+    "mean": -0.3121879372540187,
+    "std": 0.47099137338037067
+   },
+   "five modes, both, conservative load transfer": {
+    "mean": 0.32337762972298867,
+    "std": 0.44610518554362233
+   },
+   "five modes, both, without rotary inertia": {
+    "mean": -0.2985540986719989,
+    "std": 0.47192605911394003
+   },
+   "all element shapes, both": {
+    "mean": -0.9783141811859148,
+    "std": 0.6968442506844513
+   },
+   "exact element": {
+    "mean": -0.8458332197677165,
+    "std": 0.4998327421019225
+   },
+   "exact element without axial aerodynamic load": {
+    "mean": -3.69365904338726,
+    "std": 1.124058438699803
+   },
+   "exact element, conservative load transfer": {
+    "mean": -0.20842577696435588,
+    "std": 0.4661140753838963
+   }
+  },
+  "exact_element_torsion_error_deg_at_54_m": {
+   "exact element": {
+    "mean": 0.00012498291097723496,
+    "std": 0.00024958058575406104
+   },
+   "exact element without axial aerodynamic load": {
+    "mean": 0.00019371228263340398,
+    "std": 0.00039618704471781863
+   },
+   "exact element, conservative load transfer": {
+    "mean": -9.73407752542085e-05,
+    "std": 0.00025281292872020636
+   }
+  }
+ },
+ "8 m/s": {
+  "window": "20-120 s",
+  "native_torsion_deg": {
+   "54.2 m": -0.17949156412502407,
+   "tip": -0.21864500815060647
+  },
+  "static_minus_native_torsion_deg": {
+   "model": {
+    "54.2 m": {
+     "mean": -0.0055127805434466905,
+     "std": 0.005320220581564098
+    },
+    "tip": {
+     "mean": -0.0007479893491523053,
+     "std": 0.010033318805191267
+    }
+   },
+   "rotary inertia": {
+    "54.2 m": {
+     "mean": -0.001975530839872609,
+     "std": 0.00195919920675432
+    },
+    "tip": {
+     "mean": 0.0032693515975839313,
+     "std": 0.008384238205791665
+    }
+   },
+   "extension-twist": {
+    "54.2 m": {
+     "mean": -0.004170625015570572,
+     "std": 0.005799654455518268
+    },
+    "tip": {
+     "mean": 0.000842576585323329,
+     "std": 0.009177102267916664
+    }
+   },
+   "both": {
+    "54.2 m": {
+     "mean": -0.0006510334816037853,
+     "std": 0.0030017254921945917
+    },
+    "tip": {
+     "mean": 0.004842311892304432,
+     "std": 0.007324383894714483
+    }
+   },
+   "both, rates of the root axes": {
+    "54.2 m": {
+     "mean": -0.0006466335047326284,
+     "std": 0.005857367841557502
+    },
+    "tip": {
+     "mean": 0.004847012461068648,
+     "std": 0.009103408846428782
+    }
+   }
+  },
+  "loads_from_native_inflow_and_static_torsion": {
+   "native": {
+    "root_moment_mean_error_percent": 0.035213602243522324,
+    "torque_mean_error_percent": 0.08776334749069914
+   },
+   "model": {
+    "root_moment_mean_error_percent": 0.00848957232162384,
+    "torque_mean_error_percent": 0.08899981485264163
+   },
+   "rotary inertia": {
+    "root_moment_mean_error_percent": 0.032693167484842967,
+    "torque_mean_error_percent": 0.08954730345489548
+   },
+   "extension-twist": {
+    "root_moment_mean_error_percent": 0.015519513151862618,
+    "torque_mean_error_percent": 0.08878926558975042
+   },
+   "both": {
+    "root_moment_mean_error_percent": 0.03961611025042888,
+    "torque_mean_error_percent": 0.0893336289622848
+   },
+   "both, rates of the root axes": {
+    "root_moment_mean_error_percent": 0.03961155874787625,
+    "torque_mean_error_percent": 0.08924418549303148
+   }
+  },
+  "native_mean_tip_flap_m": 3.0781997855049505,
+  "samples": 101,
+  "tip_flap_error_mm": {
+   "five modes, model": {
+    "mean": -10.682857829121037,
+    "std": 4.769850378819355
+   },
+   "five modes, axial aerodynamic load": {
+    "mean": 12.169489671536999,
+    "std": 5.9703538275431045
+   },
+   "five modes, curvature": {
+    "mean": -23.0871409776128,
+    "std": 10.281762479055248
+   },
+   "five modes, both": {
+    "mean": -0.6966562193574795,
+    "std": 0.8267624144473233
+   },
+   "five modes, both, conservative load transfer": {
+    "mean": 1.1750322046324446,
+    "std": 0.8797435285863291
+   },
+   "five modes, both, without rotary inertia": {
+    "mean": -0.6897693032371808,
+    "std": 0.8259446731475902
+   },
+   "all element shapes, both": {
+    "mean": -2.17189567762464,
+    "std": 0.8764351005098326
+   },
+   "exact element": {
+    "mean": -2.213118464938889,
+    "std": 0.8230342579565677
+   },
+   "exact element without axial aerodynamic load": {
+    "mean": -24.73765653343536,
+    "std": 10.735738371773602
+   },
+   "exact element, conservative load transfer": {
+    "mean": -0.3379894928234454,
+    "std": 0.7269236783444724
+   }
+  },
+  "exact_element_torsion_error_deg_at_54_m": {
+   "exact element": {
+    "mean": 0.0003870115035965084,
+    "std": 0.0006860892813691961
+   },
+   "exact element without axial aerodynamic load": {
+    "mean": 0.0015206661596976702,
+    "std": 0.002749401257556903
+   },
+   "exact element, conservative load transfer": {
+    "mean": 0.00015418346899794656,
+    "std": 0.0007346232263191393
+   }
+  }
+ },
+ "11 m/s": {
+  "window": "20-120 s",
+  "native_torsion_deg": {
+   "54.2 m": -0.2848531966783031,
+   "tip": -0.3506080728338616
+  },
+  "static_minus_native_torsion_deg": {
+   "model": {
+    "54.2 m": {
+     "mean": -0.011054161719924363,
+     "std": 0.016885405020834316
+    },
+    "tip": {
+     "mean": -0.0015847775038685366,
+     "std": 0.02451061080955227
+    }
+   },
+   "rotary inertia": {
+    "54.2 m": {
+     "mean": -0.004062491752876157,
+     "std": 0.003977517425119528
+    },
+    "tip": {
+     "mean": 0.006312124319189653,
+     "std": 0.01551122921296815
+    }
+   },
+   "extension-twist": {
+    "54.2 m": {
+     "mean": -0.00776055181903366,
+     "std": 0.017000073181585695
+    },
+    "tip": {
+     "mean": 0.0024164602826348097,
+     "std": 0.022065909481223774
+    }
+   },
+   "both": {
+    "54.2 m": {
+     "mean": -0.0008302853993436065,
+     "std": 0.0053098526392405376
+    },
+    "tip": {
+     "mean": 0.010251460380280566,
+     "std": 0.011811307793812162
+    }
+   },
+   "both, rates of the root axes": {
+    "54.2 m": {
+     "mean": -0.0008254037245010015,
+     "std": 0.016967771915786373
+    },
+    "tip": {
+     "mean": 0.010260144551446531,
+     "std": 0.02152550455432764
+    }
+   }
+  },
+  "loads_from_native_inflow_and_static_torsion": {
+   "native": {
+    "root_moment_mean_error_percent": 0.07227367324895706,
+    "torque_mean_error_percent": 0.1347089207839769
+   },
+   "model": {
+    "root_moment_mean_error_percent": 0.016024855804497307,
+    "torque_mean_error_percent": 0.11476043166318561
+   },
+   "rotary inertia": {
+    "root_moment_mean_error_percent": 0.06476533162862452,
+    "torque_mean_error_percent": 0.1307726531013076
+   },
+   "extension-twist": {
+    "root_moment_mean_error_percent": 0.03468467017966326,
+    "torque_mean_error_percent": 0.12233903122524925
+   },
+   "both": {
+    "root_moment_mean_error_percent": 0.08304270691634752,
+    "torque_mean_error_percent": 0.13820173336664965
+   },
+   "both, rates of the root axes": {
+    "root_moment_mean_error_percent": 0.0832560663117432,
+    "torque_mean_error_percent": 0.13848978559629632
+   }
+  },
+  "native_mean_tip_flap_m": 4.97981046449505,
+  "samples": 101,
+  "tip_flap_error_mm": {
+   "five modes, model": {
+    "mean": -43.11108360556047,
+    "std": 16.39118143579305
+   },
+   "five modes, axial aerodynamic load": {
+    "mean": 53.09703455605974,
+    "std": 21.14180773983678
+   },
+   "five modes, curvature": {
+    "mean": -90.05198862664813,
+    "std": 34.04041316376683
+   },
+   "five modes, both": {
+    "mean": 1.6214108252716193,
+    "std": 1.5666320628884796
+   },
+   "five modes, both, conservative load transfer": {
+    "mean": 5.219942595785505,
+    "std": 1.757259345027209
+   },
+   "five modes, both, without rotary inertia": {
+    "mean": 1.6013961191657533,
+    "std": 1.551177881516349
+   },
+   "all element shapes, both": {
+    "mean": -1.2621322913441628,
+    "std": 1.696352520094475
+   },
+   "exact element": {
+    "mean": -4.204277459593402,
+    "std": 1.7027670331649847
+   },
+   "exact element without axial aerodynamic load": {
+    "mean": -96.77580295271952,
+    "std": 35.351595693353566
+   },
+   "exact element, conservative load transfer": {
+    "mean": -0.6040392761755995,
+    "std": 1.676724802480938
+   }
+  },
+  "exact_element_torsion_error_deg_at_54_m": {
+   "exact element": {
+    "mean": 0.0014623343172209585,
+    "std": 0.002196972260877137
+   },
+   "exact element without axial aerodynamic load": {
+    "mean": 0.008495711710867913,
+    "std": 0.012187343110838052
+   },
+   "exact element, conservative load transfer": {
+    "mean": 0.0011278927817479462,
+    "std": 0.002207924338121029
+   }
+  }
+ },
+ "14 m/s": {
+  "window": "20-120 s",
+  "native_torsion_deg": {
+   "54.2 m": -0.9218839353765528,
+   "tip": -1.2040552890105927
+  },
+  "static_minus_native_torsion_deg": {
+   "model": {
+    "54.2 m": {
+     "mean": -0.03149837045368757,
+     "std": 0.018401076651000076
+    },
+    "tip": {
+     "mean": -0.033614301235908445,
+     "std": 0.022598535791680946
+    }
+   },
+   "rotary inertia": {
+    "54.2 m": {
+     "mean": -0.011625432995973378,
+     "std": 0.0035306511802187155
+    },
+    "tip": {
+     "mean": -0.011633523225771533,
+     "std": 0.009928756300920643
+    }
+   },
+   "extension-twist": {
+    "54.2 m": {
+     "mean": -0.018119762671147562,
+     "std": 0.018299901561098827
+    },
+    "tip": {
+     "mean": -0.016598833007307606,
+     "std": 0.02153932665728474
+    }
+   },
+   "both": {
+    "54.2 m": {
+     "mean": 0.0015340760763188975,
+     "std": 0.0032252862780019543
+    },
+    "tip": {
+     "mean": 0.005154998736009628,
+     "std": 0.007375931181429667
+    }
+   },
+   "both, rates of the root axes": {
+    "54.2 m": {
+     "mean": 0.001541362235373957,
+     "std": 0.018313801665467346
+    },
+    "tip": {
+     "mean": 0.005162642265823421,
+     "std": 0.021378111044863726
+    }
+   }
+  },
+  "loads_from_native_inflow_and_static_torsion": {
+   "native": {
+    "root_moment_mean_error_percent": 0.014501763462537731,
+    "torque_mean_error_percent": 0.028125985686644484
+   },
+   "model": {
+    "root_moment_mean_error_percent": -0.3794006285190443,
+    "torque_mean_error_percent": -0.24615103767035018
+   },
+   "rotary inertia": {
+    "root_moment_mean_error_percent": -0.10748053612898989,
+    "torque_mean_error_percent": -0.05142037564559443
+   },
+   "extension-twist": {
+    "root_moment_mean_error_percent": -0.23198546354735727,
+    "torque_mean_error_percent": -0.14997901939274305
+   },
+   "both": {
+    "root_moment_mean_error_percent": 0.03729653471822303,
+    "torque_mean_error_percent": 0.04283597234362446
+   },
+   "both, rates of the root axes": {
+    "root_moment_mean_error_percent": 0.0375098258249551,
+    "torque_mean_error_percent": 0.04268045785658092
+   }
+  },
+  "native_mean_tip_flap_m": 2.8009938485465344,
+  "samples": 101,
+  "tip_flap_error_mm": {
+   "five modes, model": {
+    "mean": -5.20332658441789,
+    "std": 4.858270799142081
+   },
+   "five modes, axial aerodynamic load": {
+    "mean": 9.313168769227834,
+    "std": 6.111720927498358
+   },
+   "five modes, curvature": {
+    "mean": -13.514894130737844,
+    "std": 10.087902785665134
+   },
+   "five modes, both": {
+    "mean": 0.7684803861513989,
+    "std": 1.70962768534066
+   },
+   "five modes, both, conservative load transfer": {
+    "mean": 5.2747453001631035,
+    "std": 1.8144357783585798
+   },
+   "five modes, both, without rotary inertia": {
+    "mean": 0.784543793517812,
+    "std": 1.6987539509369969
+   },
+   "all element shapes, both": {
+    "mean": -3.5391283084131984,
+    "std": 2.2347122647800806
+   },
+   "exact element": {
+    "mean": -5.03145027198883,
+    "std": 1.885651301450602
+   },
+   "exact element without axial aerodynamic load": {
+    "mean": -19.340851707655364,
+    "std": 10.533211253789739
+   },
+   "exact element, conservative load transfer": {
+    "mean": -0.5087053559013703,
+    "std": 1.7922501089595582
+   }
+  },
+  "exact_element_torsion_error_deg_at_54_m": {
+   "exact element": {
+    "mean": -0.00024703872507257765,
+    "std": 0.0022301729173774512
+   },
+   "exact element without axial aerodynamic load": {
+    "mean": 0.00047402684709740086,
+    "std": 0.0027915123205254698
+   },
+   "exact element, conservative load transfer": {
+    "mean": 0.0002530767740574492,
+    "std": 0.00220782429145699
+   }
+  }
+ },
+ "18 m/s": {
+  "window": "20-120 s",
+  "native_torsion_deg": {
+   "54.2 m": -1.4236705343155391,
+   "tip": -1.8283960621234019
+  },
+  "static_minus_native_torsion_deg": {
+   "model": {
+    "54.2 m": {
+     "mean": -0.045341198635463154,
+     "std": 0.030205785266418903
+    },
+    "tip": {
+     "mean": -0.05050954818860103,
+     "std": 0.03371255801801995
+    }
+   },
+   "rotary inertia": {
+    "54.2 m": {
+     "mean": -0.016138143501694315,
+     "std": 0.005456986667279734
+    },
+    "tip": {
+     "mean": -0.018349780534425774,
+     "std": 0.006887959887730953
+    }
+   },
+   "extension-twist": {
+    "54.2 m": {
+     "mean": -0.024253963445674067,
+     "std": 0.030094499231832977
+    },
+    "tip": {
+     "mean": -0.024109557188917365,
+     "std": 0.03386201102095448
+    }
+   },
+   "both": {
+    "54.2 m": {
+     "mean": 0.004613783981333162,
+     "std": 0.0033935628447124716
+    },
+    "tip": {
+     "mean": 0.007701696196659453,
+     "std": 0.006496494290749811
+    }
+   },
+   "both, rates of the root axes": {
+    "54.2 m": {
+     "mean": 0.004582255165228031,
+     "std": 0.030090185721651397
+    },
+    "tip": {
+     "mean": 0.007668212151179563,
+     "std": 0.033927643609388124
+    }
+   }
+  },
+  "loads_from_native_inflow_and_static_torsion": {
+   "native": {
+    "root_moment_mean_error_percent": 0.022850445058630875,
+    "torque_mean_error_percent": 0.04698431147216464
+   },
+   "model": {
+    "root_moment_mean_error_percent": -0.94465478001311,
+    "torque_mean_error_percent": -0.6287800425892165
+   },
+   "rotary inertia": {
+    "root_moment_mean_error_percent": -0.27581968428773695,
+    "torque_mean_error_percent": -0.153810059143622
+   },
+   "extension-twist": {
+    "root_moment_mean_error_percent": -0.5598746278810407,
+    "torque_mean_error_percent": -0.36955695501272867
+   },
+   "both": {
+    "root_moment_mean_error_percent": 0.10220904892626059,
+    "torque_mean_error_percent": 0.10049086485228731
+   },
+   "both, rates of the root axes": {
+    "root_moment_mean_error_percent": 0.10205347147054233,
+    "torque_mean_error_percent": 0.09982022338586027
+   }
+  },
+  "native_mean_tip_flap_m": 1.3034435473228712,
+  "samples": 101,
+  "tip_flap_error_mm": {
+   "five modes, model": {
+    "mean": 1.3763458160092612,
+    "std": 3.039677917872797
+   },
+   "five modes, axial aerodynamic load": {
+    "mean": 3.4046284455961597,
+    "std": 3.465555916432357
+   },
+   "five modes, curvature": {
+    "mean": -0.20829468041790405,
+    "std": 4.485153508563617
+   },
+   "five modes, both": {
+    "mean": 1.803593271231664,
+    "std": 2.8432398367836305
+   },
+   "five modes, both, conservative load transfer": {
+    "mean": 6.145147016650061,
+    "std": 3.0091927387234403
+   },
+   "five modes, both, without rotary inertia": {
+    "mean": 1.8398652869787384,
+    "std": 2.836418766843196
+   },
+   "all element shapes, both": {
+    "mean": -3.856578333946588,
+    "std": 3.857156306259261
+   },
+   "exact element": {
+    "mean": -4.349548032103933,
+    "std": 2.6326133208653504
+   },
+   "exact element without axial aerodynamic load": {
+    "mean": -6.357125169721151,
+    "std": 4.810695700061141
+   },
+   "exact element, conservative load transfer": {
+    "mean": 0.004919878040593365,
+    "std": 2.4492600211118893
+   }
+  },
+  "exact_element_torsion_error_deg_at_54_m": {
+   "exact element": {
+    "mean": -0.0001669364899399457,
+    "std": 0.003118414107947478
+   },
+   "exact element without axial aerodynamic load": {
+    "mean": 3.1215299787853686e-05,
+    "std": 0.00312577722730392
+   },
+   "exact element, conservative load transfer": {
+    "mean": -3.861449357386161e-06,
+    "std": 0.0030769817373952867
+   }
+  }
+ },
+ "8 m/s, seed 91": {
+  "window": "1-10 s",
+  "native_torsion_deg": {
+   "54.2 m": -0.18047778586881635,
+   "tip": -0.21423762430950063
+  },
+  "static_minus_native_torsion_deg": {
+   "model": {
+    "54.2 m": {
+     "mean": -0.004481112335758837,
+     "std": 0.012248021443856344
+    },
+    "tip": {
+     "mean": -0.001775212443207547,
+     "std": 0.015268471855385799
+    }
+   },
+   "rotary inertia": {
+    "54.2 m": {
+     "mean": -0.0013146782277979048,
+     "std": 0.002252731590919854
+    },
+    "tip": {
+     "mean": 0.0018295322183462292,
+     "std": 0.00845161943842229
+    }
+   },
+   "extension-twist": {
+    "54.2 m": {
+     "mean": -0.0032310934698814714,
+     "std": 0.012612525078312058
+    },
+    "tip": {
+     "mean": -0.0003324558923408535,
+     "std": 0.014739988487573024
+    }
+   },
+   "both": {
+    "54.2 m": {
+     "mean": -7.924952712148851e-05,
+     "std": 0.0033037803274269784
+    },
+    "tip": {
+     "mean": 0.0032578923678897743,
+     "std": 0.0072085828132414185
+    }
+   },
+   "both, rates of the root axes": {
+    "54.2 m": {
+     "mean": 0.00013133232294830228,
+     "std": 0.012654743684534056
+    },
+    "tip": {
+     "mean": 0.003487425000076257,
+     "std": 0.014676672315482713
+    }
+   }
+  },
+  "native_mean_tip_flap_m": 3.0088465539589047,
+  "samples": 73,
+  "tip_flap_error_mm": {
+   "five modes, model": {
+    "mean": -9.26720239396569,
+    "std": 2.3608084937128315
+   },
+   "five modes, axial aerodynamic load": {
+    "mean": 10.610795369703109,
+    "std": 1.9431466118506444
+   },
+   "five modes, curvature": {
+    "mean": -20.221674000026564,
+    "std": 4.050614767470383
+   },
+   "five modes, both": {
+    "mean": -0.6807950363137651,
+    "std": 1.07639472275565
+   },
+   "five modes, both, conservative load transfer": {
+    "mean": 1.2631490819409705,
+    "std": 0.9729027576542376
+   },
+   "five modes, both, without rotary inertia": {
+    "mean": -0.6722182728660189,
+    "std": 1.0755836356930126
+   },
+   "all element shapes, both": {
+    "mean": -2.465824195656284,
+    "std": 0.9349460001277722
+   },
+   "exact element": {
+    "mean": -2.352721308051946,
+    "std": 0.9231063762779111
+   },
+   "exact element without axial aerodynamic load": {
+    "mean": -21.998905668951984,
+    "std": 3.8406980561372066
+   },
+   "exact element, conservative load transfer": {
+    "mean": -0.4065997787009187,
+    "std": 0.8508259373419337
+   }
+  },
+  "exact_element_torsion_error_deg_at_54_m": {
+   "exact element": {
+    "mean": 0.0004000004516072518,
+    "std": 0.0012737874671012173
+   },
+   "exact element without axial aerodynamic load": {
+    "mean": 0.0015071072812375328,
+    "std": 0.0023388513475105202
+   },
+   "exact element, conservative load transfer": {
+    "mean": 0.00021291111897978542,
+    "std": 0.0012858453146069968
+   }
+  }
+ },
+ "8 m/s, seed 137": {
+  "window": "1-10 s",
+  "native_torsion_deg": {
+   "54.2 m": -0.1942018558117038,
+   "tip": -0.22888655754050866
+  },
+  "static_minus_native_torsion_deg": {
+   "model": {
+    "54.2 m": {
+     "mean": -0.004550146937023256,
+     "std": 0.01109654603424782
+    },
+    "tip": {
+     "mean": -0.0025079085136741194,
+     "std": 0.01397171403872053
+    }
+   },
+   "rotary inertia": {
+    "54.2 m": {
+     "mean": -0.001221346377053006,
+     "std": 0.0024885802679218633
+    },
+    "tip": {
+     "mean": 0.0012801730737088109,
+     "std": 0.00834199259093855
+    }
+   },
+   "extension-twist": {
+    "54.2 m": {
+     "mean": -0.003158581907736072,
+     "std": 0.011412743138895882
+    },
+    "tip": {
+     "mean": -0.0009021168835369328,
+     "std": 0.013528788900985893
+    }
+   },
+   "both": {
+    "54.2 m": {
+     "mean": 0.00015414497341968095,
+     "std": 0.003287731073773388
+    },
+    "tip": {
+     "mean": 0.0028699207749863552,
+     "std": 0.007393103421377933
+    }
+   },
+   "both, rates of the root axes": {
+    "54.2 m": {
+     "mean": 0.0002245039894662974,
+     "std": 0.011462198162302642
+    },
+    "tip": {
+     "mean": 0.0029410227478267343,
+     "std": 0.013476618469301444
+    }
+   }
+  },
+  "native_mean_tip_flap_m": 3.0342518238493152,
+  "samples": 73,
+  "tip_flap_error_mm": {
+   "five modes, model": {
+    "mean": -9.786638584488642,
+    "std": 3.238202380437311
+   },
+   "five modes, axial aerodynamic load": {
+    "mean": 11.1241748627876,
+    "std": 3.8123820313926546
+   },
+   "five modes, curvature": {
+    "mean": -21.321047331855844,
+    "std": 6.870942895669542
+   },
+   "five modes, both": {
+    "mean": -0.792374160717865,
+    "std": 0.8571773944146885
+   },
+   "five modes, both, conservative load transfer": {
+    "mean": 0.9854745405735591,
+    "std": 0.901823877660572
+   },
+   "five modes, both, without rotary inertia": {
+    "mean": -0.7842766912760699,
+    "std": 0.8577467594107705
+   },
+   "all element shapes, both": {
+    "mean": -2.407771842746072,
+    "std": 1.1229636796026725
+   },
+   "exact element": {
+    "mean": -2.3921662482013955,
+    "std": 1.154752153979024
+   },
+   "exact element without axial aerodynamic load": {
+    "mean": -23.036409562067764,
+    "std": 7.10660316144849
+   },
+   "exact element, conservative load transfer": {
+    "mean": -0.6104471240604608,
+    "std": 1.0780121799801037
+   }
+  },
+  "exact_element_torsion_error_deg_at_54_m": {
+   "exact element": {
+    "mean": 0.0004896906752400361,
+    "std": 0.0010537683902851341
+   },
+   "exact element without axial aerodynamic load": {
+    "mean": 0.0019563771769493857,
+    "std": 0.0024488193868163455
+   },
+   "exact element, conservative load transfer": {
+    "mean": 0.0002069098946427375,
+    "std": 0.0010784625961226821
+   }
+  }
+ }
+}

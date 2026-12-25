@@ -16,10 +16,14 @@ from types import SimpleNamespace
 import numpy as np
 from openfast_toolbox.io import TurbSimFile
 
+from aero_data import aero_lines, aero_values
+from blade_data import blade_lines, blade_values
 from build_physics import Turbine, air_records, model_values, output_channels, structure, write_physics
 from nrel5mw_drivers import cut_wind_section, write_wind_section
 from test_aero import Rotor, turbine  # also puts the folder of the Python reference on the path
+from test_blade_sections import outboard, rotation
 from autonomous_checks import MATRICES
+from refined_moment import root_axes
 
 DT, NMODE, RPM, STATION = 0.025, 5, np.pi / 30, 25
 # Each section moment of the compiled model and its name in the Python rotor.
@@ -217,7 +221,9 @@ def reference_rotor(folder, wind, pitch):
     m, cos, sin = rotor.model, np.cos(pitch), np.sin(pitch)
     turn = np.array([[cos, sin, 0], [-sin, cos, 0], [0, 0, 1]])  # positive pitch turns about -z
     m.shape, m.turning = (np.einsum("ab,jbi->jai", turn, x) for x in (m.shape, m.turning))
-    m.slopes = np.einsum("ab,jbi->jai", turn[:2, :2], m.slopes)
+    m.slopes, rotor.curving = (np.einsum("ab,jbi->jai", turn[:2, :2], x) for x in (m.slopes, rotor.curving))
+    rotor.rotary = turn @ rotor.rotary @ turn.T
+    rotor.bending = turn[:2, :2] @ rotor.bending @ turn[:2, :2].T
     m.arm, m.part, m.pair = turn @ m.arm, turn @ m.part, np.einsum("ka,lb,abij->klij", turn, turn, m.pair)
     rotor.spin_k, rotor.spin_c, rotor.pull = m.inertia(1.0)
     rotor.lever, rotor.big = m.coupling(0.0)[:2]
@@ -265,6 +271,46 @@ def check_reference(commands, pool, folder, wind, values):
         assert min(abs(np.subtract(*moments.values()))[1:].ravel()) > 1e3
     for x in MOMENTS:
         assert abs(turned[4.0][x] - turned[0.0][x]).max() > 1e4
+
+
+def check_pitch_rate(commands, pool, fst, values, channels):
+    """Section moment of the rotary inertia of pitching blades against the change of its angular momentum.
+
+    The part that is odd in the pitch rate is taken from blades that pass the same angle in both directions,
+    each with and without rotary inertia. Their sections do not twist, which keeps the air loads of both the
+    same. The expected value is that of a straight blade.
+    """
+    data = blade_values(fst, MATRICES)
+    data |= {name: 1e9 * data[name] for name in ("stiffness", "dk", "rigidity")}
+    records = [f"moment_station {STATION}", *aero_lines(aero_values(fst)), "blade"]
+    models = [commands.path("blade") for _ in range(2)]
+    for path, share in zip(models, (1, 0)):
+        write_physics(path, values, channels, records + blade_lines(dict(data, rotary=share * data["rotary"])))
+    count, angle, rate, speed = 13, 4.0, 8.0, values["speed"]
+    time = DT * np.arange(1 - count, 1)
+    azimuth = values["azimuth"] + 6 * speed * time
+    runs = []
+    for sign in (1, -1):
+        drivers = np.column_stack((*[angle + sign * rate * time] * 3, 0 * time + 20, azimuth, 0 * time + speed))
+        table = commands.table(drivers)
+        runs.append([pool.submit(commands.values, 0.0, table, model=model) for model in models])
+    column = commands.outputs.index(f"B1N{STATION:03d}_MyPhys")
+    up, down = ((full.result() - bare.result())[-1, column] for full, bare in runs)
+
+    def momentum(t, turn):
+        pitch, psi = np.deg2rad(angle) + turn * t, np.deg2rad(azimuth[-1]) + speed * RPM * t
+        ground = root_axes(np.array([psi]))[0].T @ rotation(-pitch)
+        spin = speed * RPM * rotation(pitch) @ [np.cos(data["cone"]), 0, np.sin(data["cone"])] - [0, 0, turn]
+        return ground, np.einsum("ab,bcj,c->ja", ground, data["rotary"], spin)
+
+    dt, odd = 1e-4, 0
+    for turn in np.deg2rad([rate, -rate]):
+        couple = (momentum(-dt, turn)[1] - momentum(dt, turn)[1]) / (2 * dt) @ momentum(0, turn)[0]
+        odd = outboard(couple, data["s"])[STATION - 1] - odd
+    twist = data["principal"][STATION - 1]
+    expected = -odd @ [np.sin(twist), np.cos(twist), 0]
+    print(f"pitch rate: moment of the rotary inertia {up - down:.4g} N m, straight blade {expected:.4g} N m")
+    assert abs(expected) > 50 and abs((up - down) / expected - 1) < 0.1
 
 
 def check_errors(commands, t, matrices, pool):
@@ -366,6 +412,7 @@ def main():
         check_restart(commands, pool, rng)
         (d / "baseline-inputs").symlink_to(fst.parent.parent)
         check_reference(commands, pool, d, wind, values)
+        check_pitch_rate(commands, pool, fst, values, channels)
     print("coupled model tests passed")
 
 

@@ -78,7 +78,7 @@ class Models:
                 matrices[key] = (value + value.T) / 2
             blade |= dict(zone=inside.astype(int), dk=full[11::6, 11::6])
         matrices |= {k: factor * matrices[k] for k in ("k0", "c0")}
-        blade |= {k: factor * blade[k] for k in ("stiffness", "rigidity")}
+        blade |= {k: factor * blade[k] for k in ("stiffness", "rigidity", "bending")}
         air = [f"moment_station {STATION + 1}", *aero_lines(self.aero), "blade", *blade_lines(blade)]
         path = self.folder / f"{name}.wm"
         write_physics(path, model_values(t, matrices, DT, substeps, (-0.1, 0.1)), self.channels, air)
