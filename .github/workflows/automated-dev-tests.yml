@@ -533,6 +533,10 @@ jobs:
             ${GITHUB_WORKSPACE}
       - name: Run Interface / API tests
         working-directory: ${{runner.workspace}}/openfast/build
+        env:
+          # The r-test Python drivers look for modules/ beside build/, which only
+          # matches the checkout directory when the repository is named "openfast".
+          PYTHONPATH: ${{github.workspace}}/modules/aerodyn/python-lib:${{github.workspace}}/modules/hydrodyn/python-lib:${{github.workspace}}/modules/inflowwind/python-lib:${{github.workspace}}/modules/moordyn/python-lib
         run: |
           ctest -VV -L "cpp|python|fastlib"
       - name: Failing test artifacts
