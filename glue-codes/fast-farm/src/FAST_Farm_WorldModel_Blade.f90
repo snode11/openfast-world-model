@@ -11,6 +11,7 @@ module FAST_Farm_WorldModel_Blade
    integer, parameter :: ns=49, nn=19, nm=5, ne=nm+1, nx=3*nm+4
    real(wp), parameter :: z(3)=[0._wp,0._wp,1._wp], eye(3,3)=reshape( &
       [1._wp,0._wp,0._wp, 0._wp,1._wp,0._wp, 0._wp,0._wp,1._wp],[3,3])
+   real(wp), parameter :: quarter(2,2)=reshape([0._wp,1._wp,-1._wp,0._wp],[2,2])
    public :: BladeModel, blade_sizes, make_blade, MotionInput, MotionOutput, NodeInput, NodeOutput, LoadInput, LoadOutput
    public :: MotionLinearization, NodeLinearization, LoadLinearization
    public :: motion, motion_jvp, motion_vjp, node_positions, nodes, nodes_jvp, nodes_vjp, loads, loads_jvp, loads_vjp
@@ -86,6 +87,8 @@ module FAST_Farm_WorldModel_Blade
       real(wp) :: compliance(3,3), dh(3), turn(3,3), dturn(9,3), dangle(10)
       ! Partials of the inertia couple in bent, angle, pitch, omega, accel and pitch_rate.
       real(wp) :: gyro(3,14)
+      ! Turn of the section about its tangent, with its partials in bent, angle and pitch.
+      real(wp) :: spin, dspin(11)
    end type
    type LoadLinearization
       private
@@ -93,8 +96,8 @@ module FAST_Farm_WorldModel_Blade
       real(wp) :: dg(3,2), inverse(nm,nm), drift(nm), my(3)
       real(wp) :: lever(ne,ns), carry(ns), arm(3,ne), push(3,ne), reported(3)
       ! Torsion drive per axial force of a section. Of bow_loads: the stiffness, the partial of the modal
-      ! force in h, and the modal force per outboard air force along the span.
-      real(wp) :: untwist(ns), hessian(nm,nm), dmodal(nm), bow(nm,ns)
+      ! force in h, the modal force per outboard air force along the span and per spin of a section.
+      real(wp) :: untwist(ns), hessian(nm,nm), dmodal(nm), bow(nm,ns), spun(nm,ns)
       integer :: index=0
    end type
 contains
@@ -390,21 +393,32 @@ contains
       d(10) = -1-dot_product(grad,s*r(:2,2)+c*r(:2,1))
    end subroutine
 
-   ! Turn about root z to the given section angle. AeroDyn's normal follows the x-z slope of the
-   ! resulting tangent in the unpitched frame. The columns of da and ds are bent, angle and pitch.
-   subroutine geometry(bent,angle,beta,axes,slope,message,da,ds)
+   ! Turn the bent section about its own tangent, which keeps the tangent, until it has the given section
+   ! angle. That turn, spin, differs from the angle by the turning of the y axis in bending. AeroDyn's
+   ! normal follows the x-z slope of the tangent in the unpitched frame. The columns of da, ds and dspin
+   ! are bent, angle and pitch.
+   subroutine geometry(bent,angle,beta,axes,slope,spin,message,da,ds,dspin)
       real(wp), intent(in) :: bent(3,3), angle, beta
-      real(wp), intent(out) :: axes(3,3), slope
+      real(wp), intent(out) :: axes(3,3), slope, spin
       character(*), intent(out) :: message
-      real(wp), optional, intent(out) :: da(9,11), ds(11)
-      real(wp) :: before, t(3), rot(3,3), back(3,3), turned(3,3), d(11), partial(10), grad(3), size
-      logical :: defined
-      integer :: i
+      real(wp), optional, intent(out) :: da(9,11), ds(11), dspin(11)
+      real(wp) :: t(3), rot(3,3), back(3,3), turned(3,3), grad(3), size
+      real(wp) :: pitch(2,2), toward(2), aside(2), y(2), side(2), d(11)
+      integer :: i, k
       message = 'undefined section angle or slope'
-      call section_angle(bent,beta,before,defined,partial)
-      if (.not.defined) return
-      rot = rotate(angle-before)
-      axes = matmul(rot,bent)
+      ! The section y axis has the angle once its part along toward vanishes: y = toward.bent.pitch gives
+      ! that part for the x and y axes before the turn.
+      rot = rotate(beta)
+      pitch = rot(:2,:2)
+      toward = [cos(angle+beta),sin(angle+beta)]
+      y = matmul(matmul(toward,bent(:2,:2)),pitch)
+      size = sum(y**2)
+      if (.not.finite(size)) return
+      if (size<=tiny(size)) return
+      spin = atan2(y(2),y(1))
+      side = [-y(2),y(1)]/size
+      rot = rotate(spin)
+      axes = matmul(bent,rot)
       back = rotate(-beta)
       t = matmul(back,axes(:,3))
       size = t(1)**2+t(3)**2
@@ -412,13 +426,20 @@ contains
       slope = atan2(t(1),t(3))
       message = ''
       if (.not.present(da)) return
-      d = [-partial(:9),1._wp,-partial(10)]
-      turned = matmul(skew(z),axes)
+      aside = [-toward(2),toward(1)]
+      d = 0
+      do i=1,2
+         d(3*i-2:3*i-1) = toward*dot_product(pitch(i,:),side)
+      end do
+      d(10) = dot_product(matmul(matmul(aside,bent(:2,:2)),pitch),side)
+      d(11) = d(10)-1
+      dspin = d
+      turned = matmul(axes,skew(z))
       do i=1,3
          da(3*i-2:3*i,:) = outer_product(turned(:,i),d)
-      end do
-      do i=1,9,3
-         da(i:i+2,i:i+2) = da(i:i+2,i:i+2)+rot
+         do k=1,3
+            da(3*i-2:3*i,3*k-2:3*k) = da(3*i-2:3*i,3*k-2:3*k)+rot(k,i)*eye
+         end do
       end do
       grad = [t(3),0._wp,-t(1)]/size
       ds = matmul(matmul(grad,back),da(7:9,:))
@@ -434,15 +455,15 @@ contains
       real(wp), intent(out) :: position(3,ns), velocity(3,ns), slope(ns)
       character(*), intent(out) :: message
       type(NodeLinearization), optional, intent(inout) :: lin
-      real(wp) :: axes(3,3), da(9,11), spin(3), center(3), axis(3)
+      real(wp) :: axes(3,3), da(9,11), spin(3), center(3), axis(3), turn, dturn(11)
       integer :: j, k
       axis = shaft(m,x%pitch)
       spin = x%omega*axis-x%pitch_rate*z
       do j=1,ns
          if (present(lin)) then
-            call geometry(x%bent(:,:,j),x%angle(j),x%pitch,axes,slope(j),message,da,lin%slope(:,j))
+            call geometry(x%bent(:,:,j),x%angle(j),x%pitch,axes,slope(j),turn,message,da,lin%slope(:,j),dturn)
          else
-            call geometry(x%bent(:,:,j),x%angle(j),x%pitch,axes,slope(j),message)
+            call geometry(x%bent(:,:,j),x%angle(j),x%pitch,axes,slope(j),turn,message)
          end if
          if (message/='') return
          center = matmul(axes,m%offset(:,j))
@@ -624,9 +645,9 @@ contains
       real(wp) :: arm(3), rigid_force(3), lever(3)
       integer :: k
       if (full) then
-         call geometry(x%bent(:,:,j),x%angle(j),x%pitch,p%axes,slope,message,p%da,ds)
+         call geometry(x%bent(:,:,j),x%angle(j),x%pitch,p%axes,slope,p%spin,message,p%da,ds,p%dspin)
       else
-         call geometry(x%bent(:,:,j),x%angle(j),x%pitch,p%axes,slope,message)
+         call geometry(x%bent(:,:,j),x%angle(j),x%pitch,p%axes,slope,p%spin,message)
       end if
       if (message/='') return
       rot = rotate(x%pitch)
@@ -698,7 +719,8 @@ contains
    ! Modal forces that follow from the bent shape of an inextensible blade: the work of the spanwise part
    ! of air, the outboard air force, and the exact bending curvature in place of the linear one. With the
    ! tangent t, its linear change c along the span and t3 = sqrt(1-t.t), the curvature is k = c + e*t with
-   ! e = (t.c)/(t3*(1+t3)). Its energy is k.D*k/2, while the modal stiffness contains c.D*c/2.
+   ! e = (t.c)/(t3*(1+t3)). Its energy is k.E*k/2, where E is the bending stiffness D turned with the spin
+   ! of the section, while the modal stiffness contains c.D*c/2. The force is the partial at fixed spin.
    subroutine bow_loads(m,q,h,air,full,modal,lin,message)
       type(BladeModel), intent(in) :: m
       real(wp), intent(in) :: q(nm), h, air(3,ns)
@@ -706,7 +728,7 @@ contains
       real(wp), intent(inout) :: modal(nm)
       type(LoadLinearization), intent(inout) :: lin
       character(*), intent(out) :: message
-      real(wp) :: tilt(2,nm), t(2), c(2), k(2), f(2), tc, t3, e, g, dg, ddg, gain
+      real(wp) :: tilt(2,nm), t(2), c(2), k(2), f(2), tc, t3, e, g, dg, ddg, gain, rot(3,3), stiff(2,2), change(2,2)
       real(wp) :: a(nm), b(nm), de(nm), dk(2,nm), force(nm), bend(nm,nm), pair(nm,nm)
       integer :: j
       message = 'blade tangent outside bending domain'
@@ -727,7 +749,9 @@ contains
             ddg = dg*(3/t3+2/(1+t3)-2/(1+2*t3))/t3
             e = g*tc
             k = c+e*t
-            f = matmul(d,k)
+            rot = rotate(lin%station(j)%spin)
+            stiff = matmul(matmul(rot(:2,:2),d),transpose(rot(:2,:2)))
+            f = matmul(stiff,k)
             a = matmul(t,tilt)
             b = matmul(c,tilt)+matmul(t,turn)
             de = g*b+tc*dg*a
@@ -738,12 +762,15 @@ contains
             modal = modal-gain*force+air(3,j)*lin%bow(:,j)
             if (.not.full) cycle
             pair = g*matmul(transpose(tilt),turn)+dg*outer_product(a,b)
-            bend = matmul(transpose(dk),matmul(d,dk))-matmul(transpose(turn),matmul(d,turn))+dot_product(f,t) &
+            bend = matmul(transpose(dk),matmul(stiff,dk))-matmul(transpose(turn),matmul(d,turn))+dot_product(f,t) &
                *(pair+transpose(pair)+tc*(dg*matmul(transpose(tilt),tilt)+ddg*outer_product(a,a)))
             pair = outer_product(de,matmul(f,tilt))
             lin%hessian = lin%hessian+gain*(bend+pair+transpose(pair)) &
                          +m%weight(j)*air(3,j)*matmul(transpose(slope),slope)
             lin%dmodal = lin%dmodal-m%weight(j)*m%zone(j)*force
+            change = matmul(quarter,stiff)
+            change = change+transpose(change)
+            lin%spun(:,j) = -gain*matmul(matmul(change,k),dk)
          end associate
       end do
       message = ''
@@ -1001,7 +1028,8 @@ contains
             pair = matmul(p%wrench,d)
             force = pair(:3)
             couple = pair(4:)
-            y%modal = y%modal+m%weight(j)*(matmul(force,m%shape(:,:,j))+matmul(couple,m%rotation(:,:,j)))
+            y%modal = y%modal+m%weight(j)*(matmul(force,m%shape(:,:,j))+matmul(couple,m%rotation(:,:,j))) &
+                             +lin%spun(:,j)*dot_product(p%dspin,d(:11))
             aero = matmul(skew(dr),p%force)+matmul(skew(p%position),force)+couple
             y%torque = y%torque+m%weight(j)*(dot_product(p%axis,aero)+p%dtorque*x%pitch)
             y%rigid_torque = y%rigid_torque+m%weight(j)*dot_product(p%rigid,d)
@@ -1120,7 +1148,7 @@ contains
             axes = outer_product(p%moment,local(:,j))
             axes(:,3) = axes(:,3)+axial(j)*p%outer
             if (j==lin%index) axes = axes+outer_product(lin%reported,y%myl*lin%my)
-            d(:11) = d(:11)+matmul(flat(axes),p%da)
+            d(:11) = d(:11)+matmul(flat(axes),p%da)+dot_product(lin%spun(:,j),y%modal)*p%dspin
             x%bent(:,:,j) = square(d(:9))
             x%angle(j) = d(10)
             x%pitch = x%pitch+d(11)+m%weight(j)*y%torque*p%dtorque

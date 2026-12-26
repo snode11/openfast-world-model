@@ -236,17 +236,29 @@ def turned_back(data, beta):
 
 
 def section_loads(data, x):
-    """Section axes and air force per length of a `loads` input, station first, along the pitched root axes."""
+    """Section axes, their spin about the tangent and air force per length of a `loads` input, station first.
+
+    The axes and the force are along the pitched root axes.
+    """
     rot = rotation(x["pitch"])
     normal, tangential, _ = x["load"] @ data["outward"].T
-    axes, force = [], []
+    axes, spins, force = [], [], []
     for j, bent in enumerate(np.moveaxis(x["bent"], -1, 0)):
-        level = rot.T @ bent @ rot
-        axes.append(rotation(x["angle"][j] - np.arctan2(-level[0, 1], level[1, 1])) @ bent)
+        # Find the turn about the tangent that gives the section angle by Newton's method on the angle itself.
+        spin = 0.
+        for _ in range(50):
+            level = rot.T @ bent @ rotation(spin) @ rot
+            gap = x["angle"][j] - np.arctan2(-level[0, 1], level[1, 1])
+            spin += gap
+            if abs(gap) < 1e-15:
+                break
+        assert abs(gap) < 1e-14, gap
+        spins.append(spin)
+        axes.append(bent @ rotation(spin))
         along = rot.T @ axes[-1][:, 2]
         slope = np.arctan2(along[0], along[2])
         force.append(rot @ [normal[j] * np.cos(slope), -tangential[j], -normal[j] * np.sin(slope)])
-    return np.array(axes), np.array(force)
+    return np.array(axes), np.array(spins), np.array(force)
 
 
 def outboard(density, s):
@@ -277,10 +289,10 @@ def check_tables(data, fst, archive):
 
 
 def check_couplings(probe, data, x):
-    """Rotary inertia, extension-twist, axial air load and bending curvature against their definitions."""
+    """Rotary inertia, extension-twist, axial air load and turned bending stiffness against their definitions."""
     from refined_moment import root_axes
 
-    axes, air = section_loads(data, x)
+    axes, spin, air = section_loads(data, x)
     full = probe("loads", x)
     s, w, gain = data["s"], data["weight"], 1 + x["h"]*data["zone"]
     rot, frame = rotation(x["pitch"]), root_axes(np.array([x["azimuth"]]))[0]
@@ -296,7 +308,10 @@ def check_couplings(probe, data, x):
         first = np.column_stack((1 - a*a/(1+c), -a*b/(1+c), -a))
         second = np.column_stack((-a*b/(1+c), 1 - b*b/(1+c), -b))
         exact = np.column_stack(((first*change).sum(1), (second*change).sum(1)))
-        bending = [np.einsum("ja,abj,jb->j", k, data["bending"], k) for k in (exact, turning)]
+        # The section keeps its stiffness along its own axes, which have turned about the tangent.
+        along = np.column_stack((np.cos(spin)*exact[:, 0] + np.sin(spin)*exact[:, 1],
+                                 np.cos(spin)*exact[:, 1] - np.sin(spin)*exact[:, 0]))
+        bending = [np.einsum("ja,abj,jb->j", k, data["bending"], k) for k in (along, turning)]
         return w @ (outboard(air, s)[:, 2]*(slope**2).sum(1) + gain*(bending[0]-bending[1]))/2
 
     straight = probe("loads", dict(x, q=np.zeros(5)))
@@ -337,6 +352,28 @@ def check_couplings(probe, data, x):
     assert min(np.max(abs(force)), np.max(abs(couple))) > 1 and np.max(abs(expected)) > 1e-5
     print("Couplings against their definitions, max relative " + " ".join(f"{k}={v:.3e}" for k, v in gaps.items()))
     assert gaps["modal"] < 1e-11 and gaps["rotary"] < 1e-7 and gaps["twist"] < 1e-9, gaps
+
+
+def check_spin(probe, data, node, x):
+    """What a section angle changes on a fixed bent blade: it turns the sections, but not their tangents."""
+    change = 0.01*np.sin(np.linspace(0, 3, 49))
+
+    def difference(op, state, **values):
+        probe.load(dict(data, **values))
+        first, second = (probe(op, dict(state, angle=state["angle"]+turn)) for turn in (0, change))
+        probe.load(data)
+        return {k: np.max(abs(second[k]-first[k]))/np.max(abs(first[k])) for k in first}
+
+    # Without parts beside the axis the sections turn in place, so neither the load directions nor the
+    # nodes move. The forces of the bent stiffness are the only ones left that see the turn.
+    plain = dict(offset=0*data["offset"], rotary=0*data["rotary"])
+    even = np.eye(2)[..., None]*data["bending"][0, 0]
+    still, alike = difference("loads", x, **plain), difference("loads", x, **plain, bending=even)
+    placed = difference("nodes", node, offset=plain["offset"])
+    gaps = dict(moments=still["moments"], torque=still["torque"], position=placed["position"], velocity=placed["velocity"],
+                vx=placed["vx"], modal_of_even_stiffness=alike["modal"])
+    assert max(gaps.values()) <= 1e-12 and still["modal"] > 1e-6, (gaps, still["modal"])
+    print("Section angle on a fixed tangent, max relative " + " ".join(f"{k}={v:.3e}" for k, v in gaps.items()))
 
 
 def check_center_velocity(probe, bent, rigid, psi, angle, wind):
@@ -479,15 +516,21 @@ def derivatives(probe, cases, rng):
             gap = abs(lhs-rhs)/max(abs(lhs), abs(rhs), np.finfo(float).tiny)
             assert gap <= 1e-12, (op, trial, lhs, rhs, gap)
             adjoint = max(adjoint, gap)
-            # Angle-only load changes are small relative to the inertial moments.
-            # Resolve them above subtraction noise. Mixed changes need smaller
+            # Angle-only load changes are small relative to the inertial moments, because the section turns
+            # about its tangent. Resolve them above subtraction noise with larger steps, whose error of
+            # second order the difference over the double step removes. Mixed changes need smaller
             # steps to resolve curvature of the torsion response.
             isolated = op == "loads" and trial == 4
-            steps = (1e-4, 8e-5, 6e-5) if isolated else (3e-5, 1e-5, 3e-6)
+            steps = (3e-4, 2.4e-4, 1.8e-4) if isolated else (3e-5, 1e-5, 3e-6)
             for step in steps:
-                plus, minus = [probe(op, {k: v+sign*step*direction[k] for k, v in x.items()}) for sign in (1, -1)]
+                def difference(size):
+                    ends = [probe(op, {k: v+sign*size*direction[k] for k, v in x.items()}) for sign in (1, -1)]
+                    return {k: (ends[0][k]-ends[1][k])/(2*size) for k in tangent}
+
+                near = difference(step)
+                far = difference(2*step) if isolated else near
                 for k, exact in tangent.items():
-                    fd = (plus[k]-minus[k])/(2*step)
+                    fd = near[k]+(near[k]-far[k])/3
                     scale = max(1., np.max(abs(exact)))
                     errors[step] = max(errors[step], np.max(abs(fd-exact))/scale)
                     np.testing.assert_allclose(fd/scale, exact/scale, rtol=2e-7, atol=2e-8,
@@ -539,6 +582,7 @@ def main():
         cases = reference(probe, fst, rng)
         cases = pitched(probe, data, cases)
         check_couplings(probe, data, cases["loads"])
+        check_spin(probe, data, cases["nodes"], cases["loads"])
         derivatives(probe, cases, rng)
         failures(probe, cases, data)
 

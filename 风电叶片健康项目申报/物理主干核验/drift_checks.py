@@ -1,7 +1,9 @@
 """Low-speed shaft impulse budgets and rotor-side replays. No native simulations.
 
 Run all stages or keep a dedicated --work directory between native, model and replay.
-The executable and archives are inputs only. All transient Fortran files live in work.
+The diagnostic program is compiled from the world model sources of the working tree, from which the
+executable must be built as well. The executable and archives are inputs only. All transient Fortran
+files live in work.
 """
 
 import argparse
@@ -34,6 +36,10 @@ TERMS = ("g", "aero", "gravity", "elastic", "shaft")
 LIMITS = dict(native_each=0.05, native_sum=0.10, algebra=0.001, proxy=0.20, detail=0.20,
               candidate=0.80, complete=0.05, major=0.20, interaction=0.10,
               equivalence=dict(azimuth_deg=0.001, speed_rpm=1e-5, tip_m=1e-6))
+# Torque in N m that every tolerance is a fraction of: the constant torque offsets that match the azimuth
+# errors of the model of commit ffaff95df. Fixed numbers, so that no tolerance follows the checked model.
+SCALE = {5: 281.04666196053, 8: 663.0222223950619, 11: 4595.987842718321, 14: 6668.806756723062, 18: 3113.2134489811324}
+SOURCES = "glue-codes/fast-farm/src"
 FLAGS = "-ffree-line-length-none -cpp -fstack-reuse=none -fdefault-real-8 -fdefault-double-8 -fopenmp -O2 -fno-fast-math -DNDEBUG"
 FAST = ("Aero", "Blade", "Loads")
 MID = np.dtype([(k, "f8") for k in "time psi omega accel shaft generator twist gen_speed D upper".split()]
@@ -158,7 +164,7 @@ def instrument(code):
     return code
 
 
-def compile_program(work, commit):
+def compile_program(work):
     start = monotonic()
     objects = []
     for name in ("", "Wind", "Aero", "Blade", "Loads", "Physics", "IO", "main"):
@@ -166,8 +172,7 @@ def compile_program(work, commit):
             code = "program report\nuse FAST_Farm_WorldModel_IO\ncall world_model_cli()\nend program\n"
         else:
             source = "FAST_Farm_WorldModel" + ("_" + name if name else "") + ".f90"
-            code = subprocess.check_output(["git", "show", f"{commit}:glue-codes/fast-farm/src/{source}"],
-                                           text=True, cwd=ROOT)
+            code = (ROOT / SOURCES / source).read_text()
             if name == "Physics":
                 code = instrument(code)
         path = work / ((name or "Base") + ".f90")
@@ -287,7 +292,7 @@ def native_balance(speed, data, t, matrices):
     sources.update(zip(("flap", "edge", "axial"), avg(gravity).T))
     offset = json.loads((HERE / "multispeed_checks.json").read_text())["conditions"][f"{speed} m/s"]
     percent = offset[ms.OFFSET_RESULT]["torque"]["offset_from_azimuth_error_percent"]
-    scale = 97000 * abs(percent) * data["GenTq"][800:4801].mean() / 100
+    scale = SCALE[speed]
     kin = az[0] + np.r_[0., np.cumsum(np.rad2deg(avg(omega)) * DT)] - az
     result = dict(S_Nm=scale, offset_percent=percent, Jr=jr, max_yaw_projection_rad_s=peak(yaw),
                   speed_integral_minus_azimuth_deg=dict(max_abs=peak(kin), end=kin[-1]), windows={})
@@ -334,12 +339,12 @@ def prepare(archive, executable, place, speed):
     return result["preparation_s"]
 
 
-def native_stage(work, archive, executable, commit):
+def native_stage(work, archive, executable, source):
     start = monotonic()
     for u in SPEEDS:
         (work / str(u)).mkdir(exist_ok=True)
     with ThreadPoolExecutor(1) as thread, ProcessPoolExecutor(5, mp_context=get_context("spawn")) as pool:
-        build = thread.submit(compile_program, work, commit)
+        build = thread.submit(compile_program, work)
         jobs = [pool.submit(prepare, archive, executable, work / str(u), u) for u in SPEEDS]
         compile_s = build.result()
         for job in jobs:
@@ -347,7 +352,7 @@ def native_stage(work, archive, executable, commit):
     elapsed = monotonic() - start
     if elapsed > 180:
         raise TimeoutError("native verification")
-    dump(work / "native.json", dict(commit=commit, archive=str(archive), executable=str(executable),
+    dump(work / "native.json", dict(**source, archive=str(archive), executable=str(executable),
                                     compile_s=compile_s, native_s=elapsed))
 
 
@@ -636,7 +641,7 @@ def mechanism(place, n, turbine, box, element, offsets, static):
     def geometry(state, b=0, pitch=beta, speed=rate):
         pos, vel, bent, angle = state
         turn, frame = zturn(pitch), frames[b::3]
-        axes = zturn(angle - section(bent, turn)) @ bent
+        axes = autonomous.turned_section(bent, angle, turn)[0]
         center = np.einsum("tjab,jb->tja", axes, offset)
         arm = pos + center
         shaft = turn @ normal_axis
@@ -773,7 +778,8 @@ DEFINITIONS = dict(
     midpoint_dt_s=STEP, first_midpoint_s=STEP / 2, thresholds=LIMITS,
     units="Low-speed shaft Nm, Nms and percent of the window mean native Qa. Positive = excess drive.",
     native="Trapezoidal RtAeroPwr [W] / RotSpeed [rad/s]. Yaw projection reported separately. Endpoint momentum differences.",
-    scale="97000 * abs(offset_from_azimuth_error_percent) * mean(GenTq[800:4801]) / 100 from multispeed_checks.json",
+    scale="Fixed S. 97000 * abs(offset_from_azimuth_error_percent) * mean(GenTq[800:4801]) / 100 at commit ffaff95df. "
+          "offset_percent is the present value of multispeed_checks.json.",
     reconstruction="3-point derivative vs 5-point, one-sided ends, zero initial relative velocity, left at 87.5 s for u11. "
                    "B1 TV check x3. B1 rotary is a sensitivity, outside g. Sum of absolute signed window means.",
     g="Qa_native + QG_native - NTg - Jr*alpha - dHe/dt - NJg*domega_g/dt",
@@ -802,13 +808,17 @@ DEFINITIONS = dict(
 
 
 def execute(work, archive, exe, stage):
-    current = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    def git(*command):
+        return subprocess.check_output(["git", *command], cwd=ROOT, text=True).strip()
+
+    changed = git("diff", "--name-only", "HEAD", "--", f"{SOURCES}/FAST_Farm_WorldModel*.f90")
+    source = dict(commit=git("rev-parse", "HEAD"), sources_changed_since_commit=[Path(x).name for x in changed.split()])
     if stage in ("native", "all"):
         if any(work.iterdir()):
             raise ValueError("use a fresh, empty work directory")
-        native_stage(work, archive, exe, current)
+        native_stage(work, archive, exe, source)
     meta = json.loads((work / "native.json").read_text())
-    if (current, archive, exe) != (meta["commit"], Path(meta["archive"]).resolve(), Path(meta["executable"]).resolve()):
+    if (source, archive, exe) != ({k: meta[k] for k in source}, Path(meta["archive"]).resolve(), Path(meta["executable"]).resolve()):
         raise ValueError("changed source commit or inputs")
     if stage == "native":
         return {**meta, "conditions": {u: json.loads((work / str(u) / "native.json").read_text()) for u in SPEEDS}}

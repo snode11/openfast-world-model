@@ -1,4 +1,4 @@
-"""Sources of the mean errors of the static torsion and the tip flap, under native loads and motion.
+"""Sources of the errors of the static torsion and the tip deflection, under native loads and motion.
 
 Uses blade 1 of the healthy runs of multispeed_native.py over 20-120 s and of the development seeds 91
 and 137 over 1-10 s. The static torsion and the modal flap equations receive the native loads. Four
@@ -10,7 +10,14 @@ the turbine inputs, nothing is fitted:
   sections; one row uses those of the root axes, as the model does;
 - extension-twist: the torsional stiffness (C44 + C55) N / C33 of a section under the axial force N;
 - axial aerodynamic load: the work of the spanwise component of the air loads in the bent blade;
-- curvature: the exact bending curvature of an inextensible blade in place of the linear one.
+- curvature: the exact bending curvature of an inextensible blade in place of the linear one, with the
+  bending stiffness turned with the section.
+
+Two relations of the twisted section are compared as well, for the native section angle. The bending
+stiffness turns with the section, as in the model, or stays along the axes of the untwisted section. The
+section turns about the tangent of the bent blade, as in the model, or about the root axis, which moves
+its tangent. The static torsion is solved for both, with the native motion and with the static deflection
+of the modal equations.
 
 The modal equations of the model leave out the work of the rotary couple, which is the row "without
 rotary inertia" of the flap. For reference, the geometrically exact fifth-order element of BeamDyn is solved for the same loads.
@@ -31,7 +38,7 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from autonomous_checks import SAMPLE_SHIFT, NodeElement, Rotor
+from autonomous_checks import SAMPLE_SHIFT, NodeElement, Rotor, turned_section
 from moment_budget import gravity, rotation
 from moment_checks import DT
 from multispeed_checks import FST, TORSION_STATION, beam, native_nodes, pitch_turn, read_native
@@ -46,7 +53,8 @@ SPARSE = {"20-120 s": 40, "1-10 s": 5}  # sample step of the equations that are 
 AXES, UP, STEP = np.eye(3), np.array([0, 0, 1.0]), 1e-30
 TORSION_TERMS = {"model": "", "rotary inertia": "r", "extension-twist": "e", "both": "re",
                  "both, rates of the root axes": "Re"}
-FLAP_TERMS = {"model": "", "axial aerodynamic load": "a", "curvature": "c", "both": "ac"}
+EDGE_TERMS = {"fixed stiffness": "ac", "turned stiffness": "act"}
+FLAP_TERMS = {"model": "", "axial aerodynamic load": "a", "curvature": "ct", "both": "act"}
 
 
 def cross_matrix(v):
@@ -109,17 +117,38 @@ class Loads:
             momentum = np.einsum("tjab,tjb->tja", inertia, speed)
             return -np.einsum("tjab,tjb->tja", inertia, rate) - np.cross(speed, momentum)
 
+        # Turn of the native sections about their tangents, and the angle in axes that do not pitch.
+        self.level_angle = section_angle(level)
+        self.spin = turned_section(self.bent(self.axes[..., 2]), self.level_angle, self.turn)[1]
         self.rotary = couple(speed, rate)
         self.rotary_of_root = couple(*(np.broadcast_to(x[:, :1], x.shape) for x in (speed, rate)))
 
-    def static_torsion(self, terms):
-        """Section angle of the static torsion for the native loads, with the chosen terms."""
+    @staticmethod
+    def bent(tangent):
+        """Axes of sections that only bend to the given tangents."""
+        return Rotor.bent_axes(np.stack([-tangent[..., 1], tangent[..., 0]], -1))
+
+    def twisted(self, tangent, about_root):
+        """Section axes with the given tangents and the native section angle."""
+        bent = self.bent(tangent)
+        if not about_root:
+            return turned_section(bent, self.level_angle, self.turn)[0]
+        change = self.level_angle - section_angle(np.einsum("tba,tjbc,tcd->tjad", self.turn, bent, self.turn))
+        c, s, zero = np.cos(change), np.sin(change), 0 * change
+        return np.stack([c, -s, zero, s, c, zero, zero, zero, zero + 1], -1).reshape(*c.shape, 3, 3) @ bent
+
+    def static_torsion(self, terms, place=None, axes=None):
+        """Section angle of the static torsion for the native loads, with the chosen terms.
+
+        The loads act at `place` on sections with `axes`, the native ones by default.
+        """
         blade, n = self.blade, len(self.move)
+        place, axes = self.place if place is None else place, self.axes if axes is None else axes
         total = self.aero + self.body
         couple = self.couple + ("r" in terms) * self.rotary + ("R" in terms) * self.rotary_of_root
         force = outboard(total, self.s)
-        moment = outboard(np.cross(self.place, total) + couple, self.s) - np.cross(self.place, force)
-        moment, force = (np.einsum("tjba,tjb->tja", self.axes, x) for x in (moment, force))
+        moment = outboard(np.cross(place, total) + couple, self.s) - np.cross(place, force)
+        moment, force = (np.einsum("tjba,tjb->tja", axes, x) for x in (moment, force))
         curvature = np.einsum("jba,tjb->tja", self.material, moment) / self.stiffness[:, 3:]
         curvature = np.einsum("jab,tjb->tja", self.material, curvature)
         steps = (curvature[:, 1:] + curvature[:, :-1]) / 2 * np.diff(self.s)[:, None]
@@ -152,6 +181,9 @@ class FlapEquations:
         self.slope = np.einsum("jk,kai->jai", blade.slope[:, 1:], nodal)
         self.stiffness = shapes.T @ blade.stiffness[6:, 6:] @ shapes
         self.bending = np.einsum("jab,jb,jcb->jac", loads.material, loads.stiffness[:, 3:], loads.material)[:, :2, :2]
+        c, s = np.cos(loads.spin), np.sin(loads.spin)
+        about = np.stack([c, -s, s, c], -1).reshape(*c.shape, 2, 2)
+        self.turned = about @ self.bending @ about.swapaxes(-1, -2)
         self.force, self.couple = loads.aero + loads.body, loads.couple + rotary * loads.rotary
         self.tension = {k: outboard(x, loads.s)[..., 2] for k, x in (("body", loads.body), ("aero", loads.aero))}
 
@@ -168,12 +200,13 @@ class FlapEquations:
             extra = (tangent * change).sum(-1) * (1 / along - 1 / (1 + along))
             curved = change + tangent * extra[..., None]
             linear, exact = (np.stack([-x[..., 1], x[..., 0]], -1) for x in (change, curved))
-            for sign, x in ((1, exact), (-1, linear)):
-                out = out + sign * np.einsum("j,tja,jab,tjb->t", w, x, self.bending, x) / 2
+            section = self.turned if "t" in terms else self.bending[None]
+            for sign, x, bending in ((1, exact, section), (-1, linear, self.bending[None])):
+                out = out + sign * np.einsum("j,tja,tja->t", w, x, (bending @ x[..., None])[..., 0]) / 2
         return out
 
-    def tip(self, terms):
-        """Tip flap. Gradient by the complex step, Newton's method with its central differences."""
+    def solve(self, terms):
+        """Coordinates. Gradient by the complex step, Newton's method with its central differences."""
         q, unit = np.zeros((len(self.force), self.stiffness.shape[0])), np.eye(self.stiffness.shape[0])
 
         def gradient(q):
@@ -184,8 +217,21 @@ class FlapEquations:
             change = np.linalg.solve(jacobian, -gradient(q)[..., None])[..., 0]
             q = q + change
             if abs(change).max() < 1e-9:
-                return q @ self.shape[-1, 0]
+                return q
         raise ValueError("flap equations not converged")
+
+    def tip(self, terms):
+        """Tip flap."""
+        return self.solve(terms) @ self.shape[-1, 0]
+
+    def deflected(self, q):
+        """Positions and tangents of the stations, with the shortening of the bent blade."""
+        move, slope = (np.einsum("jai,ti->tja", x, q) for x in (self.shape, self.slope))
+        s, lost = self.loads.s, (slope[..., :2] ** 2).sum(-1) / 2
+        place = move[..., :3] + s[:, None] * UP
+        place[:, 1:, 2] -= np.cumsum((lost[:, 1:] + lost[:, :-1]) / 2 * np.diff(s), 1)
+        x, y = move[..., 4], -move[..., 3]
+        return place, np.stack([x, y, np.sqrt(1 - x**2 - y**2)], -1)
 
 
 class ExactElement:
@@ -240,6 +286,44 @@ def summary(gap, scale=1.0):
     return dict(mean=float(gap.mean() * scale), std=float(gap.std() * scale))
 
 
+def root_mean_square(gap, scale=1.0):
+    return float(np.sqrt((gap**2).mean()) * scale)
+
+
+def twist_checks(loads, reduced, full, exact):
+    """Tip edge and static torsion for the two relations of the twisted section.
+
+    `exact` is the tip edge of the exact element under the same loads. The static torsion takes both
+    corrections of TORSION_TERMS. A ratio divides the RMS error with the model's relation by the other one.
+    """
+    native = loads.move[:, -1, 1]
+    edge, torsion, solved = {}, {}, {}
+    for shapes, equations in (("five modes", reduced), ("all element shapes", full)):
+        for name, terms in EDGE_TERMS.items():
+            solved[shapes, name] = q = equations.solve(terms)
+            tip = q @ equations.shape[-1, 1]
+            edge[f"{shapes}, {name}"] = summary(tip - native, 1e3) | dict(
+                rms_to_exact_element=root_mean_square(tip - exact, 1e3))
+    edge["exact element"] = summary(exact - native, 1e3)
+    motions = {"native motion": (loads.place, loads.axes[..., 2])}
+    motions |= {f"five modes, {name}": reduced.deflected(solved["five modes", name]) for name in EDGE_TERMS}
+    for motion, (place, tangent) in motions.items():
+        for axis in ("root axis", "tangent"):
+            axes = loads.twisted(tangent, axis == "root axis")
+            gap = (loads.static_torsion("re", place, axes) - loads.angle)[:, TORSION_STATION]
+            torsion[f"{motion}, about the {axis}"] = summary(gap, 180 / np.pi) | dict(rms=root_mean_square(gap, 180 / np.pi))
+    old, new = (edge[f"all element shapes, {x}"]["rms_to_exact_element"] for x in EDGE_TERMS)
+    before, after = (torsion[f"five modes, {x}"]["rms"] for x in (
+        "fixed stiffness, about the root axis", "turned stiffness, about the tangent"))
+    rebuilt = loads.twisted(loads.axes[..., 2], False)
+    return dict(
+        tip_edge_error_mm=edge, static_torsion_error_deg_at_54_m=torsion,
+        section_angle_minus_spin_deg_at_54_m=float(np.rad2deg((loads.level_angle - loads.spin)[:, TORSION_STATION].mean())),
+        rebuilt_native_axes_largest_error=float(abs(rebuilt - loads.axes).max()),
+        rms_ratios={"tip edge of all element shapes": new / old, "static torsion": after / before},
+    )
+
+
 def load_errors(folder, box, data, blade, angles):
     """Mean torque and root moment of blade 1 from the native inflow and a given section angle, in percent."""
     element = NodeElement(folder)
@@ -288,9 +372,10 @@ def run_checks(folder, window, box=None):
     loads, moved = (Loads(turbine, inputs, sparse, x) for x in (False, True))
     native, reduced, element = loads.move[:, -1, 0], FlapEquations(loads), ExactElement(loads)
     flap = {f"five modes, {k}": reduced.tip(v) for k, v in FLAP_TERMS.items()}
-    flap["five modes, both, conservative load transfer"] = FlapEquations(moved).tip("ac")
-    flap["five modes, both, without rotary inertia"] = FlapEquations(loads, rotary=False).tip("ac")
-    flap["all element shapes, both"] = FlapEquations(loads, modes=False).tip("ac")
+    flap["five modes, both, conservative load transfer"] = FlapEquations(moved).tip("act")
+    flap["five modes, both, without rotary inertia"] = FlapEquations(loads, rotary=False).tip("act")
+    full = FlapEquations(loads, modes=False)
+    flap["all element shapes, both"] = full.tip("act")
     body, couple = loads.body, loads.couple + loads.rotary
     in_plane = loads.aero * np.array([1, 1, 0])
     cases = {
@@ -302,11 +387,13 @@ def run_checks(folder, window, box=None):
     for name, case in cases.items():
         move, axes = element.solve(*case)
         flap[name] = move[:, -1, 0]
+        if name == "exact element":
+            twisted = twist_checks(loads, reduced, full, move[:, -1, 1])
         turned[name] = summary((section_angle(axes) - loads.angle)[:, TORSION_STATION], 180 / np.pi)
     return out | dict(
         native_mean_tip_flap_m=float(native.mean()), samples=len(native),
         tip_flap_error_mm={k: summary(x - native, 1e3) for k, x in flap.items()},
-        exact_element_torsion_error_deg_at_54_m=turned,
+        exact_element_torsion_error_deg_at_54_m=turned, twisted_section=twisted,
     )
 
 

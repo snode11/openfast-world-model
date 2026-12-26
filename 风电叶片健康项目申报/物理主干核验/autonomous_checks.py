@@ -145,6 +145,22 @@ def rotary_couple(rotary, axes, speed, change):
     return -driven - np.cross(speed[:, None], spun)
 
 
+def turned_section(bent, angle, turn=None):
+    """Section axes with the given section angle, and the turn that a bent section makes to get them.
+
+    The section turns about its own tangent, which therefore stays. The turn, its spin, differs from the
+    section angle by the turning of the y axis in bending. `turn` holds the pitch rotations (row, 3, 3)
+    if the axes are along root axes that pitch; the section angle is that in axes that do not.
+    """
+    level = bent if turn is None else np.einsum("rba,rjbc,rcd->rjad", turn, bent, turn)
+    cos, sin = np.cos(angle), np.sin(angle)
+    x, y = (cos * level[..., 0, k] + sin * level[..., 1, k] for k in (0, 1))
+    spin = np.arctan2(y, x)
+    cos, sin, zero = np.cos(spin), np.sin(spin), 0 * spin
+    about = np.stack([cos, -sin, zero, sin, cos, zero, zero, zero, zero + 1], -1).reshape(*spin.shape, 3, 3)
+    return bent @ about, spin
+
+
 class BeamElement:
     """Section moments as BeamDyn forms them, with the fifth-order element that spans the blade.
 
@@ -344,18 +360,14 @@ class Rotor:
         rows = [1 - k * x**2, -k * x * y, x, -k * x * y, 1 - k * y**2, y, -x, -y, z]
         return np.stack(rows, -1).reshape(*x.shape, 3, 3)
 
-    def twisted(self, axes, angle):
-        state = SimpleNamespace(axes=axes)
-        self.static.set_torsion(state, angle)
-        return state.axes
-
-    def bending_forces(self, q, force, h):
+    def bending_forces(self, q, force, h, spin):
         """Modal forces of the axial air load and of the exact bending curvature, (row, mode).
 
         The spanwise component of the air loads outboard of a station is a tension on the slope there.
         An inextensible blade with the bending rotation a = (x, y) has the curvature a' + e, where
-        e = g (a . a') a and g = 1 / (z + z^2) with z^2 = 1 - |a|^2. The energy of e is what the linear
-        stiffness leaves out.
+        e = g (a . a') a and g = 1 / (z + z^2) with z^2 = 1 - |a|^2. The linear stiffness contains the
+        energy of a' alone, for sections that do not twist. The bending stiffness turns with the spin of
+        the sections, which is fixed in the derivative of the energy.
         """
         m, w = self.model, self.model.blade.weight
         gain = np.where(self.sections.zone, 1 + h[:, None], 1.0)
@@ -363,7 +375,11 @@ class Rotor:
         z = np.sqrt(1 - (turned**2).sum(-1))
         g, both = 1 / (z + z**2), (turned * change).sum(-1)
         extra = (g * both)[..., None] * turned
-        moment, added = (gain[..., None] * np.einsum("jab,rjb->rja", self.bending, x) for x in (change + extra, extra))
+        c, s = np.cos(spin), np.sin(spin)
+        about = np.stack([c, -s, s, c], -1).reshape(*spin.shape, 2, 2)
+        stiffness = about @ self.bending @ about.swapaxes(-1, -2)
+        moment = gain[..., None] * np.einsum("rjab,rjb->rja", stiffness, change + extra)
+        added = moment - gain[..., None] * np.einsum("jab,rjb->rja", self.bending, change)
         along = (moment * turned).sum(-1)
         on_change = added + (g * along)[..., None] * turned
         on_turned = (g * both)[..., None] * moment + (g * along)[..., None] * change
@@ -443,8 +459,7 @@ class Rotor:
         move, place, velocity, acceleration, turning = self.kinematics(state)
         azimuth = (state.psi[:, None] + 2 * np.pi * np.arange(3) / 3).ravel()
         frame, time = root_axes(azimuth), np.repeat(state.time, 3)
-        bent = self.bent_axes(turning)
-        axes = self.twisted(bent, angle)
+        axes, turned = turned_section(self.bent_axes(turning), angle)
         # AeroDyn's nodes are the aerodynamic centers. The velocity there leaves out the elastic rotation rates.
         center = np.einsum("rjab,jb->rja", axes, self.offset)
         velocity = velocity + np.repeat(state.omega, 3)[:, None, None] * np.cross(self.axis, center)
@@ -462,7 +477,7 @@ class Rotor:
         h = np.zeros(3 * runs)
         h[::3] = state.h
         air = self.model.generalized(force, couple)
-        modal = air + self.bending_forces(state.q.reshape(air.shape), force, h)
+        modal = air + self.bending_forces(state.q.reshape(air.shape), force, h, turned)
         weight = self.model.blade.weight
         torque = ((np.cross(place, force) + couple) @ self.axis @ weight).reshape(runs, 3)
         # Moments at every station from the loads, weight and inertia outboard of it. The couple of the rotary
