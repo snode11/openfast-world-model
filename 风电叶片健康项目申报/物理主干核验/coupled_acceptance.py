@@ -1,10 +1,10 @@
 """Report the blade 1 response from coupled_checks.py without using its pass flags."""
 
+import argparse
 import json
 import math
 from pathlib import Path
 
-SEEDS = (301, 302, 303)
 ROTORS = {"free rotor": "自由", "native rotor motion": "给定原生运动"}
 WINDOWS = ("0.05-10 s", "1-10 s")
 FLAP, EDGE, MOMENT = "tip_flap", "tip_edge", "station_25_moment"
@@ -45,8 +45,11 @@ def row(labels, errors, limits):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("seeds", type=int, nargs="+", help="seeds with a coupled_s<seed>.json next to this script")
+    seeds = parser.parse_args().seeds
     windows, initial, results = [], [], {}
-    for seed in SEEDS:
+    for seed in seeds:
         data = json.loads(Path(__file__).with_name(f"coupled_s{seed}.json").read_text())
         checks = []
         for rotor, name in ROTORS.items():
