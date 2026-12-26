@@ -1,0 +1,6914 @@
+{
+ "commit": "61ddea1b521584941967c23e836c651448e12888",
+ "archive": "/Users/eason/.codex/recovery/wmshaft.W39Cbvu3",
+ "executable": "/var/folders/9w/yltr8zcx3gxb3rs6lr0kxwth0000gn/T/openfast-ig-build/install/bin/FAST.Farm",
+ "compiler": {
+  "command": "gfortran",
+  "flags": "-ffree-line-length-none -cpp -fstack-reuse=none -fdefault-real-8 -fdefault-double-8 -fopenmp -O2 -fno-fast-math -DNDEBUG",
+  "O3": [
+   "Aero",
+   "Blade",
+   "Loads"
+  ]
+ },
+ "definitions": {
+  "target_mps": [
+   11,
+   14
+  ],
+  "controls_mps": [
+   5,
+   8,
+   18
+  ],
+  "samples": 4801,
+  "sample_dt_s": 0.025,
+  "substeps": 4,
+  "midpoint_dt_s": 0.00625,
+  "first_midpoint_s": 0.003125,
+  "thresholds": {
+   "native_each": 0.05,
+   "native_sum": 0.1,
+   "algebra": 0.001,
+   "proxy": 0.2,
+   "detail": 0.2,
+   "candidate": 0.8,
+   "complete": 0.05,
+   "major": 0.2,
+   "interaction": 0.1,
+   "equivalence": {
+    "azimuth_deg": 0.001,
+    "speed_rpm": 1e-05,
+    "tip_m": 1e-06
+   }
+  },
+  "units": "Low-speed shaft Nm, Nms and percent of the window mean native Qa. Positive = excess drive.",
+  "native": "Trapezoidal RtAeroPwr [W] / RotSpeed [rad/s]. Yaw projection reported separately. Endpoint momentum differences.",
+  "scale": "97000 * abs(offset_from_azimuth_error_percent) * mean(GenTq[800:4801]) / 100 from multispeed_checks.json",
+  "reconstruction": "3-point derivative vs 5-point, one-sided ends, zero initial relative velocity, left at 87.5 s for u11. B1 TV check x3. B1 rotary is a sensitivity, outside g. Sum of absolute signed window means.",
+  "g": "Qa_native + QG_native - NTg - Jr*alpha - dHe/dt - NJg*domega_g/dt",
+  "balance": "D = g + aero(model-native) + gravity(model-native) + elastic(dHe/dt-Ie) + shaft(NTg+NJg*domega_g/dt-Ts) + discrete(Jr*deltaOmega/dt-Jr*mean(alpha_mid)). Unfilled = direct D minus this sum.",
+  "phase": "Fit intercept, cos and sin of native azimuth per blade to mass-weighted edge displacement. Rotate native harmonic to model phase at fixed native amplitude and apply native gravity derivative.",
+  "proxy": "Three times B1 nominal-radius 19-node torque difference at native motion, multispeed_checks.load_sources with model flow and static torsion. Original wind-only skew proxy. Other B1 rows are one blade.",
+  "B1": "Sampled motion in pitched root axes. Fixed disk skew from all three model relative flows, same wind times max(t-1e-5,0). Independent displacement+bend, velocity, torsion with center update. Interaction = all minus singles. 19-node trapezoid vs 49-station interpolation and trapezoid at fixed native loads. Line2 approximates a linear force and arm on each reference segment. Pitch shifts are partial sensitivities at fixed motion.",
+  "selection": "Descending absolute signed full-window means, ties g/aero/gravity/elastic/shaft. Candidate if same sign and >=80% of D. Add second only if largest alone fails. No residual top-up.",
+  "replay": "Free row R-Qext, R=-D. Complete Qext=-D_given per midpoint. Components use negative interval means on all four steps. No sample forcing. Ratios are absolute endpoint and L2 over 4801 unwrapped errors.",
+  "gates": "Individual and summed native errors, algebra, proxy and detail are fractions of S. Replay limits apply to both ratios. Controls report comparisons only. Interaction is relative to free endpoint error.",
+  "formulas": "Reconstruction hub = shifted roots - shaft - Jhub*alpha, generator = shaft - NTg - NJg*alpha_g. Mask = 3*(dHe_B1 - dHe_TV), stencil = dHe_5 - dHe_3. Fixed-state pitch probes suppress beta, suppress the center pitch-rate term, or shift beta by -dt*rate/2. No controller response.",
+  "limits": "Only u11/u14 gated. B2/B3 node velocities, rotations and aerodynamic loads incomplete. No identification of native transfer or three-blade torsion from B1. DF/DM excluded."
+ },
+ "seconds": {
+  "native_including_build": 6.993065791670233,
+  "build": 6.890846749767661,
+  "baselines": 173.83506825007498,
+  "model_including_B1": 383.64783551730216,
+  "replay_wall": 176.2620656490326,
+  "wall_including_gaps": 417.38362093502656,
+  "within_stage_limits": true,
+  "cli_through_serialization": 0.012968167196959257,
+  "wall_through_report_including_gaps": 475.1558792167343
+ },
+ "conditions": {
+  "5": {
+   "S_Nm": 281.04666196053,
+   "offset_percent": 0.05916972562648457,
+   "Jr": 36866459.58082861,
+   "max_yaw_projection_rad_s": 2.3877962409714766e-05,
+   "speed_integral_minus_azimuth_deg": {
+    "max_abs": 0.00015120762499698515,
+    "end": -5.1525430535548367e-05
+   },
+   "windows": {
+    "0-120": {
+     "native": {
+      "qa": {
+       "Nm": 476672.5572947282,
+       "Nms": 57200706.87536738,
+       "percent": 100.0
+      },
+      "gravity": {
+       "Nm": 539.0046833680735,
+       "Nms": 64680.56200416883,
+       "percent": 0.11307650820661891
+      },
+      "root": {
+       "Nm": 476287.4117721373,
+       "Nms": 57154489.41265647,
+       "percent": 99.91920123852384
+      },
+      "shaft": {
+       "Nm": 476284.9941310243,
+       "Nms": 57154199.29572292,
+       "percent": 99.91869404735539
+      },
+      "NTg": {
+       "Nm": 476185.69446754945,
+       "Nms": 57142283.336105935,
+       "percent": 99.89786220756197
+      },
+      "Jr_alpha": {
+       "Nm": 762.9148933956244,
+       "Nms": 91549.78720747493,
+       "percent": 0.16005009764468392
+      },
+      "NJg_alpha": {
+       "Nm": 99.53616407684895,
+       "Nms": 11944.339689221875,
+       "percent": 0.02088145469119285
+      },
+      "elastic": {
+       "Nm": 156.99437520327774,
+       "Nms": 18839.32502439333,
+       "percent": 0.032935475894452976
+      },
+      "g": {
+       "Nm": 6.422077871053864,
+       "Nms": 770.6493445264638,
+       "percent": 0.0013472724143175443
+      },
+      "rigid_combined": {
+       "Nm": 866.912589142439,
+       "Nms": 104029.51069709269,
+       "percent": 0.18186752643417317
+      },
+      "relative_gen": {
+       "Nm": -4.461531669969437,
+       "Nms": -535.3838003963325,
+       "percent": -0.0009359740982971792
+      },
+      "yaw_correction": {
+       "Nm": 0.03917186208676867,
+       "Nms": 4.70062345041224,
+       "percent": 8.21777161015556e-06
+      },
+      "rotary_B1": {
+       "Nm": 0.2483126852680016,
+       "Nms": 29.797522232160194,
+       "percent": 5.2092926573591076e-05
+      },
+      "omit_pitch_rate": {
+       "Nm": 0.0,
+       "Nms": 0.0,
+       "percent": 0.0
+      },
+      "flap": {
+       "Nm": 156.1141522576694,
+       "Nms": 18733.69827092033,
+       "percent": 0.032750816020051164
+      },
+      "edge": {
+       "Nm": 497.8532630011252,
+       "Nms": 59742.39156013503,
+       "percent": 0.10444344978167075
+      },
+      "axial": {
+       "Nm": -114.96273189072114,
+       "Nms": -13795.527826886539,
+       "percent": -0.02411775759510303
+      }
+     },
+     "conservative_Nm": 1.8221989854473504,
+     "within_limits": true,
+     "status": "control",
+     "pitch_max_deg": 0.0,
+     "balance": {
+      "g": {
+       "Nm": 6.422077871053864,
+       "Nms": 770.6493445264638,
+       "percent": 0.0013472724143175443
+      },
+      "aero": {
+       "Nm": 242.79409696174008,
+       "Nms": 29135.291635408812,
+       "percent": 0.05093519508227525
+      },
+      "gravity": {
+       "Nm": -0.08276627129987353,
+       "Nms": -9.931952555984825,
+       "percent": -1.7363338844090176e-05
+      },
+      "elastic": {
+       "Nm": -13.548909055451851,
+       "Nms": -1625.8690866542222,
+       "percent": -0.002842393346985679
+      },
+      "shaft": {
+       "Nm": -0.029105807321291952,
+       "Nms": -3.492696878555034,
+       "percent": -6.10603796586841e-06
+      },
+      "discrete": {
+       "Nm": -4.946561678783231e-14,
+       "Nms": -5.935874014539878e-12,
+       "percent": -1.0377273881375882e-17
+      },
+      "D": {
+       "Nm": 235.55539369872088,
+       "Nms": 28266.647243846506,
+       "percent": 0.04941660477279715
+      },
+      "unfilled": {
+       "Nm": -3.52458802884333e-14,
+       "Nms": -4.229505634611996e-12,
+       "percent": -7.3941492433433e-18
+      }
+     },
+     "algebra_passed": true,
+     "diagnostics": {
+      "model_aero": {
+       "Nm": 476915.35139168997,
+       "Nms": 57229842.1670028,
+       "percent": 100.05093519508229
+      },
+      "model_gravity": {
+       "Nm": 538.9219170967737,
+       "Nms": 64670.63005161285,
+       "percent": 0.11305914486777482
+      },
+      "model_elastic": {
+       "Nm": 170.54328425872973,
+       "Nms": 20465.194111047567,
+       "percent": 0.03577786924143868
+      },
+      "model_shaft": {
+       "Nm": 476285.2597374336,
+       "Nms": 57154231.168492034,
+       "percent": 99.91874976829112
+      },
+      "aero_sample_minus_mid": {
+       "Nm": -0.21137015127126385,
+       "Nms": -25.364418152551664,
+       "percent": -4.434284039149605e-05
+      },
+      "gravity_sample_minus_mid": {
+       "Nm": 0.008652262271856878,
+       "Nms": 1.0382714726228255,
+       "percent": 1.8151374857745707e-06
+      },
+      "free_minus_given_aero": {
+       "Nm": -175.5717172459953,
+       "Nms": -21068.606069519436,
+       "percent": -0.03683277221630335
+      },
+      "free_minus_given_gravity": {
+       "Nm": -0.054759834703216145,
+       "Nms": -6.571180164385939,
+       "percent": -1.1487935243009588e-05
+      },
+      "free_minus_given_elastic_reaction": {
+       "Nm": 19.417939329837214,
+       "Nms": 2330.1527195804656,
+       "percent": 0.0040736432237761565
+      },
+      "free_minus_given_shaft_reaction": {
+       "Nm": -10.811401249190444,
+       "Nms": -1297.3681499028532,
+       "percent": -0.0022680981071259198
+      },
+      "free_minus_given_rigid_reaction": {
+       "Nm": -68.53545470218528,
+       "Nms": -8224.254564262234,
+       "percent": -0.014377889738638674
+      },
+      "flap": {
+       "Nm": -1.092855974250524,
+       "Nms": -131.14271691006286,
+       "percent": -0.00022926765082782134
+      },
+      "edge": {
+       "Nm": -0.13394266229888294,
+       "Nms": -16.073119475865955,
+       "percent": -2.8099511970869714e-05
+      },
+      "axial": {
+       "Nm": 1.1440323652495417,
+       "Nms": 137.283883829945,
+       "percent": 0.0002400038239546026
+      },
+      "modal_minus_geometric_gravity": {
+       "Nm": 0.24939512001401123,
+       "Nms": 29.92741440168135,
+       "percent": 5.23200079797775e-05
+      }
+     },
+     "edge_1P": {
+      "phase_shift_deg": [
+       -0.007838794084545643,
+       -0.010729178562720272,
+       -0.010340714904021211
+      ],
+      "phase_only_Nm": 3.5423952524805684
+     },
+     "B1_proxy_inputs": {
+      "native_flow_angle": {
+       "Nm": 99.30759418589851,
+       "Nms": 11916.91130230782,
+       "percent": 0.02083350355839686
+      },
+      "model_flow": {
+       "Nm": 103.95930466536224,
+       "Nms": 12475.116559843469,
+       "percent": 0.02180937481598796
+      },
+      "static_angle": {
+       "Nm": 100.6967081667367,
+       "Nms": 12083.604980008406,
+       "percent": 0.021124922470515877
+      },
+      "both": {
+       "Nm": 105.75768645844758,
+       "Nms": 12690.922375013712,
+       "percent": 0.022186653047252574
+      }
+     },
+     "proxy_test": {
+      "f_proxy": {
+       "Nm": 317.27305937534277,
+       "Nms": 38072.76712504114,
+       "percent": 0.06655995914175773
+      },
+      "g_plus_f": {
+       "Nm": 323.6951372463966,
+       "Nms": 38843.41646956759,
+       "percent": 0.06790723155607527
+      },
+      "extra": {
+       "Nm": -88.13974354767575,
+       "Nms": -10576.769225721091,
+       "percent": -0.01849062678327812
+      },
+      "aero_minus_proxy": {
+       "Nm": -74.47896241360264,
+       "Nms": -8937.475489632317,
+       "percent": -0.015624764059482465
+      },
+      "within_20pct_S": false,
+      "zero_pitch_status": "control",
+      "exceeds_budget_and_reconstruction": true
+     },
+     "reconstruction": {
+      "hub": {
+       "Nm": 0.018667277797596166,
+       "Nms": 2.24007333571154,
+       "percent": 3.916163729571309e-06
+      },
+      "generator": {
+       "Nm": -0.23650060205308313,
+       "Nms": -28.380072246369977,
+       "percent": -4.9614897781257014e-05
+      },
+      "mask_x3": {
+       "Nm": -0.33028344325808046,
+       "Nms": -39.63401319096966,
+       "percent": -6.92893765759343e-05
+      },
+      "stencil": {
+       "Nm": -1.2367476623385907,
+       "Nms": -148.40971948063086,
+       "percent": -0.0002594543452128933
+      }
+     },
+     "threshold_Nm": 56.209332392106006
+    },
+    "0-20": {
+     "native": {
+      "qa": {
+       "Nm": 458628.3856810187,
+       "Nms": 9172567.713620374,
+       "percent": 100.0
+      },
+      "gravity": {
+       "Nm": 495.40999694167505,
+       "Nms": 9908.199938833503,
+       "percent": 0.10801991599495946
+      },
+      "root": {
+       "Nm": 479320.15771402535,
+       "Nms": 9586403.154280508,
+       "percent": 104.51166405722607
+      },
+      "shaft": {
+       "Nm": 479385.7133807082,
+       "Nms": 9587714.267614163,
+       "percent": 104.52595791009901
+      },
+      "NTg": {
+       "Nm": 482230.3785638694,
+       "Nms": 9644607.57127739,
+       "percent": 105.14621284240923
+      },
+      "Jr_alpha": {
+       "Nm": -20941.523391293293,
+       "Nms": -418830.4678258659,
+       "percent": -4.566120206492923
+      },
+      "NJg_alpha": {
+       "Nm": -2843.0641161624703,
+       "Nms": -56861.282323249405,
+       "percent": -0.619905833334061
+      },
+      "elastic": {
+       "Nm": 629.5839082197818,
+       "Nms": 12591.678164395636,
+       "percent": 0.1372753906814797
+      },
+      "g": {
+       "Nm": 48.42071332699768,
+       "Nms": 968.4142665399536,
+       "percent": 0.01055772273124735
+      },
+      "rigid_combined": {
+       "Nm": -23796.19328563646,
+       "Nms": -475923.86571272917,
+       "percent": -5.188556580574798
+      },
+      "relative_gen": {
+       "Nm": 11.60577818070562,
+       "Nms": 232.11556361411243,
+       "percent": 0.002530540747815285
+      },
+      "yaw_correction": {
+       "Nm": -0.005835445963966777,
+       "Nms": -0.11670891927933554,
+       "percent": -1.2723691219638979e-06
+      },
+      "rotary_B1": {
+       "Nm": -2.5312479632943905,
+       "Nms": -50.62495926588782,
+       "percent": -0.0005519169860225142
+      },
+      "omit_pitch_rate": {
+       "Nm": 0.0,
+       "Nms": 0.0,
+       "percent": 0.0
+      },
+      "flap": {
+       "Nm": 150.4091953798914,
+       "Nms": 3008.183907597828,
+       "percent": 0.03279543963606795
+      },
+      "edge": {
+       "Nm": 454.3882679235227,
+       "Nms": 9087.765358470455,
+       "percent": 0.099075478559575
+      },
+      "axial": {
+       "Nm": -109.38746636173899,
+       "Nms": -2187.7493272347797,
+       "percent": -0.0238510022006835
+      }
+     },
+     "conservative_Nm": 19.655759607779622,
+     "within_limits": false,
+     "status": "control",
+     "pitch_max_deg": 0.0,
+     "balance": {
+      "g": {
+       "Nm": 48.42071332699768,
+       "Nms": 968.4142665399536,
+       "percent": 0.01055772273124735
+      },
+      "aero": {
+       "Nm": 295.75654633394095,
+       "Nms": 5915.130926678819,
+       "percent": 0.06448718735426093
+      },
+      "gravity": {
+       "Nm": -1.6182033094807913,
+       "Nms": -32.364066189615826,
+       "percent": -0.00035283540225664755
+      },
+      "elastic": {
+       "Nm": -138.58842207709395,
+       "Nms": -2771.768441541879,
+       "percent": -0.030218021039256776
+      },
+      "shaft": {
+       "Nm": 0.02037659931734197,
+       "Nms": 0.4075319863468394,
+       "percent": 4.4429433400823404e-06
+      },
+      "discrete": {
+       "Nm": 9.776357501323219e-13,
+       "Nms": 1.9552715002646438e-11,
+       "percent": 2.1316512031426654e-16
+      },
+      "D": {
+       "Nm": 203.991010873684,
+       "Nms": 4079.8202174736803,
+       "percent": 0.04447849658733554
+      },
+      "unfilled": {
+       "Nm": 1.7994494783124537e-12,
+       "Nms": 3.598898956624908e-11,
+       "percent": 3.9235458041709425e-16
+      }
+     },
+     "algebra_passed": true,
+     "diagnostics": {
+      "model_aero": {
+       "Nm": 458924.14222735266,
+       "Nms": 9178482.844547054,
+       "percent": 100.06448718735426
+      },
+      "model_gravity": {
+       "Nm": 493.7917936321942,
+       "Nms": 9875.835872643884,
+       "percent": 0.10766708059270279
+      },
+      "model_elastic": {
+       "Nm": 768.1723302968769,
+       "Nms": 15363.446605937539,
+       "percent": 0.1674934117207367
+      },
+      "model_shaft": {
+       "Nm": 479387.2940711076,
+       "Nms": 9587745.881422153,
+       "percent": 104.52630256613182
+      },
+      "aero_sample_minus_mid": {
+       "Nm": -10.364216214990702,
+       "Nms": -207.28432429981405,
+       "percent": -0.002259828771740948
+      },
+      "gravity_sample_minus_mid": {
+       "Nm": 0.04049051550850885,
+       "Nms": 0.8098103101701771,
+       "percent": 8.828610869426314e-06
+      },
+      "free_minus_given_aero": {
+       "Nm": -62.763907860536946,
+       "Nms": -1255.278157210739,
+       "percent": -0.013685133720482353
+      },
+      "free_minus_given_gravity": {
+       "Nm": -0.05256217008289812,
+       "Nms": -1.0512434016579624,
+       "percent": -1.1460731983444154e-05
+      },
+      "free_minus_given_elastic_reaction": {
+       "Nm": 94.6616572987775,
+       "Nms": 1893.2331459755499,
+       "percent": 0.020640165383181443
+      },
+      "free_minus_given_shaft_reaction": {
+       "Nm": -25.23237904310931,
+       "Nms": -504.64758086218626,
+       "percent": -0.005501704611161753
+      },
+      "free_minus_given_rigid_reaction": {
+       "Nm": -210.60381910379235,
+       "Nms": -4212.076382075847,
+       "percent": -0.04592036290799273
+      },
+      "flap": {
+       "Nm": -1.1171129947359901,
+       "Nms": -22.342259894719803,
+       "percent": -0.0002435769415094501
+      },
+      "edge": {
+       "Nm": -1.6923971100450148,
+       "Nms": -33.8479422009003,
+       "percent": -0.0003690127263998213
+      },
+      "axial": {
+       "Nm": 1.191306795300238,
+       "Nms": 23.826135906004765,
+       "percent": 0.0002597542656526292
+      },
+      "modal_minus_geometric_gravity": {
+       "Nm": 0.2493385288344605,
+       "Nms": 4.98677057668921,
+       "percent": 5.436613533290508e-05
+      }
+     },
+     "edge_1P": {
+      "phase_shift_deg": [
+       0.0064200557783963795,
+       -0.009195078356994481,
+       -0.011150851621585826
+      ],
+      "phase_only_Nm": 1.722786539252224
+     },
+     "B1_proxy_inputs": {
+      "native_flow_angle": {
+       "Nm": 114.28932977477908,
+       "Nms": 2285.7865954955814,
+       "percent": 0.02491981162593556
+      },
+      "model_flow": {
+       "Nm": 111.29126792989813,
+       "Nms": 2225.825358597963,
+       "percent": 0.024266109862485154
+      },
+      "static_angle": {
+       "Nm": 113.7723162662562,
+       "Nms": 2275.4463253251242,
+       "percent": 0.024807081248866734
+      },
+      "both": {
+       "Nm": 113.22833057696775,
+       "Nms": 2264.566611539355,
+       "percent": 0.024688469818289736
+      }
+     },
+     "proxy_test": {
+      "f_proxy": {
+       "Nm": 339.6849917309033,
+       "Nms": 6793.699834618066,
+       "percent": 0.07406540945486921
+      },
+      "g_plus_f": {
+       "Nm": 388.10570505790093,
+       "Nms": 7762.114101158019,
+       "percent": 0.08462313218611656
+      },
+      "extra": {
+       "Nm": -184.1146941842169,
+       "Nms": -3682.2938836843377,
+       "percent": -0.04014463559878101
+      },
+      "aero_minus_proxy": {
+       "Nm": -43.92844539696227,
+       "Nms": -878.5689079392453,
+       "percent": -0.00957822210060827
+      },
+      "within_20pct_S": false,
+      "zero_pitch_status": "not applicable",
+      "exceeds_budget_and_reconstruction": true
+     },
+     "reconstruction": {
+      "hub": {
+       "Nm": 0.2946229372146515,
+       "Nms": 5.892458744293029,
+       "percent": 6.424001357377062e-05
+      },
+      "generator": {
+       "Nm": -1.6010669987552808,
+       "Nms": -32.02133997510561,
+       "percent": -0.00034909897615208695
+      },
+      "mask_x3": {
+       "Nm": -16.657642623252688,
+       "Nms": -333.15285246505374,
+       "percent": -0.0036320566156230615
+      },
+      "stencil": {
+       "Nm": -1.1024270485570014,
+       "Nms": -22.048540971140028,
+       "percent": -0.00024037479645312493
+      }
+     },
+     "threshold_Nm": 56.209332392106006
+    },
+    "20-120": {
+     "native": {
+      "qa": {
+       "Nm": 480281.3916174701,
+       "Nms": 48028139.16174701,
+       "percent": 100.0
+      },
+      "gravity": {
+       "Nm": 547.7236206533531,
+       "Nms": 54772.362065335314,
+       "percent": 0.11404223236897731
+      },
+      "root": {
+       "Nm": 475680.86258375965,
+       "Nms": 47568086.258375965,
+       "percent": 99.04211799290891
+      },
+      "shaft": {
+       "Nm": 475664.8502810875,
+       "Nms": 47566485.02810875,
+       "percent": 99.03878405098412
+      },
+      "NTg": {
+       "Nm": 474976.75764828554,
+       "Nms": 47497675.764828555,
+       "percent": 98.8955154078904
+      },
+      "Jr_alpha": {
+       "Nm": 5103.802550333408,
+       "Nms": 510380.2550333409,
+       "percent": 1.0626692267100026
+      },
+      "NJg_alpha": {
+       "Nm": 688.0562201247127,
+       "Nms": 68805.62201247127,
+       "percent": 0.1432610615638278
+      },
+      "elastic": {
+       "Nm": 62.47646859997702,
+       "Nms": 6247.6468599977015,
+       "percent": 0.013008305066655106
+      },
+      "g": {
+       "Nm": -1.9776492201348865,
+       "Nms": -197.76492201348867,
+       "percent": -0.00041176886189045307
+      },
+      "rigid_combined": {
+       "Nm": 5799.53376409822,
+       "Nms": 579953.376409822,
+       "percent": 1.207528308470751
+      },
+      "relative_gen": {
+       "Nm": -7.674993640104399,
+       "Nms": -767.49936401044,
+       "percent": -0.0015980201969218299
+      },
+      "yaw_correction": {
+       "Nm": 0.04817332369691576,
+       "Nms": 4.817332369691576,
+       "percent": 1.0030229056903455e-05
+      },
+      "rotary_B1": {
+       "Nm": 0.80422481498048,
+       "Nms": 80.42248149804801,
+       "percent": 0.00016744867259421562
+      },
+      "omit_pitch_rate": {
+       "Nm": 0.0,
+       "Nms": 0.0,
+       "percent": 0.0
+      },
+      "flap": {
+       "Nm": 157.255143633225,
+       "Nms": 15725.514363322502,
+       "percent": 0.0327422936590627
+      },
+      "edge": {
+       "Nm": 506.54626201664576,
+       "Nms": 50654.62620166458,
+       "percent": 0.10546864210389706
+      },
+      "axial": {
+       "Nm": -116.07778499651756,
+       "Nms": -11607.778499651758,
+       "percent": -0.024168703393982437
+      }
+     },
+     "conservative_Nm": 4.271736709208899,
+     "within_limits": true,
+     "status": "control",
+     "pitch_max_deg": 0.0,
+     "balance": {
+      "g": {
+       "Nm": -1.9776492201348865,
+       "Nms": -197.76492201348867,
+       "percent": -0.00041176886189045307
+      },
+      "aero": {
+       "Nm": 232.20160708729992,
+       "Nms": 23220.160708729993,
+       "percent": 0.04834699222997206
+      },
+      "gravity": {
+       "Nm": 0.2243211363363098,
+       "Nms": 22.43211363363098,
+       "percent": 4.6706189382197624e-05
+      },
+      "elastic": {
+       "Nm": 11.458993548876586,
+       "Nms": 1145.8993548876585,
+       "percent": 0.0023858916353776487
+      },
+      "shaft": {
+       "Nm": -0.03900228864901874,
+       "Nms": -3.900228864901874,
+       "percent": -8.120716173838963e-06
+      },
+      "discrete": {
+       "Nm": -2.5488589017186314e-13,
+       "Nms": -2.5488589017186316e-11,
+       "percent": -5.3070115690610014e-17
+      },
+      "D": {
+       "Nm": 241.86827026372828,
+       "Nms": 24186.82702637283,
+       "percent": 0.05035970047666748
+      },
+      "unfilled": {
+       "Nm": -4.021849520086107e-13,
+       "Nms": -4.021849520086107e-11,
+       "percent": -8.373944088363497e-17
+      }
+     },
+     "algebra_passed": true,
+     "diagnostics": {
+      "model_aero": {
+       "Nm": 480513.5932245574,
+       "Nms": 48051359.32245574,
+       "percent": 100.04834699222998
+      },
+      "model_gravity": {
+       "Nm": 547.9479417896895,
+       "Nms": 54794.79417896895,
+       "percent": 0.11408893855835953
+      },
+      "model_elastic": {
+       "Nm": 51.01747505110045,
+       "Nms": 5101.747505110045,
+       "percent": 0.010622413431277462
+      },
+      "model_shaft": {
+       "Nm": 475664.85287069884,
+       "Nms": 47566485.28706989,
+       "percent": 99.0387845901704
+      },
+      "aero_sample_minus_mid": {
+       "Nm": 1.8191990614726237,
+       "Nms": 181.9199061472624,
+       "percent": 0.0003787777526308081
+      },
+      "gravity_sample_minus_mid": {
+       "Nm": 0.0022846116245264837,
+       "Nms": 0.2284611624526484,
+       "percent": 4.7568189490591574e-07
+      },
+      "free_minus_given_aero": {
+       "Nm": -198.13327912308694,
+       "Nms": -19813.327912308694,
+       "percent": -0.04125358229179411
+      },
+      "free_minus_given_gravity": {
+       "Nm": -0.0551993676272797,
+       "Nms": -5.519936762727971,
+       "percent": -1.1493130608575475e-05
+      },
+      "free_minus_given_elastic_reaction": {
+       "Nm": 4.369195736049111,
+       "Nms": 436.91957360491114,
+       "percent": 0.0009097158066721532
+      },
+      "free_minus_given_shaft_reaction": {
+       "Nm": -7.92720569040667,
+       "Nms": -792.7205690406671,
+       "percent": -0.001650533589009098
+      },
+      "free_minus_given_rigid_reaction": {
+       "Nm": -40.12178182186381,
+       "Nms": -4012.178182186381,
+       "percent": -0.00835380727259565
+      },
+      "flap": {
+       "Nm": -1.0880045701534309,
+       "Nms": -108.80045701534308,
+       "percent": -0.00022653481670178768
+      },
+      "edge": {
+       "Nm": 0.17774822725034334,
+       "Nms": 17.774822725034333,
+       "percent": 3.700918468894471e-05
+      },
+      "axial": {
+       "Nm": 1.1345774792394023,
+       "Nms": 113.45774792394025,
+       "percent": 0.00023623182139504163
+      },
+      "modal_minus_geometric_gravity": {
+       "Nm": 0.2494064382499214,
+       "Nms": 24.940643824992144,
+       "percent": 5.1929232029994255e-05
+      }
+     },
+     "edge_1P": {
+      "phase_shift_deg": [
+       -0.010786706106296728,
+       -0.010680577095824224,
+       -0.010526216412363043
+      ],
+      "phase_only_Nm": 3.919244512314018
+     },
+     "B1_proxy_inputs": {
+      "native_flow_angle": {
+       "Nm": 96.31124706812241,
+       "Nms": 9631.124706812243,
+       "percent": 0.020053087366922486
+      },
+      "model_flow": {
+       "Nm": 102.49291201245506,
+       "Nms": 10249.291201245507,
+       "percent": 0.021340179694925104
+      },
+      "static_angle": {
+       "Nm": 98.0815865468328,
+       "Nms": 9808.15865468328,
+       "percent": 0.02042169200362272
+      },
+      "both": {
+       "Nm": 104.26355763474356,
+       "Nms": 10426.355763474357,
+       "percent": 0.021708848074169486
+      }
+     },
+     "proxy_test": {
+      "f_proxy": {
+       "Nm": 312.79067290423063,
+       "Nms": 31279.067290423063,
+       "percent": 0.06512654422250845
+      },
+      "g_plus_f": {
+       "Nm": 310.8130236840958,
+       "Nms": 31081.302368409582,
+       "percent": 0.06471477536061801
+      },
+      "extra": {
+       "Nm": -68.94475342036753,
+       "Nms": -6894.475342036753,
+       "percent": -0.01435507488395053
+      },
+      "aero_minus_proxy": {
+       "Nm": -80.58906581693073,
+       "Nms": -8058.906581693072,
+       "percent": -0.016779551992536394
+      },
+      "within_20pct_S": false,
+      "zero_pitch_status": "not applicable",
+      "exceeds_budget_and_reconstruction": true
+     },
+     "reconstruction": {
+      "hub": {
+       "Nm": -0.03652385408581488,
+       "Nms": -3.6523854085814875,
+       "percent": -7.604678158112993e-06
+      },
+      "generator": {
+       "Nm": 0.03641267728735643,
+       "Nms": 3.641267728735643,
+       "percent": 7.5815298953656005e-06
+      },
+      "mask_x3": {
+       "Nm": 2.93518839274082,
+       "Nms": 293.518839274082,
+       "percent": 0.0006111393120719968
+      },
+      "stencil": {
+       "Nm": -1.2636117850949085,
+       "Nms": -126.36117850949084,
+       "percent": -0.000263098218492158
+      }
+     },
+     "threshold_Nm": 56.209332392106006
+    }
+   },
+   "input": "/Users/eason/.codex/recovery/wmshaft.W39Cbvu3/multispeed/u5/FarmInputs/Case.T1.out",
+   "channels": {
+    "validated": 1173,
+    "invalid_ignored": 308,
+    "samples": 4801,
+    "dt_s": 0.025,
+    "start_s": 0.0,
+    "end_s": 120.0,
+    "finite": true
+   },
+   "seed": 4005,
+   "preparation_s": 1.5460830410011113,
+   "seconds": {
+    "official_given": 68.15446729213,
+    "diag_given": 68.56101262476295,
+    "diag_free": 68.95064441580325,
+    "official_free": 64.32102541718632
+   },
+   "equivalence": {
+    "given": {
+     "max_abs": {
+      "azimuth_deg": 0.0,
+      "speed_rpm": 0.0,
+      "tip_m": 0.0
+     },
+     "passed": true
+    },
+    "free": {
+     "max_abs": {
+      "azimuth_deg": 0.0,
+      "speed_rpm": 0.0,
+      "tip_m": 0.0
+     },
+     "passed": true
+    }
+   },
+   "model_status": "passed",
+   "midpoints": 19200,
+   "max_free_row_Nm": 3.4365803003311157e-07,
+   "midpoint_angle_gap_deg": 0.00010029527187538356,
+   "max_interval_unfilled_Nm": 3.2741809263825417e-10,
+   "rank": [
+    "aero",
+    "elastic",
+    "g",
+    "gravity",
+    "shaft"
+   ],
+   "largest_fraction_of_D": 1.0307303651568158,
+   "candidates": [
+    "aero"
+   ],
+   "eligible": false,
+   "B1_detail_status": "not run",
+   "B1_s": 3.2700673332437873,
+   "replay": {
+    "status": "not run",
+    "reason": "control"
+   }
+  },
+  "8": {
+   "S_Nm": 663.0222223950619,
+   "offset_percent": -0.035227079598949496,
+   "Jr": 36866459.58082861,
+   "max_yaw_projection_rad_s": 3.559784042005692e-05,
+   "speed_integral_minus_azimuth_deg": {
+    "max_abs": 0.0005036868750032397,
+    "end": -1.4998922779341228e-06
+   },
+   "windows": {
+    "0-120": {
+     "native": {
+      "qa": {
+       "Nm": 1876023.7807421668,
+       "Nms": 225122853.68906003,
+       "percent": 100.00000000000001
+      },
+      "gravity": {
+       "Nm": 1872.0415009902053,
+       "Nms": 224644.98011882466,
+       "percent": 0.09978772765074513
+      },
+      "root": {
+       "Nm": 1894760.7968572997,
+       "Nms": 227371295.622876,
+       "percent": 100.99876218561155
+      },
+      "shaft": {
+       "Nm": 1894811.9908633835,
+       "Nms": 227377438.90360606,
+       "percent": 101.00149104260203
+      },
+      "NTg": {
+       "Nm": 1897055.9428544864,
+       "Nms": 227646713.1425384,
+       "percent": 101.12110317194376
+      },
+      "Jr_alpha": {
+       "Nm": -16354.154636220168,
+       "Nms": -1962498.5563464202,
+       "percent": -0.8717455932115297
+      },
+      "NJg_alpha": {
+       "Nm": -2243.1179484052395,
+       "Nms": -269174.15380862873,
+       "percent": -0.11956767133931788
+      },
+      "elastic": {
+       "Nm": 237.40278309141306,
+       "Nms": 28488.33397096957,
+       "percent": 0.012654572160993343
+      },
+      "g": {
+       "Nm": -800.2508097953544,
+       "Nms": -96030.09717544254,
+       "percent": -0.042656751903153926
+      },
+      "rigid_combined": {
+       "Nm": -18583.491634065358,
+       "Nms": -2230018.996087843,
+       "percent": -0.990578681615305
+      },
+      "relative_gen": {
+       "Nm": -13.780950560056342,
+       "Nms": -1653.714067206761,
+       "percent": -0.0007345829355427739
+      },
+      "yaw_correction": {
+       "Nm": 0.002238286561114364,
+       "Nms": 0.2685943873337237,
+       "percent": 1.1931013796791444e-07
+      },
+      "rotary_B1": {
+       "Nm": -0.199106345928764,
+       "Nms": -23.89276151145168,
+       "percent": -1.0613210129457755e-05
+      },
+      "omit_pitch_rate": {
+       "Nm": 0.0,
+       "Nms": 0.0,
+       "percent": 0.0
+      },
+      "flap": {
+       "Nm": 152.0602242234612,
+       "Nms": 18247.226906815347,
+       "percent": 0.008105452915064074
+      },
+      "edge": {
+       "Nm": 1955.6450134401166,
+       "Nms": 234677.401612814,
+       "percent": 0.10424414836929471
+      },
+      "axial": {
+       "Nm": -235.66373667337263,
+       "Nms": -28279.648400804715,
+       "percent": -0.012561873633613673
+      }
+     },
+     "conservative_Nm": 2.2551198608770155,
+     "within_limits": true,
+     "status": "control",
+     "pitch_max_deg": 0.0,
+     "balance": {
+      "g": {
+       "Nm": -800.2508097953544,
+       "Nms": -96030.09717544254,
+       "percent": -0.042656751903153926
+      },
+      "aero": {
+       "Nm": 158.24463955371465,
+       "Nms": 18989.35674644576,
+       "percent": 0.008435108402043394
+      },
+      "gravity": {
+       "Nm": 14.572000259049695,
+       "Nms": 1748.6400310859635,
+       "percent": 0.0007767492293346579
+      },
+      "elastic": {
+       "Nm": -8.586876015320746,
+       "Nms": -1030.4251218384895,
+       "percent": -0.0004577167999396961
+      },
+      "shaft": {
+       "Nm": -0.06168536264383723,
+       "Nms": -7.402243517260468,
+       "percent": -3.2880906562620494e-06
+      },
+      "discrete": {
+       "Nm": 9.757883390193457e-13,
+       "Nms": 1.1709460068232149e-10,
+       "percent": 5.2013644445024985e-17
+      },
+      "D": {
+       "Nm": -636.0827313605488,
+       "Nms": -76329.92776326586,
+       "percent": -0.033905899162371515
+      },
+      "unfilled": {
+       "Nm": 4.916908361944176e-12,
+       "Nms": 5.900290034333012e-10,
+       "percent": 2.620920061044757e-16
+      }
+     },
+     "algebra_passed": true,
+     "diagnostics": {
+      "model_aero": {
+       "Nm": 1876182.0253817204,
+       "Nms": 225141843.04580647,
+       "percent": 100.00843510840204
+      },
+      "model_gravity": {
+       "Nm": 1886.6135012492553,
+       "Nms": 226393.62014991065,
+       "percent": 0.1005644768800798
+      },
+      "model_elastic": {
+       "Nm": 245.98965910673374,
+       "Nms": 29518.75909280805,
+       "percent": 0.013112288960933038
+      },
+      "model_shaft": {
+       "Nm": 1894812.886591444,
+       "Nms": 227377546.3909733,
+       "percent": 101.0015387886951
+      },
+      "aero_sample_minus_mid": {
+       "Nm": 23.17580039497261,
+       "Nms": 2781.096047396714,
+       "percent": 0.0012353681564635669
+      },
+      "gravity_sample_minus_mid": {
+       "Nm": 0.014829453086704199,
+       "Nms": 1.779534370404504,
+       "percent": 7.904725536494837e-07
+      },
+      "free_minus_given_aero": {
+       "Nm": 557.255843896543,
+       "Nms": 66870.70126758516,
+       "percent": 0.029704092752816227
+      },
+      "free_minus_given_gravity": {
+       "Nm": -0.40095378817312516,
+       "Nms": -48.11445458077502,
+       "percent": -2.1372532282853327e-05
+      },
+      "free_minus_given_elastic_reaction": {
+       "Nm": -1.6507307665873456,
+       "Nms": -198.0876919904815,
+       "percent": -8.799092972767681e-05
+      },
+      "free_minus_given_shaft_reaction": {
+       "Nm": 10.035931892795645,
+       "Nms": 1204.3118271354776,
+       "percent": 0.0005349576053255235
+      },
+      "free_minus_given_rigid_reaction": {
+       "Nm": 70.84264012441116,
+       "Nms": 8501.11681492934,
+       "percent": 0.0037762122661571685
+      },
+      "flap": {
+       "Nm": -3.250276409332562,
+       "Nms": -390.0331691199074,
+       "percent": -0.00017325347592591454
+      },
+      "edge": {
+       "Nm": 12.90247034839989,
+       "Nms": 1548.2964418079869,
+       "percent": 0.0006877562257390785
+      },
+      "axial": {
+       "Nm": 4.919806319982345,
+       "Nms": 590.3767583978814,
+       "percent": 0.000262246479521493
+      },
+      "modal_minus_geometric_gravity": {
+       "Nm": 0.435785202041689,
+       "Nms": 52.29422424500269,
+       "percent": 2.3229193921480552e-05
+      }
+     },
+     "edge_1P": {
+      "phase_shift_deg": [
+       -0.07118223823602636,
+       -0.08708613666661415,
+       -0.08659324362907238
+      ],
+      "phase_only_Nm": 30.233390797019027
+     },
+     "B1_proxy_inputs": {
+      "native_flow_angle": {
+       "Nm": 584.4208186211098,
+       "Nms": 70130.49823453318,
+       "percent": 0.031152100768675185
+      },
+      "model_flow": {
+       "Nm": 128.93432253678077,
+       "Nms": 15472.118704413693,
+       "percent": 0.006872744570741717
+      },
+      "static_angle": {
+       "Nm": 593.3248178506656,
+       "Nms": 71198.97814207987,
+       "percent": 0.031626721576841765
+      },
+      "both": {
+       "Nm": 137.86352144741787,
+       "Nms": 16543.622573690143,
+       "percent": 0.0073487086284630245
+      }
+     },
+     "proxy_test": {
+      "f_proxy": {
+       "Nm": 413.5905643422536,
+       "Nms": 49630.86772107043,
+       "percent": 0.02204612588538907
+      },
+      "g_plus_f": {
+       "Nm": -386.66024545310074,
+       "Nms": -46399.22945437209,
+       "percent": -0.020610626017764845
+      },
+      "extra": {
+       "Nm": -249.42248590744808,
+       "Nms": -29930.698308893774,
+       "percent": -0.013295273144606672
+      },
+      "aero_minus_proxy": {
+       "Nm": -255.34592478853892,
+       "Nms": -30641.510974624674,
+       "percent": -0.013611017483345677
+      },
+      "within_20pct_S": false,
+      "zero_pitch_status": "control",
+      "exceeds_budget_and_reconstruction": true
+     },
+     "reconstruction": {
+      "hub": {
+       "Nm": 0.23137492421656286,
+       "Nms": 27.764990905987545,
+       "percent": 1.2333261795062613e-05
+      },
+      "generator": {
+       "Nm": -0.8340426974167153,
+       "Nms": -100.08512369000584,
+       "percent": -4.44580023973237e-05
+      },
+      "mask_x3": {
+       "Nm": -1.1562852192773654,
+       "Nms": -138.75422631328385,
+       "percent": -6.163489136688511e-05
+      },
+      "stencil": {
+       "Nm": -0.0334170199663716,
+       "Nms": -4.010042395964592,
+       "percent": -1.7812684630869452e-06
+      }
+     },
+     "threshold_Nm": 132.6044444790124
+    },
+    "0-20": {
+     "native": {
+      "qa": {
+       "Nm": 2070914.2291412193,
+       "Nms": 41418284.58282439,
+       "percent": 100.0
+      },
+      "gravity": {
+       "Nm": 1837.6780767701525,
+       "Nms": 36753.56153540305,
+       "percent": 0.08873752717089656
+      },
+      "root": {
+       "Nm": 1983848.8987841934,
+       "Nms": 39676977.97568387,
+       "percent": 95.79580220504204
+      },
+      "shaft": {
+       "Nm": 1983568.0207734278,
+       "Nms": 39671360.41546856,
+       "percent": 95.78223920920121
+      },
+      "NTg": {
+       "Nm": 1971494.5665452438,
+       "Nms": 39429891.33090488,
+       "percent": 95.19923803714443
+      },
+      "Jr_alpha": {
+       "Nm": 88723.45279392453,
+       "Nms": 1774469.0558784907,
+       "percent": 4.284264965947767
+      },
+      "NJg_alpha": {
+       "Nm": 12078.833474933253,
+       "Nms": 241576.66949866508,
+       "percent": 0.5832609243281981
+      },
+      "elastic": {
+       "Nm": 1218.7102346167894,
+       "Nms": 24374.20469233579,
+       "percent": 0.058848899556896296
+      },
+      "g": {
+       "Nm": -763.6558307288936,
+       "Nms": -15273.116614577873,
+       "percent": -0.03687529980638414
+      },
+      "rigid_combined": {
+       "Nm": 100817.90098093159,
+       "Nms": 2016358.0196186318,
+       "percent": 4.868279891183105
+      },
+      "relative_gen": {
+       "Nm": -15.614712073804403,
+       "Nms": -312.2942414760881,
+       "percent": -0.0007540009071394337
+      },
+      "yaw_correction": {
+       "Nm": -0.19697901655279565,
+       "Nms": -3.939580331055913,
+       "percent": -9.511693617290961e-06
+      },
+      "rotary_B1": {
+       "Nm": 2.6353527737090188,
+       "Nms": 52.70705547418038,
+       "percent": 0.00012725552495729698
+      },
+      "omit_pitch_rate": {
+       "Nm": 0.0,
+       "Nms": 0.0,
+       "percent": 0.0
+      },
+      "flap": {
+       "Nm": 29.37115263282176,
+       "Nms": 587.4230526564353,
+       "percent": 0.0014182698742188657
+      },
+      "edge": {
+       "Nm": 1906.3723744507652,
+       "Nms": 38127.44748901531,
+       "percent": 0.09205462725712753
+      },
+      "axial": {
+       "Nm": -98.0654503134343,
+       "Nms": -1961.309006268686,
+       "percent": -0.004735369960449823
+      }
+     },
+     "conservative_Nm": 22.58385046975136,
+     "within_limits": true,
+     "status": "control",
+     "pitch_max_deg": 0.0,
+     "balance": {
+      "g": {
+       "Nm": -763.6558307288936,
+       "Nms": -15273.116614577873,
+       "percent": -0.03687529980638414
+      },
+      "aero": {
+       "Nm": 109.79805792120008,
+       "Nms": 2195.961158424002,
+       "percent": 0.005301912381312474
+      },
+      "gravity": {
+       "Nm": 20.224449388430592,
+       "Nms": 404.4889877686119,
+       "percent": 0.0009765952207889074
+      },
+      "elastic": {
+       "Nm": -23.251383186188615,
+       "Nms": -465.02766372377226,
+       "percent": -0.0011227593523190312
+      },
+      "shaft": {
+       "Nm": -0.1540731736527141,
+       "Nms": -3.0814634730542823,
+       "percent": -7.4398626212832685e-06
+      },
+      "discrete": {
+       "Nm": -5.273790293358616e-12,
+       "Nms": -1.0547580586717232e-10,
+       "percent": -2.5466000567032596e-16
+      },
+      "D": {
+       "Nm": -657.0387797790994,
+       "Nms": -13140.775595581988,
+       "percent": -0.03172699141922284
+      },
+      "unfilled": {
+       "Nm": 1.0657572602212895e-11,
+       "Nms": 2.1315145204425793e-10,
+       "percent": 5.146312895166329e-16
+      }
+     },
+     "algebra_passed": true,
+     "diagnostics": {
+      "model_aero": {
+       "Nm": 2071024.0271991405,
+       "Nms": 41420480.54398281,
+       "percent": 100.00530191238131
+      },
+      "model_gravity": {
+       "Nm": 1857.902526158583,
+       "Nms": 37158.05052317167,
+       "percent": 0.08971412239168547
+      },
+      "model_elastic": {
+       "Nm": 1241.9616178029748,
+       "Nms": 24839.232356059496,
+       "percent": 0.05997165890921517
+      },
+      "model_shaft": {
+       "Nm": 1983573.5540933507,
+       "Nms": 39671471.08186702,
+       "percent": 95.78250640133524
+      },
+      "aero_sample_minus_mid": {
+       "Nm": 120.34413398184027,
+       "Nms": 2406.8826796368057,
+       "percent": 0.005811159742320444
+      },
+      "gravity_sample_minus_mid": {
+       "Nm": 0.05763815634117952,
+       "Nms": 1.1527631268235905,
+       "percent": 2.7832227684814017e-06
+      },
+      "free_minus_given_aero": {
+       "Nm": 219.5465714850622,
+       "Nms": 4390.931429701244,
+       "percent": 0.010601432372025626
+      },
+      "free_minus_given_gravity": {
+       "Nm": -0.05647314883102784,
+       "Nms": -1.1294629766205568,
+       "percent": -2.7269670581406215e-06
+      },
+      "free_minus_given_elastic_reaction": {
+       "Nm": 238.53878156555527,
+       "Nms": 4770.775631311106,
+       "percent": 0.011518525403366132
+      },
+      "free_minus_given_shaft_reaction": {
+       "Nm": 54.24607791493123,
+       "Nms": 1084.9215582986246,
+       "percent": 0.002619426587137139
+      },
+      "free_minus_given_rigid_reaction": {
+       "Nm": 144.7638219592045,
+       "Nms": 2895.27643918409,
+       "percent": 0.006990334023598657
+      },
+      "flap": {
+       "Nm": -3.9582592962281864,
+       "Nms": -79.16518592456373,
+       "percent": -0.00019113583945336182
+      },
+      "edge": {
+       "Nm": 19.51940327175782,
+       "Nms": 390.3880654351564,
+       "percent": 0.0009425500581862464
+      },
+      "axial": {
+       "Nm": 4.663305412900915,
+       "Nms": 93.26610825801829,
+       "percent": 0.00022518100205602072
+      },
+      "modal_minus_geometric_gravity": {
+       "Nm": -0.0907372141150014,
+       "Nms": -1.814744282300028,
+       "percent": -4.381505174776307e-06
+      }
+     },
+     "edge_1P": {
+      "phase_shift_deg": [
+       -0.06732585231526372,
+       -0.13526915800470157,
+       -0.11059197264713372
+      ],
+      "phase_only_Nm": 37.63379613318759
+     },
+     "B1_proxy_inputs": {
+      "native_flow_angle": {
+       "Nm": 819.6405812944289,
+       "Nms": 16392.81162588858,
+       "percent": 0.039578683161316776
+      },
+      "model_flow": {
+       "Nm": 304.07570308220005,
+       "Nms": 6081.514061644001,
+       "percent": 0.014683162576380394
+      },
+      "static_angle": {
+       "Nm": 826.9063197931215,
+       "Nms": 16538.126395862433,
+       "percent": 0.0399295300673089
+      },
+      "both": {
+       "Nm": 311.45922480241654,
+       "Nms": 6229.184496048331,
+       "percent": 0.01503969698115284
+      }
+     },
+     "proxy_test": {
+      "f_proxy": {
+       "Nm": 934.3776744072496,
+       "Nms": 18687.553488144993,
+       "percent": 0.04511909094345851
+      },
+      "g_plus_f": {
+       "Nm": 170.72184367835584,
+       "Nms": 3414.4368735671173,
+       "percent": 0.00824379113707437
+      },
+      "extra": {
+       "Nm": -827.7606234574555,
+       "Nms": -16555.21246914911,
+       "percent": -0.03997078255629722
+      },
+      "aero_minus_proxy": {
+       "Nm": -824.5796164860495,
+       "Nms": -16491.592329720992,
+       "percent": -0.03981717856214604
+      },
+      "within_20pct_S": false,
+      "zero_pitch_status": "not applicable",
+      "exceeds_budget_and_reconstruction": true
+     },
+     "reconstruction": {
+      "hub": {
+       "Nm": 1.888514472057279,
+       "Nms": 37.770289441145586,
+       "percent": 9.119230750760841e-05
+      },
+      "generator": {
+       "Nm": -5.379246749195252,
+       "Nms": -107.58493498390503,
+       "percent": -0.00025975227141231984
+      },
+      "mask_x3": {
+       "Nm": 10.84925493763887,
+       "Nms": 216.9850987527774,
+       "percent": 0.000523887217779073
+      },
+      "stencil": {
+       "Nm": 4.466834310859959,
+       "Nms": 89.33668621719917,
+       "percent": 0.0002156938345395548
+      }
+     },
+     "threshold_Nm": 132.6044444790124
+    },
+    "20-120": {
+     "native": {
+      "qa": {
+       "Nm": 1837045.6910623566,
+       "Nms": 183704569.10623565,
+       "percent": 100.0
+      },
+      "gravity": {
+       "Nm": 1878.9141858342157,
+       "Nms": 187891.41858342156,
+       "percent": 0.10227912103523384
+      },
+      "root": {
+       "Nm": 1876943.1764719214,
+       "Nms": 187694317.64719215,
+       "percent": 102.17182869232242
+      },
+      "shaft": {
+       "Nm": 1877060.784881375,
+       "Nms": 187706078.4881375,
+       "percent": 102.1782307328392
+      },
+      "NTg": {
+       "Nm": 1882168.2181163349,
+       "Nms": 188216821.8116335,
+       "percent": 102.45625502258925
+      },
+      "Jr_alpha": {
+       "Nm": -37369.67612224912,
+       "Nms": -3736967.6122249123,
+       "percent": -2.0342268188570953
+      },
+      "NJg_alpha": {
+       "Nm": -5107.508233072938,
+       "Nms": -510750.8233072938,
+       "percent": -0.27802837228938415
+      },
+      "elastic": {
+       "Nm": 41.14129278633808,
+       "Nms": 4114.129278633808,
+       "percent": 0.002239535629761404
+      },
+      "g": {
+       "Nm": -807.5698056086466,
+       "Nms": -80756.98056086466,
+       "percent": -0.0439602460373009
+      },
+      "rigid_combined": {
+       "Nm": -42463.77015706475,
+       "Nms": -4246377.015706475,
+       "percent": -2.3115249862134952
+      },
+      "relative_gen": {
+       "Nm": -13.414198257306714,
+       "Nms": -1341.4198257306716,
+       "percent": -0.0007302049329839659
+      },
+      "yaw_correction": {
+       "Nm": 0.042081747183896366,
+       "Nms": 4.208174718389637,
+       "percent": 2.2907294787839844e-06
+      },
+      "rotary_B1": {
+       "Nm": -0.7659981698563206,
+       "Nms": -76.59981698563206,
+       "percent": -4.169728459031124e-05
+      },
+      "omit_pitch_rate": {
+       "Nm": 0.0,
+       "Nms": 0.0,
+       "percent": 0.0
+      },
+      "flap": {
+       "Nm": 176.59803854158912,
+       "Nms": 17659.803854158912,
+       "percent": 0.009613154392445358
+      },
+      "edge": {
+       "Nm": 1965.4995412379872,
+       "Nms": 196549.95412379873,
+       "percent": 0.10699241454910935
+      },
+      "axial": {
+       "Nm": -263.18339394536025,
+       "Nms": -26318.339394536026,
+       "percent": -0.014326447906320844
+      }
+     },
+     "conservative_Nm": 4.665911635082846,
+     "within_limits": true,
+     "status": "control",
+     "pitch_max_deg": 0.0,
+     "balance": {
+      "g": {
+       "Nm": -807.5698056086466,
+       "Nms": -80756.98056086466,
+       "percent": -0.0439602460373009
+      },
+      "aero": {
+       "Nm": 167.93395588021755,
+       "Nms": 16793.395588021755,
+       "percent": 0.00914152308226487
+      },
+      "gravity": {
+       "Nm": 13.441510433173514,
+       "Nms": 1344.1510433173517,
+       "percent": 0.0007316916774889981
+      },
+      "elastic": {
+       "Nm": -5.653974581147169,
+       "Nms": -565.397458114717,
+       "percent": -0.00030777539223194266
+      },
+      "shaft": {
+       "Nm": -0.04320780044206185,
+       "Nms": -4.320780044206185,
+       "percent": -2.3520264439952463e-06
+      },
+      "discrete": {
+       "Nm": 2.225704065494938e-12,
+       "Nms": 2.2257040654949378e-10,
+       "percent": 1.2115670700644477e-16
+      },
+      "D": {
+       "Nm": -631.8915216768389,
+       "Nms": -63189.1521676839,
+       "percent": -0.03439715869622265
+      },
+      "unfilled": {
+       "Nm": 3.768775513890432e-12,
+       "Nms": 3.7687755138904324e-10,
+       "percent": 2.0515415224707688e-16
+      }
+     },
+     "algebra_passed": true,
+     "diagnostics": {
+      "model_aero": {
+       "Nm": 1837213.6250182367,
+       "Nms": 183721362.5018237,
+       "percent": 100.00914152308225
+      },
+      "model_gravity": {
+       "Nm": 1892.3556962673895,
+       "Nms": 189235.56962673896,
+       "percent": 0.10301081271272286
+      },
+      "model_elastic": {
+       "Nm": 46.79526736748517,
+       "Nms": 4679.526736748517,
+       "percent": 0.002547311021993342
+      },
+      "model_shaft": {
+       "Nm": 1877060.7530910627,
+       "Nms": 187706075.30910626,
+       "percent": 102.1782290023263
+      },
+      "aero_sample_minus_mid": {
+       "Nm": 3.7421336775990786,
+       "Nms": 374.2133677599079,
+       "percent": 0.00020370389782929223
+      },
+      "gravity_sample_minus_mid": {
+       "Nm": 0.006267712435809134,
+       "Nms": 0.6267712435809135,
+       "percent": 3.4118435193544587e-07
+      },
+      "free_minus_given_aero": {
+       "Nm": 624.7976983788391,
+       "Nms": 62479.769837883905,
+       "percent": 0.03401100481161799
+      },
+      "free_minus_given_gravity": {
+       "Nm": -0.4698499160415448,
+       "Nms": -46.98499160415448,
+       "percent": -2.5576387039662164e-05
+      },
+      "free_minus_given_elastic_reaction": {
+       "Nm": -49.68863323301588,
+       "Nms": -4968.863323301588,
+       "percent": -0.0027048120509338626
+      },
+      "free_minus_given_shaft_reaction": {
+       "Nm": 1.1939026883685293,
+       "Nms": 119.39026883685294,
+       "percent": 6.499036437564597e-05
+      },
+      "free_minus_given_rigid_reaction": {
+       "Nm": 56.05840375745234,
+       "Nms": 5605.840375745234,
+       "percent": 0.0030515519581352374
+      },
+      "flap": {
+       "Nm": -3.1086798319534372,
+       "Nms": -310.86798319534375,
+       "percent": -0.00016922169367250192
+      },
+      "edge": {
+       "Nm": 11.579083763728306,
+       "Nms": 1157.9083763728306,
+       "percent": 0.000630310058158225
+      },
+      "axial": {
+       "Nm": 4.971106501398632,
+       "Nms": 497.1106501398632,
+       "percent": 0.0002706033130032743
+      },
+      "modal_minus_geometric_gravity": {
+       "Nm": 0.541089685273027,
+       "Nms": 54.10896852730271,
+       "percent": 2.9454340080137956e-05
+      }
+     },
+     "edge_1P": {
+      "phase_shift_deg": [
+       -0.07168968689052213,
+       -0.07758864278281093,
+       -0.08203179285590782
+      ],
+      "phase_only_Nm": 28.700020836205926
+     },
+     "B1_proxy_inputs": {
+      "native_flow_angle": {
+       "Nm": 537.376866086446,
+       "Nms": 53737.686608644595,
+       "percent": 0.029252231923294347
+      },
+      "model_flow": {
+       "Nm": 93.90604642769691,
+       "Nms": 9390.604642769691,
+       "percent": 0.005111796994738405
+      },
+      "static_angle": {
+       "Nm": 546.6085174621744,
+       "Nms": 54660.85174621745,
+       "percent": 0.02975475896552539
+      },
+      "both": {
+       "Nm": 103.14438077641813,
+       "Nms": 10314.438077641815,
+       "percent": 0.005614687826124245
+      }
+     },
+     "proxy_test": {
+      "f_proxy": {
+       "Nm": 309.4331423292544,
+       "Nms": 30943.31423292544,
+       "percent": 0.016844063478372733
+      },
+      "g_plus_f": {
+       "Nm": -498.1366632793921,
+       "Nms": -49813.666327939216,
+       "percent": -0.027116182558928163
+      },
+      "extra": {
+       "Nm": -133.75485839744675,
+       "Nms": -13375.485839744677,
+       "percent": -0.0072809761372944854
+      },
+      "aero_minus_proxy": {
+       "Nm": -141.49918644903687,
+       "Nms": -14149.918644903688,
+       "percent": -0.0077025403961078626
+      },
+      "within_20pct_S": false,
+      "zero_pitch_status": "not applicable",
+      "exceeds_budget_and_reconstruction": true
+     },
+     "reconstruction": {
+      "hub": {
+       "Nm": -0.10005298535158025,
+       "Nms": -10.005298535158024,
+       "percent": -5.4464070130841425e-06
+      },
+      "generator": {
+       "Nm": 0.07499811293899245,
+       "Nms": 7.499811293899244,
+       "percent": 4.0825393349700146e-06
+      },
+      "mask_x3": {
+       "Nm": -3.557393250660638,
+       "Nms": -355.73932506606377,
+       "percent": -0.00019364751067260666
+      },
+      "stencil": {
+       "Nm": -0.9334672861316358,
+       "Nms": -93.34672861316358,
+       "percent": -5.081350402296282e-05
+      }
+     },
+     "threshold_Nm": 132.6044444790124
+    }
+   },
+   "input": "/Users/eason/.codex/recovery/wmshaft.W39Cbvu3/multispeed/u8/FarmInputs/Case.T1.out",
+   "channels": {
+    "validated": 1173,
+    "invalid_ignored": 308,
+    "samples": 4801,
+    "dt_s": 0.025,
+    "start_s": 0.0,
+    "end_s": 120.0,
+    "finite": true
+   },
+   "seed": 4008,
+   "preparation_s": 1.5455810842104256,
+   "seconds": {
+    "diag_given": 80.10039216699079,
+    "official_given": 80.1361365839839,
+    "diag_free": 74.1328230840154,
+    "official_free": 73.90738708386198
+   },
+   "equivalence": {
+    "given": {
+     "max_abs": {
+      "azimuth_deg": 0.0,
+      "speed_rpm": 0.0,
+      "tip_m": 0.0
+     },
+     "passed": true
+    },
+    "free": {
+     "max_abs": {
+      "azimuth_deg": 0.0,
+      "speed_rpm": 0.0,
+      "tip_m": 0.0
+     },
+     "passed": true
+    }
+   },
+   "model_status": "passed",
+   "midpoints": 19200,
+   "max_free_row_Nm": 5.527399480342865e-07,
+   "midpoint_angle_gap_deg": 0.00031587840703650727,
+   "max_interval_unfilled_Nm": 1.3387762010097504e-09,
+   "rank": [
+    "g",
+    "aero",
+    "gravity",
+    "elastic",
+    "shaft"
+   ],
+   "largest_fraction_of_D": 1.2580923366425283,
+   "candidates": [
+    "g"
+   ],
+   "eligible": false,
+   "B1_detail_status": "not run",
+   "B1_s": 3.2963132080622017,
+   "replay": {
+    "status": "not run",
+    "reason": "control"
+   }
+  },
+  "11": {
+   "S_Nm": 4595.987842718321,
+   "offset_percent": -0.1204302639422986,
+   "Jr": 36866459.58082861,
+   "max_yaw_projection_rad_s": 8.351378555436832e-05,
+   "speed_integral_minus_azimuth_deg": {
+    "max_abs": 0.0009318774999975687,
+    "end": 0.0001238532568095252
+   },
+   "windows": {
+    "0-120": {
+     "native": {
+      "qa": {
+       "Nm": 3748137.2080582944,
+       "Nms": 449776464.96699536,
+       "percent": 100.00000000000001
+      },
+      "gravity": {
+       "Nm": 2441.3344074427723,
+       "Nms": 292960.12889313267,
+       "percent": 0.06513460612365081
+      },
+      "root": {
+       "Nm": 3749336.7555163084,
+       "Nms": 449920410.661957,
+       "percent": 100.03200382994078
+      },
+      "shaft": {
+       "Nm": 3749319.711567765,
+       "Nms": 449918365.38813186,
+       "percent": 100.03154909876106
+      },
+      "NTg": {
+       "Nm": 3748581.9268258596,
+       "Nms": 449829831.21910316,
+       "percent": 100.01186506103909
+      },
+      "Jr_alpha": {
+       "Nm": 5178.941942291663,
+       "Nms": 621473.0330749995,
+       "percent": 0.1381737555166661
+      },
+      "NJg_alpha": {
+       "Nm": 740.6406394710039,
+       "Nms": 88876.87673652047,
+       "percent": 0.019760232839893536
+      },
+      "elastic": {
+       "Nm": -105.80722407615387,
+       "Nms": -12696.866889138466,
+       "percent": -0.0028229282494961496
+      },
+      "g": {
+       "Nm": -3817.1597178087127,
+       "Nms": -458059.1661370456,
+       "percent": -0.101841515022503
+      },
+      "rigid_combined": {
+       "Nm": 5884.915876038908,
+       "Nms": 706189.905124669,
+       "percent": 0.15700908342914058
+      },
+      "relative_gen": {
+       "Nm": 34.66670572376829,
+       "Nms": 4160.004686852195,
+       "percent": 0.0009249049274193251
+      },
+      "yaw_correction": {
+       "Nm": 0.0009209075537607229,
+       "Nms": 0.11050890645128676,
+       "percent": 2.4569739650427445e-08
+      },
+      "rotary_B1": {
+       "Nm": 0.03547171074954652,
+       "Nms": 4.256605289945583,
+       "percent": 9.46382396921976e-07
+      },
+      "omit_pitch_rate": {
+       "Nm": 1.4551915228366852e-13,
+       "Nms": 1.746229827404022e-11,
+       "percent": 3.882439308006391e-18
+      },
+      "flap": {
+       "Nm": 383.35196280942927,
+       "Nms": 46002.23553713152,
+       "percent": 0.010227799611637563
+      },
+      "edge": {
+       "Nm": 2606.1025109987913,
+       "Nms": 312732.301319855,
+       "percent": 0.0695306059072707
+      },
+      "axial": {
+       "Nm": -548.1200663654478,
+       "Nms": -65774.40796385374,
+       "percent": -0.014623799395257436
+      }
+     },
+     "conservative_Nm": 19.04252650563448,
+     "within_limits": true,
+     "status": "passed",
+     "pitch_max_deg": 6.505488873,
+     "balance": {
+      "g": {
+       "Nm": -3817.1597178087127,
+       "Nms": -458059.1661370456,
+       "percent": -0.101841515022503
+      },
+      "aero": {
+       "Nm": -954.252943970025,
+       "Nms": -114510.35327640301,
+       "percent": -0.02545939198592923
+      },
+      "gravity": {
+       "Nm": 35.63348684556064,
+       "Nms": 4276.018421467277,
+       "percent": 0.0009506985701844252
+      },
+      "elastic": {
+       "Nm": -80.64201443182098,
+       "Nms": -9677.041731818517,
+       "percent": -0.002151522475176335
+      },
+      "shaft": {
+       "Nm": 0.338431703654096,
+       "Nms": 40.611804438491525,
+       "percent": 9.029330701301063e-06
+      },
+      "discrete": {
+       "Nm": 3.5681087714086366e-13,
+       "Nms": 4.2817305256903644e-11,
+       "percent": 9.519685575377e-18
+      },
+      "D": {
+       "Nm": -4816.082757661352,
+       "Nms": -577929.9309193622,
+       "percent": -0.12849270158272305
+      },
+      "unfilled": {
+       "Nm": -8.24359839649939e-12,
+       "Nms": -9.892318075799267e-10,
+       "percent": -2.199385438392195e-16
+      }
+     },
+     "algebra_passed": true,
+     "diagnostics": {
+      "model_aero": {
+       "Nm": 3747182.955114325,
+       "Nms": 449661954.61371905,
+       "percent": 99.9745406080141
+      },
+      "model_gravity": {
+       "Nm": 2476.9678942883334,
+       "Nms": 297236.1473146,
+       "percent": 0.06608530469383525
+      },
+      "model_elastic": {
+       "Nm": -25.165209644332425,
+       "Nms": -3019.825157319891,
+       "percent": -0.0006714057743198027
+      },
+      "model_shaft": {
+       "Nm": 3749322.2290336266,
+       "Nms": 449918667.48403525,
+       "percent": 100.03161626454828
+      },
+      "aero_sample_minus_mid": {
+       "Nm": 28.569484347002337,
+       "Nms": 3428.338121640281,
+       "percent": 0.000762231550263941
+      },
+      "gravity_sample_minus_mid": {
+       "Nm": 0.028560714948126394,
+       "Nms": 3.4272857937751677,
+       "percent": 7.61997583405495e-07
+      },
+      "free_minus_given_aero": {
+       "Nm": 3900.149196951793,
+       "Nms": 468017.9036342151,
+       "percent": 0.10405566766783993
+      },
+      "free_minus_given_gravity": {
+       "Nm": 1.0278769517226498,
+       "Nms": 123.34523420671799,
+       "percent": 2.7423674605955443e-05
+      },
+      "free_minus_given_elastic_reaction": {
+       "Nm": 139.40127844338738,
+       "Nms": 16728.153413206488,
+       "percent": 0.003719214924781358
+      },
+      "free_minus_given_shaft_reaction": {
+       "Nm": 145.98856318426928,
+       "Nms": 17518.627582112316,
+       "percent": 0.00389496315317384
+      },
+      "free_minus_given_rigid_reaction": {
+       "Nm": 629.515842132462,
+       "Nms": 75541.90105589545,
+       "percent": 0.016795432162382867
+      },
+      "flap": {
+       "Nm": -11.164497034488488,
+       "Nms": -1339.7396441386186,
+       "percent": -0.00029786788515867075
+      },
+      "edge": {
+       "Nm": 17.48410233475604,
+       "Nms": 2098.092280170725,
+       "percent": 0.00046647444755133717
+      },
+      "axial": {
+       "Nm": 29.313881545293093,
+       "Nms": 3517.6657854351715,
+       "percent": 0.000782092007791759
+      },
+      "modal_minus_geometric_gravity": {
+       "Nm": 1.0904259289309421,
+       "Nms": 130.85111147171307,
+       "percent": 2.90924762996025e-05
+      }
+     },
+     "edge_1P": {
+      "phase_shift_deg": [
+       -0.08875809405168063,
+       -0.1437776460488235,
+       -0.12627127655157566
+      ],
+      "phase_only_Nm": 46.05159194915415
+     },
+     "B1_proxy_inputs": {
+      "native_flow_angle": {
+       "Nm": 1707.3553947472412,
+       "Nms": 204882.64736966896,
+       "percent": 0.04555210495166822
+      },
+      "model_flow": {
+       "Nm": -457.0126852985301,
+       "Nms": -54841.52223582361,
+       "percent": -0.012193061777887353
+      },
+      "static_angle": {
+       "Nm": 1758.4868321782374,
+       "Nms": 211018.4198613885,
+       "percent": 0.04691628760007997
+      },
+      "both": {
+       "Nm": -405.2030426586322,
+       "Nms": -48624.36511903587,
+       "percent": -0.010810784668914131
+      }
+     },
+     "B1_diagnostics": {
+      "nominal": {
+       "Nm": 1243587.8348388413,
+       "Nms": 149230540.18066096,
+       "percent": 33.17882366112943
+      },
+      "normal": {
+       "Nm": 11137.190136820516,
+       "Nms": 1336462.816418462,
+       "percent": 0.29713933931970665
+      },
+      "tangential": {
+       "Nm": 1242347.5138846799,
+       "Nms": 149081701.6661616,
+       "percent": 33.14573199758267
+      },
+      "couple": {
+       "Nm": -5144.718432742523,
+       "Nms": -617366.2119291029,
+       "percent": -0.13726067502762848
+      },
+      "deformed_minus_nominal": {
+       "Nm": 4752.150749916415,
+       "Nms": 570258.0899899699,
+       "percent": 0.12678700074531812
+      },
+      "integration49_minus19": {
+       "Nm": -1553.2788620070603,
+       "Nms": -186393.46344084726,
+       "percent": -0.041441355419636026
+      },
+      "line2_minus19": {
+       "Nm": -957.8612988768613,
+       "Nms": -114943.35586522336,
+       "percent": -0.025555662605347283
+      },
+      "element_native_inputs": {
+       "Nm": 1652.8700741574792,
+       "Nms": 198344.4088988975,
+       "percent": 0.04409844096966079
+      },
+      "theta_at_native_flow": {
+       "Nm": -36.054664084425276,
+       "Nms": -4326.559690131033,
+       "percent": -0.0009619355451265145
+      },
+      "relative_flow": {
+       "Nm": -2170.6581186832404,
+       "Nms": -260478.97424198888,
+       "percent": -0.05791298445575689
+      },
+      "static_minus_native": {
+       "Nm": 39.8049032270847,
+       "Nms": 4776.5883872501645,
+       "percent": 0.0010619916245730356
+      },
+      "displacement_bending": {
+       "Nm": -170.79183152600035,
+       "Nms": -20495.019783120042,
+       "percent": -0.004556712362578591
+      },
+      "velocity": {
+       "Nm": 234.89327748285518,
+       "Nms": 28187.19329794262,
+       "percent": 0.006266933797883578
+      },
+      "torsion": {
+       "Nm": -355.18552297594675,
+       "Nms": -42622.26275711361,
+       "percent": -0.009476321256658291
+      },
+      "all_motion": {
+       "Nm": -293.8251964139072,
+       "Nms": -35259.02356966886,
+       "percent": -0.007839232666888468
+      },
+      "interaction": {
+       "Nm": -2.7411193948152506,
+       "Nms": -328.9343273778301,
+       "percent": -7.313284553516318e-05
+      },
+      "common_minus_actual": {
+       "Nm": 1.078446363258384,
+       "Nms": 129.4135635910061,
+       "percent": 2.8772862448572643e-05
+      },
+      "rate_center_only": {
+       "Nm": 10.02323201639939,
+       "Nms": 1202.7878419679269,
+       "percent": 0.0002674190260391209
+      },
+      "half_interval_pitch_shift": {
+       "Nm": -12.8744754964608,
+       "Nms": -1544.937059575296,
+       "percent": -0.0003434899733334566
+      },
+      "native_path_minus_fixed_load": {
+       "Nm": -553.8427086101865,
+       "Nms": -66461.12503322237,
+       "percent": -0.014776479031222612
+      },
+      "actual_minus_native_nominal": {
+       "Nm": 2350.1255365220036,
+       "Nms": 282015.06438264047,
+       "percent": 0.06270116076512246
+      },
+      "angle_minus_zero_fixed_state": {
+       "Nm": 82442.75770544588,
+       "Nms": 9893130.924653508,
+       "percent": 2.1995661612440007
+      },
+      "sample_minus_mid": {
+       "Nm": 35.50231554877057,
+       "Nms": 4260.2778658524685,
+       "percent": 0.0009471989305098674
+      }
+     },
+     "proxy_test": {
+      "f_proxy": {
+       "Nm": -1215.6091279758969,
+       "Nms": -145873.09535710764,
+       "percent": -0.032432354006742395
+      },
+      "g_plus_f": {
+       "Nm": -5032.76884578461,
+       "Nms": -603932.2614941532,
+       "percent": -0.13427386902924543
+      },
+      "extra": {
+       "Nm": 216.6860881232579,
+       "Nms": 26002.330574790947,
+       "percent": 0.005781167446522353
+      },
+      "aero_minus_proxy": {
+       "Nm": 261.3561840058718,
+       "Nms": 31362.742080704615,
+       "percent": 0.0069729620208131655
+      },
+      "within_20pct_S": true,
+      "zero_pitch_status": "not applicable",
+      "exceeds_budget_and_reconstruction": false
+     },
+     "reconstruction": {
+      "hub": {
+       "Nm": 0.7588473861568352,
+       "Nms": 91.06168633882024,
+       "percent": 2.0245987380754202e-05
+      },
+      "generator": {
+       "Nm": -2.855897565370468,
+       "Nms": -342.7077078444562,
+       "percent": -7.619511791698664e-05
+      },
+      "mask_x3": {
+       "Nm": 7.984381981520208,
+       "Nms": 958.125837782425,
+       "percent": 0.00021302267068436595
+      },
+      "stencil": {
+       "Nm": -7.443399572586969,
+       "Nms": -893.2079487104364,
+       "percent": -0.00019858930341674948
+      }
+     },
+     "threshold_Nm": 919.1975685436643
+    },
+    "0-20": {
+     "native": {
+      "qa": {
+       "Nm": 3378054.923049588,
+       "Nms": 67561098.46099177,
+       "percent": 100.0
+      },
+      "gravity": {
+       "Nm": 941.9310039338014,
+       "Nms": 18838.62007867603,
+       "percent": 0.02788382739151735
+      },
+      "root": {
+       "Nm": 3406603.064012379,
+       "Nms": 68132061.28024758,
+       "percent": 100.8451058852832
+      },
+      "shaft": {
+       "Nm": 3406672.6819240903,
+       "Nms": 68133453.63848181,
+       "percent": 100.84716677278495
+      },
+      "NTg": {
+       "Nm": 3409976.763298231,
+       "Nms": 68199535.26596463,
+       "percent": 100.94497694607716
+      },
+      "Jr_alpha": {
+       "Nm": -23616.351361043224,
+       "Nms": -472327.0272208645,
+       "percent": -0.699110935109463
+      },
+      "NJg_alpha": {
+       "Nm": -3291.8296338641867,
+       "Nms": -65836.59267728374,
+       "percent": -0.09744748705543364
+      },
+      "elastic": {
+       "Nm": -613.6386529223086,
+       "Nms": -12272.773058446171,
+       "percent": -0.018165443336496653
+      },
+      "g": {
+       "Nm": -3458.089596879373,
+       "Nms": -69161.79193758746,
+       "percent": -0.10236925318424166
+      },
+      "rigid_combined": {
+       "Nm": -26835.64376804307,
+       "Nms": -536712.8753608614,
+       "percent": -0.7944111146605278
+      },
+      "relative_gen": {
+       "Nm": -72.53722686429872,
+       "Nms": -1450.7445372859743,
+       "percent": -0.002147307504367474
+      },
+      "yaw_correction": {
+       "Nm": -0.040453152812842744,
+       "Nms": -0.8090630562568548,
+       "percent": -1.1975279779146714e-06
+      },
+      "rotary_B1": {
+       "Nm": 4.419571020499643,
+       "Nms": 88.39142040999288,
+       "percent": 0.00013083182840940345
+      },
+      "omit_pitch_rate": {
+       "Nm": 0.0,
+       "Nms": 0.0,
+       "percent": 0.0
+      },
+      "flap": {
+       "Nm": 536.5327069248619,
+       "Nms": 10730.654138497239,
+       "percent": 0.01588288879686122
+      },
+      "edge": {
+       "Nm": 1483.2207458397938,
+       "Nms": 29664.41491679588,
+       "percent": 0.04390753790648243
+      },
+      "axial": {
+       "Nm": -1077.8224488308545,
+       "Nms": -21556.448976617092,
+       "percent": -0.0319065993118263
+      }
+     },
+     "conservative_Nm": 25.00711144888483,
+     "within_limits": true,
+     "status": "passed",
+     "pitch_max_deg": 0.0,
+     "balance": {
+      "g": {
+       "Nm": -3458.089596879373,
+       "Nms": -69161.79193758746,
+       "percent": -0.10236925318424166
+      },
+      "aero": {
+       "Nm": -850.6359183826999,
+       "Nms": -17012.718367653997,
+       "percent": -0.025181234105417564
+      },
+      "gravity": {
+       "Nm": -31.094591185084973,
+       "Nms": -621.8918237016995,
+       "percent": -0.0009204880291589185
+      },
+      "elastic": {
+       "Nm": -621.473102333465,
+       "Nms": -12429.462046669301,
+       "percent": -0.018397365243914422
+      },
+      "shaft": {
+       "Nm": -0.173127390577356,
+       "Nms": -3.4625478115471195,
+       "percent": -5.1250614487067814e-06
+      },
+      "discrete": {
+       "Nm": 3.3440983315813354e-12,
+       "Nms": 6.68819666316267e-11,
+       "percent": 9.899478865081336e-17
+      },
+      "D": {
+       "Nm": -4961.466336171213,
+       "Nms": -99229.32672342427,
+       "percent": -0.14687346562418163
+      },
+      "unfilled": {
+       "Nm": -1.4701413419970777e-11,
+       "Nms": -2.9402826839941556e-10,
+       "percent": -4.35203504823387e-16
+      }
+     },
+     "algebra_passed": true,
+     "diagnostics": {
+      "model_aero": {
+       "Nm": 3377204.2871312057,
+       "Nms": 67544085.74262412,
+       "percent": 99.9748187658946
+      },
+      "model_gravity": {
+       "Nm": 910.8364127487164,
+       "Nms": 18216.72825497433,
+       "percent": 0.02696333936235843
+      },
+      "model_elastic": {
+       "Nm": 7.834449411164387,
+       "Nms": 156.68898822328777,
+       "percent": 0.00023192190741800386
+      },
+      "model_shaft": {
+       "Nm": 3406685.1067917575,
+       "Nms": 68133702.13583516,
+       "percent": 100.84753458408316
+      },
+      "aero_sample_minus_mid": {
+       "Nm": 139.72520184619498,
+       "Nms": 2794.5040369238995,
+       "percent": 0.004136261991858203
+      },
+      "gravity_sample_minus_mid": {
+       "Nm": 0.07312758708164653,
+       "Nms": 1.4625517416329308,
+       "percent": 2.1647838400338837e-06
+      },
+      "free_minus_given_aero": {
+       "Nm": 1833.029297931237,
+       "Nms": 36660.58595862474,
+       "percent": 0.05426286249592541
+      },
+      "free_minus_given_gravity": {
+       "Nm": 1.1914884927931697,
+       "Nms": 23.829769855863393,
+       "percent": 3.527143637195621e-05
+      },
+      "free_minus_given_elastic_reaction": {
+       "Nm": -108.07610762218887,
+       "Nms": -2161.5221524437775,
+       "percent": -0.003199359101142784
+      },
+      "free_minus_given_shaft_reaction": {
+       "Nm": 339.3637065220726,
+       "Nms": 6787.274130441453,
+       "percent": 0.010046127557207006
+      },
+      "free_minus_given_rigid_reaction": {
+       "Nm": 2895.9579508462607,
+       "Nms": 57919.15901692522,
+       "percent": 0.08572856323578933
+      },
+      "flap": {
+       "Nm": -9.573379996550765,
+       "Nms": -191.4675999310153,
+       "percent": -0.0002833991813226132
+      },
+      "edge": {
+       "Nm": -49.094742956364264,
+       "Nms": -981.8948591272854,
+       "percent": -0.0014533435386551758
+      },
+      "axial": {
+       "Nm": 27.573531767830037,
+       "Nms": 551.4706353566008,
+       "percent": 0.0008162546908188701
+      },
+      "modal_minus_geometric_gravity": {
+       "Nm": 2.924204486532399,
+       "Nms": 58.48408973064798,
+       "percent": 8.656474075005656e-05
+      }
+     },
+     "edge_1P": {
+      "phase_shift_deg": [
+       0.19166059107998143,
+       -0.029938494296816862,
+       0.07347319681676998
+      ],
+      "phase_only_Nm": -31.676530817820208
+     },
+     "B1_proxy_inputs": {
+      "native_flow_angle": {
+       "Nm": 1695.691083935432,
+       "Nms": 33913.82167870864,
+       "percent": 0.05019726210977713
+      },
+      "model_flow": {
+       "Nm": -320.4333172672856,
+       "Nms": -6408.666345345712,
+       "percent": -0.009485734381666291
+      },
+      "static_angle": {
+       "Nm": 1758.9649719648341,
+       "Nms": 35179.29943929669,
+       "percent": 0.052070348529943467
+      },
+      "both": {
+       "Nm": -254.0386387245302,
+       "Nms": -5080.772774490604,
+       "percent": -0.007520263717180569
+      }
+     },
+     "B1_diagnostics": {
+      "nominal": {
+       "Nm": 1115688.876349547,
+       "Nms": 22313777.526990943,
+       "percent": 33.027552889588385
+      },
+      "normal": {
+       "Nm": 10137.711492874118,
+       "Nms": 202754.22985748237,
+       "percent": 0.300104993074599
+      },
+      "tangential": {
+       "Nm": 1114632.8188645176,
+       "Nms": 22292656.377290353,
+       "percent": 32.9962905948926
+      },
+      "couple": {
+       "Nm": -4831.122071743609,
+       "Nms": -96622.44143487219,
+       "percent": -0.14301490596790664
+      },
+      "deformed_minus_nominal": {
+       "Nm": 4250.53193610107,
+       "Nms": 85010.6387220214,
+       "percent": 0.12582779241090136
+      },
+      "integration49_minus19": {
+       "Nm": -1411.4576083974118,
+       "Nms": -28229.15216794824,
+       "percent": -0.041783145642972495
+      },
+      "line2_minus19": {
+       "Nm": -858.4584412469678,
+       "Nms": -17169.168824939356,
+       "percent": -0.025412802953244527
+      },
+      "element_native_inputs": {
+       "Nm": 1449.8578942510485,
+       "Nms": 28997.15788502097,
+       "percent": 0.042919902940540954
+      },
+      "theta_at_native_flow": {
+       "Nm": -9.539001641959404,
+       "Nms": -190.78003283918807,
+       "percent": -0.00028238148458959724
+      },
+      "relative_flow": {
+       "Nm": -2023.1465284563094,
+       "Nms": -40462.93056912619,
+       "percent": -0.05989087136066706
+      },
+      "static_minus_native": {
+       "Nm": 69.31149993404702,
+       "Nms": 1386.2299986809403,
+       "percent": 0.0020518168446910586
+      },
+      "displacement_bending": {
+       "Nm": -113.49698712141551,
+       "Nms": -2269.9397424283106,
+       "percent": -0.0033598324984886407
+      },
+      "velocity": {
+       "Nm": 135.77785641596734,
+       "Nms": 2715.5571283193467,
+       "percent": 0.0040194093793298035
+      },
+      "torsion": {
+       "Nm": -257.0803859161209,
+       "Nms": -5141.607718322419,
+       "percent": -0.007610308055146653
+      },
+      "all_motion": {
+       "Nm": -245.1195737007187,
+       "Nms": -4902.391474014374,
+       "percent": -0.007256234113548202
+      },
+      "interaction": {
+       "Nm": -10.320057079149557,
+       "Nms": -206.40114158299113,
+       "percent": -0.00030550293924270995
+      },
+      "common_minus_actual": {
+       "Nm": 6.471850180397741,
+       "Nms": 129.43700360795484,
+       "percent": 0.0001915851082301286
+      },
+      "rate_center_only": {
+       "Nm": 0.0,
+       "Nms": 0.0,
+       "percent": 0.0
+      },
+      "half_interval_pitch_shift": {
+       "Nm": 0.0,
+       "Nms": 0.0,
+       "percent": 0.0
+      },
+      "native_path_minus_fixed_load": {
+       "Nm": -582.8276358472203,
+       "Nms": -11656.552716944407,
+       "percent": -0.017253349904715706
+      },
+      "actual_minus_native_nominal": {
+       "Nm": 2004.655267975321,
+       "Nms": 40093.10535950642,
+       "percent": 0.059343477641434834
+      },
+      "angle_minus_zero_fixed_state": {
+       "Nm": -2.577871782705188e-10,
+       "Nms": -5.155743565410376e-09,
+       "percent": -7.631231112068411e-15
+      },
+      "sample_minus_mid": {
+       "Nm": 200.13134120513976,
+       "Nms": 4002.6268241027956,
+       "percent": 0.005924454923440625
+      }
+     },
+     "proxy_test": {
+      "f_proxy": {
+       "Nm": -762.1159161735906,
+       "Nms": -15242.318323471813,
+       "percent": -0.022560791151541706
+      },
+      "g_plus_f": {
+       "Nm": -4220.205513052963,
+       "Nms": -84404.11026105926,
+       "percent": -0.12493004433578338
+      },
+      "extra": {
+       "Nm": -741.2608231182472,
+       "Nms": -14825.216462364946,
+       "percent": -0.021943421288398213
+      },
+      "aero_minus_proxy": {
+       "Nm": -88.52000220910922,
+       "Nms": -1770.4000441821843,
+       "percent": -0.002620442953875851
+      },
+      "within_20pct_S": true,
+      "zero_pitch_status": "not applicable",
+      "exceeds_budget_and_reconstruction": false
+     },
+     "reconstruction": {
+      "hub": {
+       "Nm": 4.643332222037564,
+       "Nms": 92.8666444407513,
+       "percent": 0.0001374557941718049
+      },
+      "generator": {
+       "Nm": -12.251740276973562,
+       "Nms": -245.03480553947128,
+       "percent": -0.00036268623678602376
+      },
+      "mask_x3": {
+       "Nm": 2.27048031386842,
+       "Nms": 45.40960627736841,
+       "percent": 6.721265241651876e-05
+      },
+      "stencil": {
+       "Nm": -5.841558636005284,
+       "Nms": -116.83117272010568,
+       "percent": -0.00017292669210753185
+      }
+     },
+     "threshold_Nm": 919.1975685436643
+    },
+    "20-120": {
+     "native": {
+      "qa": {
+       "Nm": 3822153.665060036,
+       "Nms": 382215366.5060036,
+       "percent": 100.00000000000001
+      },
+      "gravity": {
+       "Nm": 2741.215088144567,
+       "Nms": 274121.5088144567,
+       "percent": 0.07171912299610565
+      },
+      "root": {
+       "Nm": 3817883.4938170947,
+       "Nms": 381788349.38170946,
+       "percent": 99.88827839963692
+      },
+      "shaft": {
+       "Nm": 3817849.1174965,
+       "Nms": 381784911.74965,
+       "percent": 99.88737900302425
+      },
+      "NTg": {
+       "Nm": 3816302.9595313855,
+       "Nms": 381630295.95313853,
+       "percent": 99.8469264702219
+      },
+      "Jr_alpha": {
+       "Nm": 10938.000602958646,
+       "Nms": 1093800.0602958645,
+       "percent": 0.2861737533722846
+      },
+      "NJg_alpha": {
+       "Nm": 1547.1346941380411,
+       "Nms": 154713.46941380412,
+       "percent": 0.040478087217713676
+      },
+      "elastic": {
+       "Nm": -4.2409383069239555,
+       "Nms": -424.0938306923956,
+       "percent": -0.00011095677145825432
+      },
+      "g": {
+       "Nm": -3888.9737419945814,
+       "Nms": -388897.37419945817,
+       "percent": -0.1017482310443292
+      },
+      "rigid_combined": {
+       "Nm": 12429.027804855306,
+       "Nms": 1242902.7804855306,
+       "percent": 0.3251838856839912
+      },
+      "relative_gen": {
+       "Nm": 56.107492241381884,
+       "Nms": 5610.749224138189,
+       "percent": 0.0014679549060071762
+      },
+      "yaw_correction": {
+       "Nm": 0.009195719627081416,
+       "Nms": 0.9195719627081416,
+       "percent": 2.4059000325244575e-07
+      },
+      "rotary_B1": {
+       "Nm": -0.8413481512004728,
+       "Nms": -84.13481512004728,
+       "percent": -2.2012410408602907e-05
+      },
+      "omit_pitch_rate": {
+       "Nm": 5.820766091346741e-14,
+       "Nms": 5.820766091346741e-12,
+       "percent": 1.5229021649644514e-18
+      },
+      "flap": {
+       "Nm": 352.71581398634265,
+       "Nms": 35271.58139863427,
+       "percent": 0.009228195538307914
+      },
+      "edge": {
+       "Nm": 2830.6788640305913,
+       "Nms": 283067.8864030592,
+       "percent": 0.07405978702287808
+      },
+      "axial": {
+       "Nm": -442.17958987236653,
+       "Nms": -44217.958987236656,
+       "percent": -0.011568859565080336
+      }
+     },
+     "conservative_Nm": 17.885708679023214,
+     "within_limits": true,
+     "status": "passed",
+     "pitch_max_deg": 6.505488873,
+     "balance": {
+      "g": {
+       "Nm": -3888.9737419945814,
+       "Nms": -388897.37419945817,
+       "percent": -0.1017482310443292
+      },
+      "aero": {
+       "Nm": -974.97634908749,
+       "Nms": -97497.63490874901,
+       "percent": -0.025508559689794045
+      },
+      "gravity": {
+       "Nm": 48.979102451689755,
+       "Nms": 4897.910245168976,
+       "percent": 0.0012814529907426008
+      },
+      "elastic": {
+       "Nm": 27.5242031485083,
+       "Nms": 2752.42031485083,
+       "percent": 0.0007201228825549056
+      },
+      "shaft": {
+       "Nm": 0.44074352250038645,
+       "Nms": 44.07435225003864,
+       "percent": 1.1531287361086868e-05
+      },
+      "discrete": {
+       "Nm": -2.4064661374723075e-13,
+       "Nms": -2.4064661374723078e-11,
+       "percent": -6.296099917360356e-18
+      },
+      "D": {
+       "Nm": -4787.006041959379,
+       "Nms": -478700.604195938,
+       "percent": -0.1252436835734648
+      },
+      "unfilled": {
+       "Nm": -6.952035391805112e-12,
+       "Nms": -6.952035391805112e-10,
+       "percent": -1.8188790930507795e-16
+      }
+     },
+     "algebra_passed": true,
+     "diagnostics": {
+      "model_aero": {
+       "Nm": 3821178.688710948,
+       "Nms": 382117868.8710948,
+       "percent": 99.9744914403102
+      },
+      "model_gravity": {
+       "Nm": 2790.1941905962562,
+       "Nms": 279019.41905962565,
+       "percent": 0.07300057598684824
+      },
+      "model_elastic": {
+       "Nm": -31.76514145543205,
+       "Nms": -3176.514145543205,
+       "percent": -0.0008310796540131545
+      },
+      "model_shaft": {
+       "Nm": 3817849.6534820003,
+       "Nms": 381784965.3482001,
+       "percent": 99.88739302615224
+      },
+      "aero_sample_minus_mid": {
+       "Nm": 6.338340847163811,
+       "Nms": 633.8340847163811,
+       "percent": 0.00016583165938892862
+      },
+      "gravity_sample_minus_mid": {
+       "Nm": 0.019647340521422366,
+       "Nms": 1.9647340521422367,
+       "percent": 5.140384778620291e-07
+      },
+      "free_minus_given_aero": {
+       "Nm": 4313.573176755904,
+       "Nms": 431357.31767559034,
+       "percent": 0.11285713644085392
+      },
+      "free_minus_given_gravity": {
+       "Nm": 0.9951546435085448,
+       "Nms": 99.51546435085449,
+       "percent": 2.6036489652566428e-05
+      },
+      "free_minus_given_elastic_reaction": {
+       "Nm": 188.89675565650262,
+       "Nms": 18889.67556565026,
+       "percent": 0.0049421549265088365
+      },
+      "free_minus_given_shaft_reaction": {
+       "Nm": 107.31353451670866,
+       "Nms": 10731.353451670866,
+       "percent": 0.002807671902302312
+      },
+      "free_minus_given_rigid_reaction": {
+       "Nm": 176.22742038970213,
+       "Nms": 17622.742038970213,
+       "percent": 0.004610683814224252
+      },
+      "flap": {
+       "Nm": -11.482720442076033,
+       "Nms": -1148.2720442076034,
+       "percent": -0.0003004254001361735
+      },
+      "edge": {
+       "Nm": 30.7998713929801,
+       "Nms": 3079.9871392980103,
+       "percent": 0.0008058250424239895
+      },
+      "axial": {
+       "Nm": 29.661951500785705,
+       "Nms": 2966.195150078571,
+       "percent": 0.0007760533484547852
+      },
+      "modal_minus_geometric_gravity": {
+       "Nm": 0.7236702174106506,
+       "Nms": 72.36702174106506,
+       "percent": 1.8933572033642547e-05
+      }
+     },
+     "edge_1P": {
+      "phase_shift_deg": [
+       -0.14571296339323908,
+       -0.16819335051433348,
+       -0.17090112425966844
+      ],
+      "phase_only_Nm": 61.38968346327056
+     },
+     "B1_proxy_inputs": {
+      "native_flow_angle": {
+       "Nm": 1709.6882569096035,
+       "Nms": 170968.82569096037,
+       "percent": 0.04473101834022544
+      },
+      "model_flow": {
+       "Nm": -484.328558904779,
+       "Nms": -48432.855890477906,
+       "percent": -0.012671613999516461
+      },
+      "static_angle": {
+       "Nm": 1758.3912042209179,
+       "Nms": 175839.1204220918,
+       "percent": 0.046005246212237214
+      },
+      "both": {
+       "Nm": -435.4359234454527,
+       "Nms": -43543.59234454527,
+       "percent": -0.011392423267174245
+      }
+     },
+     "B1_diagnostics": {
+      "nominal": {
+       "Nm": 1269167.6265367002,
+       "Nms": 126916762.65367003,
+       "percent": 33.205562563816095
+      },
+      "normal": {
+       "Nm": 11337.085865609797,
+       "Nms": 1133708.5865609797,
+       "percent": 0.29661512485086655
+      },
+      "tangential": {
+       "Nm": 1267890.4528887125,
+       "Nms": 126789045.28887126,
+       "percent": 33.1721475376317
+      },
+      "couple": {
+       "Nm": -5207.4377049423065,
+       "Nms": -520743.77049423073,
+       "percent": -0.1362435464734386
+      },
+      "deformed_minus_nominal": {
+       "Nm": 4852.474512679485,
+       "Nms": 485247.45126794855,
+       "percent": 0.12695655219302296
+      },
+      "integration49_minus19": {
+       "Nm": -1581.6431127289902,
+       "Nms": -158164.31127289904,
+       "percent": -0.041380939944604414
+      },
+      "line2_minus19": {
+       "Nm": -977.7418704028399,
+       "Nms": -97774.187040284,
+       "percent": -0.025580914742931515
+      },
+      "element_native_inputs": {
+       "Nm": 1693.472510138765,
+       "Nms": 169347.25101387652,
+       "percent": 0.044306761541785505
+      },
+      "theta_at_native_flow": {
+       "Nm": -41.35779657291845,
+       "Nms": -4135.779657291845,
+       "percent": -0.0010820547836940205
+      },
+      "relative_flow": {
+       "Nm": -2200.1604367286263,
+       "Nms": -220016.04367286264,
+       "percent": -0.0575633694909037
+      },
+      "static_minus_native": {
+       "Nm": 33.903583885692235,
+       "Nms": 3390.3583885692237,
+       "percent": 0.00088702827925574
+      },
+      "displacement_bending": {
+       "Nm": -182.25080040691734,
+       "Nms": -18225.080040691733,
+       "percent": -0.004768275071537572
+      },
+      "velocity": {
+       "Nm": 254.71636169623275,
+       "Nms": 25471.636169623278,
+       "percent": 0.006664210390720432
+      },
+      "torsion": {
+       "Nm": -374.80655038791195,
+       "Nms": -37480.6550387912,
+       "percent": -0.00980616121780192
+      },
+      "all_motion": {
+       "Nm": -303.5663209565449,
+       "Nms": -30356.632095654495,
+       "percent": -0.007942284574573135
+      },
+      "interaction": {
+       "Nm": -1.2253318579483894,
+       "Nms": -122.53318579483894,
+       "percent": -3.2058675954074774e-05
+      },
+      "common_minus_actual": {
+       "Nm": -0.00023440016948734411,
+       "Nms": -0.023440016948734415,
+       "percent": -6.132672572275095e-09
+      },
+      "rate_center_only": {
+       "Nm": 12.02787841967927,
+       "Nms": 1202.7878419679273,
+       "percent": 0.0003146885100311723
+      },
+      "half_interval_pitch_shift": {
+       "Nm": -15.44937059575296,
+       "Nms": -1544.937059575296,
+       "percent": -0.0004042058993332046
+      },
+      "native_path_minus_fixed_load": {
+       "Nm": -548.0457231627798,
+       "Nms": -54804.57231627798,
+       "percent": -0.014338662732812221
+      },
+      "actual_minus_native_nominal": {
+       "Nm": 2419.21959023134,
+       "Nms": 241921.95902313403,
+       "percent": 0.06329467107370579
+      },
+      "angle_minus_zero_fixed_state": {
+       "Nm": 98931.30924653511,
+       "Nms": 9893130.924653511,
+       "percent": 2.5883655633971263
+      },
+      "sample_minus_mid": {
+       "Nm": 2.5765104174967273,
+       "Nms": 257.65104174967274,
+       "percent": 6.740991187899446e-05
+      }
+     },
+     "proxy_test": {
+      "f_proxy": {
+       "Nm": -1306.3077703363579,
+       "Nms": -130630.77703363578,
+       "percent": -0.03417726980152273
+      },
+      "g_plus_f": {
+       "Nm": -5195.281512330938,
+       "Nms": -519528.1512330938,
+       "percent": -0.1359255008458519
+      },
+      "extra": {
+       "Nm": 408.2754703715589,
+       "Nms": 40827.5470371559,
+       "percent": 0.010681817272387085
+      },
+      "aero_minus_proxy": {
+       "Nm": 331.33142124886797,
+       "Nms": 33133.14212488679,
+       "percent": 0.008668710111728688
+      },
+      "within_20pct_S": true,
+      "zero_pitch_status": "not applicable",
+      "exceeds_budget_and_reconstruction": false
+     },
+     "reconstruction": {
+      "hub": {
+       "Nm": -0.018049581019310437,
+       "Nms": -1.8049581019310437,
+       "percent": -4.722358806321547e-07
+      },
+      "generator": {
+       "Nm": -0.9767290230498488,
+       "Nms": -97.67290230498489,
+       "percent": -2.5554415354321107e-05
+      },
+      "mask_x3": {
+       "Nm": 9.127162315050743,
+       "Nms": 912.7162315050743,
+       "percent": 0.00023879632047466045
+      },
+      "stencil": {
+       "Nm": -7.763767759903312,
+       "Nms": -776.3767759903313,
+       "percent": -0.000203125474281039
+      }
+     },
+     "threshold_Nm": 919.1975685436643
+    },
+    "0-87.5": {
+     "native": {
+      "qa": {
+       "Nm": 3611652.352167802,
+       "Nms": 316019580.81468266,
+       "percent": 100.0
+      },
+      "gravity": {
+       "Nm": 2050.714607899198,
+       "Nms": 179437.52819117985,
+       "percent": 0.05678050952684605
+      },
+      "root": {
+       "Nm": 3607025.4767127684,
+       "Nms": 315614729.21236724,
+       "percent": 99.87189034259468
+      },
+      "shaft": {
+       "Nm": 3606989.893636792,
+       "Nms": 315611615.6932193,
+       "percent": 99.87090511277444
+      },
+      "NTg": {
+       "Nm": 3605458.398864284,
+       "Nms": 315477609.9006249,
+       "percent": 99.82850084394751
+      },
+      "Jr_alpha": {
+       "Nm": 11059.8313040886,
+       "Nms": 967735.2391077525,
+       "percent": 0.3062263536370055
+      },
+      "NJg_alpha": {
+       "Nm": 1534.6959846882385,
+       "Nms": 134285.89866022088,
+       "percent": 0.04249290449472737
+      },
+      "elastic": {
+       "Nm": -400.8844266976701,
+       "Nms": -35077.38733604614,
+       "percent": -0.01109975123871071
+      },
+      "g": {
+       "Nm": -3948.9749506628173,
+       "Nms": -345535.3081829965,
+       "percent": -0.1093398413137008
+      },
+      "rigid_combined": {
+       "Nm": 12567.466010044252,
+       "Nms": 1099653.2758788723,
+       "percent": 0.3479699811777552
+      },
+      "relative_gen": {
+       "Nm": 27.061278732588868,
+       "Nms": 2367.8618891015262,
+       "percent": 0.0007492769539777555
+      },
+      "yaw_correction": {
+       "Nm": 0.4049631922047452,
+       "Nms": 35.434279317915205,
+       "percent": 1.1212684741422479e-05
+      },
+      "rotary_B1": {
+       "Nm": -0.017039135662447993,
+       "Nms": -1.4909243704641995,
+       "percent": -4.7178227583894357e-07
+      },
+      "omit_pitch_rate": {
+       "Nm": 0.0,
+       "Nms": 0.0,
+       "percent": 0.0
+      },
+      "flap": {
+       "Nm": 194.15184378157542,
+       "Nms": 16988.28633088785,
+       "percent": 0.005375706874584447
+      },
+      "edge": {
+       "Nm": 2326.3422868880875,
+       "Nms": 203554.9501027077,
+       "percent": 0.0644121321779977
+      },
+      "axial": {
+       "Nm": -469.77952277046495,
+       "Nms": -41105.70824241568,
+       "percent": -0.013007329525736104
+      }
+     },
+     "conservative_Nm": 17.696683225851086,
+     "within_limits": true,
+     "status": "passed",
+     "pitch_max_deg": 0.0,
+     "balance": {
+      "g": {
+       "Nm": -3948.9749506628173,
+       "Nms": -345535.3081829965,
+       "percent": -0.1093398413137008
+      },
+      "aero": {
+       "Nm": -502.17971260647374,
+       "Nms": -43940.72485306645,
+       "percent": -0.013904431092462519
+      },
+      "gravity": {
+       "Nm": 39.302033173990445,
+       "Nms": 3438.927902724164,
+       "percent": 0.0010882008937100605
+      },
+      "elastic": {
+       "Nm": -109.67054171622775,
+       "Nms": -9596.17240016993,
+       "percent": -0.003036575257593683
+      },
+      "shaft": {
+       "Nm": 0.22449324288250813,
+       "Nms": 19.643158752219463,
+       "percent": 6.21580431870088e-06
+      },
+      "discrete": {
+       "Nm": 3.1210285149947073e-13,
+       "Nms": 2.7308999506203688e-11,
+       "percent": 8.641552980926832e-18
+      },
+      "D": {
+       "Nm": -4521.298678568651,
+       "Nms": -395613.63437475695,
+       "percent": -0.12518643096572837
+      },
+      "unfilled": {
+       "Nm": -6.123595345083491e-12,
+       "Nms": -5.358145926948056e-10,
+       "percent": -1.69551073801662e-16
+      }
+     },
+     "algebra_passed": true,
+     "diagnostics": {
+      "model_aero": {
+       "Nm": 3611150.172455195,
+       "Nms": 315975640.08982956,
+       "percent": 99.98609556890752
+      },
+      "model_gravity": {
+       "Nm": 2090.0166410731886,
+       "Nms": 182876.456093904,
+       "percent": 0.05786871042055611
+      },
+      "model_elastic": {
+       "Nm": -291.21388498144347,
+       "Nms": -25481.214935876305,
+       "percent": -0.008063175981117058
+      },
+      "model_shaft": {
+       "Nm": 3606992.87035573,
+       "Nms": 315611876.15612644,
+       "percent": 99.87098753263793
+      },
+      "aero_sample_minus_mid": {
+       "Nm": 41.14109186224247,
+       "Nms": 3599.8455379462157,
+       "percent": 0.0011391210407488024
+      },
+      "gravity_sample_minus_mid": {
+       "Nm": 0.031463487450912285,
+       "Nms": 2.753055151954825,
+       "percent": 8.711660033399153e-07
+      },
+      "free_minus_given_aero": {
+       "Nm": 3436.275792170449,
+       "Nms": 300674.13181491435,
+       "percent": 0.09514414614429632
+      },
+      "free_minus_given_gravity": {
+       "Nm": -1.9448802643177634,
+       "Nms": -170.1770231278043,
+       "percent": -5.385015152829975e-05
+      },
+      "free_minus_given_elastic_reaction": {
+       "Nm": 272.33527264687876,
+       "Nms": 23829.336356601896,
+       "percent": 0.007540461985036198
+      },
+      "free_minus_given_shaft_reaction": {
+       "Nm": 149.08778913727514,
+       "Nms": 13045.181549511575,
+       "percent": 0.004127966221549231
+      },
+      "free_minus_given_rigid_reaction": {
+       "Nm": 665.5447048801022,
+       "Nms": 58235.161677008946,
+       "percent": 0.01842770676642302
+      },
+      "flap": {
+       "Nm": -12.724239962675396,
+       "Nms": -1113.3709967340972,
+       "percent": -0.00035231076310647666
+      },
+      "edge": {
+       "Nm": 22.96605221637873,
+       "Nms": 2009.5295689331392,
+       "percent": 0.0006358876762486274
+      },
+      "axial": {
+       "Nm": 29.060220920287126,
+       "Nms": 2542.7693305251237,
+       "percent": 0.0008046239805679102
+      },
+      "modal_minus_geometric_gravity": {
+       "Nm": 0.879962175218884,
+       "Nms": 76.99669033165236,
+       "percent": 2.4364531505661368e-05
+      }
+     },
+     "edge_1P": {
+      "phase_shift_deg": [
+       -0.11654709204281284,
+       -0.15355832315039966,
+       -0.12693307779577154
+      ],
+      "phase_only_Nm": 50.51544046351799
+     },
+     "B1_proxy_inputs": {
+      "native_flow_angle": {
+       "Nm": 1734.1622342584708,
+       "Nms": 151739.1954976162,
+       "percent": 0.04801575747504004
+      },
+      "model_flow": {
+       "Nm": -488.7680306750999,
+       "Nms": -42767.20268407125,
+       "percent": -0.013533086327695116
+      },
+      "static_angle": {
+       "Nm": 1779.8520377089476,
+       "Nms": 155737.0532995329,
+       "percent": 0.04928082395972129
+      },
+      "both": {
+       "Nm": -442.25382330000565,
+       "Nms": -38697.209538750496,
+       "percent": -0.012245193617114175
+      }
+     },
+     "B1_diagnostics": {
+      "nominal": {
+       "Nm": 1201404.6653738925,
+       "Nms": 105122908.2202156,
+       "percent": 33.26468187484269
+      },
+      "normal": {
+       "Nm": 11283.409459764403,
+       "Nms": 987298.3277293855,
+       "percent": 0.31241682087678857
+      },
+      "tangential": {
+       "Nm": 1200191.199216198,
+       "Nms": 105016729.93141733,
+       "percent": 33.23108323246599
+      },
+      "couple": {
+       "Nm": -5273.973798881802,
+       "Nms": -461472.7074021577,
+       "percent": -0.1460266184179171
+      },
+      "deformed_minus_nominal": {
+       "Nm": 4795.969503188036,
+       "Nms": 419647.33152895316,
+       "percent": 0.13279156008217063
+      },
+      "integration49_minus19": {
+       "Nm": -1563.6096117537609,
+       "Nms": -136815.8410284541,
+       "percent": -0.043293469561522004
+      },
+      "line2_minus19": {
+       "Nm": -958.5123580100116,
+       "Nms": -83869.83132587602,
+       "percent": -0.026539441356660174
+      },
+      "element_native_inputs": {
+       "Nm": 1692.470323671383,
+       "Nms": 148091.15332124603,
+       "percent": 0.04686138527855598
+      },
+      "theta_at_native_flow": {
+       "Nm": -18.704278110933043,
+       "Nms": -1636.6243347066413,
+       "percent": -0.0005178870025988597
+      },
+      "relative_flow": {
+       "Nm": -2229.2445114235993,
+       "Nms": -195058.89474956496,
+       "percent": -0.06172367365550985
+      },
+      "static_minus_native": {
+       "Nm": 47.831114686056836,
+       "Nms": 4185.222535029973,
+       "percent": 0.0013243554479253085
+      },
+      "displacement_bending": {
+       "Nm": -171.48802954640354,
+       "Nms": -15005.202585310311,
+       "percent": -0.004748187611232078
+      },
+      "velocity": {
+       "Nm": 253.90441374201887,
+       "Nms": 22216.636202426653,
+       "percent": 0.007030145456542052
+      },
+      "torsion": {
+       "Nm": -221.55752652455328,
+       "Nms": -19386.283570898413,
+       "percent": -0.00613451974112539
+      },
+      "all_motion": {
+       "Nm": -143.23155654871664,
+       "Nms": -12532.761198012706,
+       "percent": -0.003965817929921897
+      },
+      "interaction": {
+       "Nm": -4.090414219778729,
+       "Nms": -357.91124423063883,
+       "percent": -0.00011325603410648211
+      },
+      "common_minus_actual": {
+       "Nm": 1.479569557032681,
+       "Nms": 129.4623362403596,
+       "percent": 4.096655527059816e-05
+      },
+      "rate_center_only": {
+       "Nm": 0.0,
+       "Nms": 0.0,
+       "percent": 0.0
+      },
+      "half_interval_pitch_shift": {
+       "Nm": 0.0,
+       "Nms": 0.0,
+       "percent": 0.0
+      },
+      "native_path_minus_fixed_load": {
+       "Nm": -555.4784658631495,
+       "Nms": -48604.365763025584,
+       "percent": -0.015380175379552734
+      },
+      "actual_minus_native_nominal": {
+       "Nm": 2532.1702994653756,
+       "Nms": 221564.90120322036,
+       "percent": 0.0701111306559034
+      },
+      "angle_minus_zero_fixed_state": {
+       "Nm": -1.346592658332416e-10,
+       "Nms": -1.1782685760408642e-08,
+       "percent": -3.7284669924671966e-15
+      },
+      "sample_minus_mid": {
+       "Nm": 47.796947177943274,
+       "Nms": 4182.232878070036,
+       "percent": 0.0013234094125713506
+      }
+     },
+     "proxy_test": {
+      "f_proxy": {
+       "Nm": -1326.7614699000171,
+       "Nms": -116091.6286162515,
+       "percent": -0.036735580851342535
+      },
+      "g_plus_f": {
+       "Nm": -5275.736420562834,
+       "Nms": -461626.9367992479,
+       "percent": -0.14607542216504332
+      },
+      "extra": {
+       "Nm": 754.437741994183,
+       "Nms": 66013.30242449102,
+       "percent": 0.020888991199314935
+      },
+      "aero_minus_proxy": {
+       "Nm": 824.5817572935432,
+       "Nms": 72150.90376318504,
+       "percent": 0.022831149758880006
+      },
+      "within_20pct_S": true,
+      "zero_pitch_status": "passed",
+      "exceeds_budget_and_reconstruction": false
+     },
+     "reconstruction": {
+      "hub": {
+       "Nm": 0.805611084436629,
+       "Nms": 70.49096988820504,
+       "percent": 2.2305886776535443e-05
+      },
+      "generator": {
+       "Nm": -3.2012121805052898,
+       "Nms": -280.10606579421284,
+       "percent": -8.86356677874559e-05
+      },
+      "mask_x3": {
+       "Nm": 13.537758014195424,
+       "Nms": 1184.5538262420996,
+       "percent": 0.000374835579234799
+      },
+      "stencil": {
+       "Nm": -0.15210194671374172,
+       "Nms": -13.3089203374524,
+       "percent": -4.211422691955564e-06
+      }
+     },
+     "threshold_Nm": 919.1975685436643
+    },
+    "87.5-120": {
+     "native": {
+      "qa": {
+       "Nm": 4115596.435455776,
+       "Nms": 133756884.15231271,
+       "percent": 100.0
+      },
+      "gravity": {
+       "Nm": 3493.003098521628,
+       "Nms": 113522.60070195292,
+       "percent": 0.08487234240047155
+      },
+      "root": {
+       "Nm": 4132482.5061412263,
+       "Nms": 134305681.44958988,
+       "percent": 100.41029461829584
+      },
+      "shaft": {
+       "Nm": 4132515.375228077,
+       "Nms": 134306749.6949125,
+       "percent": 100.41109326528094
+      },
+      "NTg": {
+       "Nm": 4133914.5021070233,
+       "Nms": 134352221.31847826,
+       "percent": 100.44508899107399
+      },
+      "Jr_alpha": {
+       "Nm": -10654.221724084678,
+       "Nms": -346262.2060327521,
+       "percent": -0.2588743063410879
+      },
+      "NJg_alpha": {
+       "Nm": -1397.2006745753954,
+       "Nms": -45409.021923700355,
+       "percent": -0.03394892323597477
+      },
+      "elastic": {
+       "Nm": 688.6313983663908,
+       "Nms": 22380.520446907703,
+       "percent": 0.01673223818627711
+      },
+      "g": {
+       "Nm": -3462.272552432278,
+       "Nms": -112523.85795404905,
+       "percent": -0.08412565728274216
+      },
+      "rigid_combined": {
+       "Nm": -12106.565253975474,
+       "Nms": -393463.37075420294,
+       "percent": -0.2941630804633241
+      },
+      "relative_gen": {
+       "Nm": 55.14285531540518,
+       "Nms": 1792.1427977506685,
+       "percent": 0.0013398508862616035
+      },
+      "yaw_correction": {
+       "Nm": -1.086885243429659,
+       "Nms": -35.32377041146392,
+       "percent": -2.6408936358923963e-05
+      },
+      "rotary_B1": {
+       "Nm": 0.17684706647414714,
+       "Nms": 5.747529660409782,
+       "percent": 4.296997269961005e-06
+      },
+      "omit_pitch_rate": {
+       "Nm": 8.955024755918063e-14,
+       "Nms": 2.9103830456733705e-12,
+       "percent": 2.1758753309169762e-18
+      },
+      "flap": {
+       "Nm": 892.7368986536509,
+       "Nms": 29013.94920624366,
+       "percent": 0.021691555832898033
+      },
+      "edge": {
+       "Nm": 3359.3031143737626,
+       "Nms": 109177.3512171473,
+       "percent": 0.081623724946242
+      },
+      "axial": {
+       "Nm": -759.0369145057861,
+       "Nms": -24668.699721438046,
+       "percent": -0.018442938378668502
+      }
+     },
+     "conservative_Nm": 36.59998077949236,
+     "within_limits": true,
+     "status": "passed",
+     "pitch_max_deg": 6.505488873,
+     "balance": {
+      "g": {
+       "Nm": -3462.272552432278,
+       "Nms": -112523.85795404905,
+       "percent": -0.08412565728274216
+      },
+      "aero": {
+       "Nm": -2171.373182256509,
+       "Nms": -70569.62842333654,
+       "percent": -0.05275962345457818
+      },
+      "gravity": {
+       "Nm": 25.756631345941898,
+       "Nms": 837.0905187431117,
+       "percent": 0.0006258298584392062
+      },
+      "elastic": {
+       "Nm": -2.4882871276488565,
+       "Nms": -80.86933164858785,
+       "percent": -6.0459939808779984e-05
+      },
+      "shaft": {
+       "Nm": 0.6451890980391405,
+       "Nms": 20.968645686272065,
+       "percent": 1.567668521823107e-05
+      },
+      "discrete": {
+       "Nm": 4.771786384830753e-13,
+       "Nms": 1.5508305750699946e-11,
+       "percent": 1.1594398186668436e-17
+      },
+      "D": {
+       "Nm": -5609.732201372468,
+       "Nms": -182316.29654460523,
+       "percent": -0.13630423413347198
+      },
+      "unfilled": {
+       "Nm": -1.3951298919542192e-11,
+       "Nms": -4.5341721488512123e-10,
+       "percent": -3.389860774334444e-16
+      }
+     },
+     "algebra_passed": true,
+     "diagnostics": {
+      "model_aero": {
+       "Nm": 4113425.0622735186,
+       "Nms": 133686314.52388936,
+       "percent": 99.9472403765454
+      },
+      "model_gravity": {
+       "Nm": 3518.7597298675696,
+       "Nms": 114359.69122069603,
+       "percent": 0.08549817225891074
+      },
+      "model_elastic": {
+       "Nm": 691.1196854940395,
+       "Nms": 22461.389778556284,
+       "percent": 0.016792698126085883
+      },
+      "model_shaft": {
+       "Nm": 4132516.6562433494,
+       "Nms": 134306791.32790884,
+       "percent": 100.4111243911528
+      },
+      "aero_sample_minus_mid": {
+       "Nm": -5.277151270951861,
+       "Nms": -171.50741630593546,
+       "percent": -0.00012822324427850395
+      },
+      "gravity_sample_minus_mid": {
+       "Nm": 0.0207455582098567,
+       "Nms": 0.6742306418203428,
+       "percent": 5.04071731405299e-07
+      },
+      "free_minus_given_aero": {
+       "Nm": 5149.039132901564,
+       "Nms": 167343.77181930083,
+       "percent": 0.12511039927391085
+      },
+      "free_minus_given_gravity": {
+       "Nm": 9.031454071831448,
+       "Nms": 293.52225733452207,
+       "percent": 0.00021944459845541856
+      },
+      "free_minus_given_elastic_reaction": {
+       "Nm": -218.49793671985282,
+       "Nms": -7101.182943395216,
+       "percent": -0.005309022401649922
+      },
+      "free_minus_given_shaft_reaction": {
+       "Nm": 137.64449331079206,
+       "Nms": 4473.446032600742,
+       "percent": 0.003344460407366176
+      },
+      "free_minus_given_rigid_reaction": {
+       "Nm": 532.5150578118917,
+       "Nms": 17306.73937888648,
+       "percent": 0.012938952255480779
+      },
+      "flap": {
+       "Nm": -6.965189150908356,
+       "Nms": -226.36864740452157,
+       "percent": -0.0001692388760691743
+      },
+      "edge": {
+       "Nm": 2.7250064996180385,
+       "Nms": 88.56271123758624,
+       "percent": 6.621170326959576e-05
+      },
+      "axial": {
+       "Nm": 29.996813997232227,
+       "Nms": 974.8964549100474,
+       "percent": 0.000728857031238785
+      },
+      "modal_minus_geometric_gravity": {
+       "Nm": 1.6570591120018672,
+       "Nms": 53.85442114006069,
+       "percent": 4.0262915424027924e-05
+      }
+     },
+     "edge_1P": {
+      "phase_shift_deg": [
+       -0.009466832637473499,
+       -0.11282665054758556,
+       -0.11895102161284091
+      ],
+      "phase_only_Nm": 31.65751962201749
+     },
+     "B1_proxy_inputs": {
+      "native_flow_angle": {
+       "Nm": 1635.1831345247008,
+       "Nms": 53143.45187205278,
+       "percent": 0.039731376974613763
+      },
+      "model_flow": {
+       "Nm": -371.5175246693036,
+       "Nms": -12074.319551752367,
+       "percent": -0.009027064011152504
+      },
+      "static_angle": {
+       "Nm": 1700.9651249801698,
+       "Nms": 55281.36656185552,
+       "percent": 0.04132973559619187
+      },
+      "both": {
+       "Nm": -305.4509409318576,
+       "Nms": -9927.155580285373,
+       "percent": -0.00742179039471422
+      }
+     },
+     "B1_diagnostics": {
+      "nominal": {
+       "Nm": 1357157.9064752425,
+       "Nms": 44107631.96044539,
+       "percent": 32.975971472405696
+      },
+      "normal": {
+       "Nm": 10743.522728894668,
+       "Nms": 349164.48868907674,
+       "percent": 0.26104412561784357
+      },
+      "tangential": {
+       "Nm": 1355845.2841459773,
+       "Nms": 44064971.734744266,
+       "percent": 32.944077618140575
+      },
+      "couple": {
+       "Nm": -4796.723216213697,
+       "Nms": -155893.50452694518,
+       "percent": -0.11654989237744567
+      },
+      "deformed_minus_nominal": {
+       "Nm": 4634.177183415901,
+       "Nms": 150610.75846101678,
+       "percent": 0.11260037897526985
+      },
+      "integration49_minus19": {
+       "Nm": -1525.4653049967126,
+       "Nms": -49577.62241239316,
+       "percent": -0.03706547347195807
+      },
+      "line2_minus19": {
+       "Nm": -956.1084473645336,
+       "Nms": -31073.524539347345,
+       "percent": -0.023231345987368434
+      },
+      "element_native_inputs": {
+       "Nm": 1546.254017773892,
+       "Nms": 50253.25557765149,
+       "percent": 0.037570593765048156
+      },
+      "theta_at_native_flow": {
+       "Nm": -82.7672417053659,
+       "Nms": -2689.935355424392,
+       "percent": -0.0020110631108611107
+      },
+      "relative_flow": {
+       "Nm": -2012.9255228438121,
+       "Nms": -65420.0794924239,
+       "percent": -0.048909691569914426
+      },
+      "static_minus_native": {
+       "Nm": 18.195872376005862,
+       "Nms": 591.3658522201906,
+       "percent": 0.000442119937203969
+      },
+      "displacement_bending": {
+       "Nm": -168.91745224029955,
+       "Nms": -5489.817197809736,
+       "percent": -0.004104324971833469
+      },
+      "velocity": {
+       "Nm": 183.70944909279908,
+       "Nms": 5970.557095515971,
+       "percent": 0.00446373817194869
+      },
+      "torsion": {
+       "Nm": -714.9532057296985,
+       "Nms": -23235.979186215205,
+       "percent": -0.01737180058691838
+      },
+      "all_motion": {
+       "Nm": -699.2696114355741,
+       "Nms": -22726.26237165616,
+       "percent": -0.01699072351728613
+      },
+      "interaction": {
+       "Nm": 0.8915974416248859,
+       "Nms": 28.97691685280879,
+       "percent": 2.166386951703507e-05
+      },
+      "common_minus_actual": {
+       "Nm": -0.0015006969031841997,
+       "Nms": -0.04877264935348649,
+       "percent": -3.6463655431706754e-08
+      },
+      "rate_center_only": {
+       "Nm": 37.008856675936215,
+       "Nms": 1202.787841967927,
+       "percent": 0.0008992343456492891
+      },
+      "half_interval_pitch_shift": {
+       "Nm": -47.536524910009106,
+       "Nms": -1544.937059575296,
+       "percent": -0.0011550336787271695
+      },
+      "native_path_minus_fixed_load": {
+       "Nm": -549.4387467752864,
+       "Nms": -17856.75927019681,
+       "percent": -0.013350160915727384
+      },
+      "actual_minus_native_nominal": {
+       "Nm": 1860.0050209052317,
+       "Nms": 60450.16317942004,
+       "percent": 0.04519405753395372
+      },
+      "angle_minus_zero_fixed_state": {
+       "Nm": 304404.02845087746,
+       "Nms": 9893130.924653519,
+       "percent": 7.396352709134532
+      },
+      "sample_minus_mid": {
+       "Nm": 2.401384239459428,
+       "Nms": 78.04498778243142,
+       "percent": 5.834838952555099e-05
+      }
+     },
+     "proxy_test": {
+      "f_proxy": {
+       "Nm": -916.3528227955728,
+       "Nms": -29781.466740856118,
+       "percent": -0.022265371184142662
+      },
+      "g_plus_f": {
+       "Nm": -4378.625375227851,
+       "Nms": -142305.32469490517,
+       "percent": -0.10639102846688481
+      },
+      "extra": {
+       "Nm": -1231.1068261446178,
+       "Nms": -40010.97184970008,
+       "percent": -0.029913205666587197
+      },
+      "aero_minus_proxy": {
+       "Nm": -1255.0203594609363,
+       "Nms": -40788.16168248044,
+       "percent": -0.03049425227043552
+      },
+      "within_20pct_S": false,
+      "zero_pitch_status": "not applicable",
+      "exceeds_budget_and_reconstruction": true
+     },
+     "reconstruction": {
+      "hub": {
+       "Nm": 0.6329451215573905,
+       "Nms": 20.570716450615187,
+       "percent": 1.5379183345203182e-05
+      },
+      "generator": {
+       "Nm": -1.926204370776717,
+       "Nms": -62.6016420502433,
+       "percent": -4.680255707732923e-05
+      },
+      "mask_x3": {
+       "Nm": -6.967015029527963,
+       "Nms": -226.4279884596588,
+       "percent": -0.00016928324092972956
+      },
+      "stencil": {
+       "Nm": -27.07381625763029,
+       "Nms": -879.8990283729844,
+       "percent": -0.0006578345734870878
+      }
+     },
+     "threshold_Nm": 919.1975685436643
+    }
+   },
+   "input": "/Users/eason/.codex/recovery/wmshaft.W39Cbvu3/multispeed/u11/FarmInputs/Case.T1.out",
+   "channels": {
+    "validated": 1173,
+    "invalid_ignored": 308,
+    "samples": 4801,
+    "dt_s": 0.025,
+    "start_s": 0.0,
+    "end_s": 120.0,
+    "finite": true
+   },
+   "seed": 4011,
+   "preparation_s": 1.5270118340849876,
+   "seconds": {
+    "official_given": 95.68237020820379,
+    "official_free": 95.93713062489405,
+    "diag_free": 96.42682525003329,
+    "diag_given": 96.67615195782855
+   },
+   "equivalence": {
+    "given": {
+     "max_abs": {
+      "azimuth_deg": 0.0,
+      "speed_rpm": 0.0,
+      "tip_m": 0.0
+     },
+     "passed": true
+    },
+    "free": {
+     "max_abs": {
+      "azimuth_deg": 0.0,
+      "speed_rpm": 0.0,
+      "tip_m": 0.0
+     },
+     "passed": true
+    }
+   },
+   "model_status": "passed",
+   "midpoints": 19200,
+   "max_free_row_Nm": 1.6938429325819016e-06,
+   "midpoint_angle_gap_deg": 0.0005675612031268429,
+   "max_interval_unfilled_Nm": 2.5320332497358322e-09,
+   "rank": [
+    "g",
+    "aero",
+    "elastic",
+    "gravity",
+    "shaft"
+   ],
+   "largest_fraction_of_D": 0.7925859894613382,
+   "candidates": [],
+   "eligible": true,
+   "B1_detail_status": "completed",
+   "B1_s": 7.772043874952942,
+   "replay": {
+    "status": "completed",
+    "trials": {
+     "diag_free": {
+      "seconds": 96.42682525003329,
+      "end_ratio": 1.0,
+      "l2_ratio": 1.0,
+      "differing_upper_counts": 7,
+      "max_corrected_row_Nm": 1.6938429325819016e-06,
+      "first_external_Nm": 0,
+      "azimuth_deg": {
+       "error": {
+        "max_abs": 12.080610608916686,
+        "rms": 6.1000597242254315,
+        "at_s": {
+         "0": 0.0,
+         "20": -0.8339479738847331,
+         "60": -4.228899328952139,
+         "87.5": -7.269033815408875,
+         "120": -12.080610608916686
+        }
+       },
+       "change_from_free": {
+        "max_abs": 0.0,
+        "rms": 0.0,
+        "at_s": {
+         "0": 0.0,
+         "20": 0.0,
+         "60": 0.0,
+         "87.5": 0.0,
+         "120": 0.0
+        }
+       }
+      },
+      "speed_rpm": {
+       "error": {
+        "max_abs": 0.041721493875348514,
+        "rms": 0.01880033451354625,
+        "at_s": {
+         "0": 3.8000000301963155e-07,
+         "20": -0.015002070295629721,
+         "60": -0.017851461439267524,
+         "87.5": -0.015083922557961316,
+         "120": -0.019566782836200503
+        }
+       },
+       "change_from_free": {
+        "max_abs": 0.0,
+        "rms": 0.0,
+        "at_s": {
+         "0": 0.0,
+         "20": 0.0,
+         "60": 0.0,
+         "87.5": 0.0,
+         "120": 0.0
+        }
+       }
+      },
+      "shaft_Nm": {
+       "error": {
+        "max_abs": 493090.89074238995,
+        "rms": 69016.8286897014,
+        "at_s": {
+         "0": 0.001455824759,
+         "20": 2704.0733201503754,
+         "60": -23327.239101371262,
+         "87.5": 4829.701453208923,
+         "120": -44374.99405057216
+        }
+       },
+       "change_from_free": {
+        "max_abs": 0.0,
+        "rms": 0.0,
+        "at_s": {
+         "0": 0.0,
+         "20": 0.0,
+         "60": 0.0,
+         "87.5": 0.0,
+         "120": 0.0
+        }
+       }
+      },
+      "power_kW": {
+       "error": {
+        "max_abs": 23.566260593799598,
+        "rms": 8.145095480102997,
+        "at_s": {
+         "0": 0.00037365163825597847,
+         "20": -4.4063017523822054,
+         "60": -6.057191744751435,
+         "87.5": -10.259296476336203,
+         "120": -13.859450124893556
+        }
+       },
+       "change_from_free": {
+        "max_abs": 0.0,
+        "rms": 0.0,
+        "at_s": {
+         "0": 0.0,
+         "20": 0.0,
+         "60": 0.0,
+         "87.5": 0.0,
+         "120": 0.0
+        }
+       }
+      }
+     },
+     "complete": {
+      "seconds": 83.18782979203388,
+      "end_ratio": 2.0967083938252905e-05,
+      "l2_ratio": 4.749595976242462e-05,
+      "differing_upper_counts": 0,
+      "max_corrected_row_Nm": 1.305801561102271e-06,
+      "first_external_Nm": -158169.10219746828,
+      "azimuth_deg": {
+       "error": {
+        "max_abs": 0.0009325274611740042,
+        "rms": 0.00028972819121019807,
+        "at_s": {
+         "0": 0.0,
+         "20": 0.00029647006454069924,
+         "60": 0.00030913860973669216,
+         "87.5": 0.0002845138751581544,
+         "120": 0.0002532951766625047
+        }
+       },
+       "change_from_free": {
+        "max_abs": 12.080863904093349,
+        "rms": 6.1002641366903525,
+        "at_s": {
+         "0": 0.0,
+         "20": 0.8342444439492738,
+         "60": 4.229208467561875,
+         "87.5": 7.269318329284033,
+         "120": 12.080863904093349
+        }
+       }
+      },
+      "speed_rpm": {
+       "error": {
+        "max_abs": 1.0148023328326872e-06,
+        "rms": 3.050000597797405e-07,
+        "at_s": {
+         "0": 3.8000000301963155e-07,
+         "20": 4.584727886225437e-07,
+         "60": 1.1155117007888293e-07,
+         "87.5": -5.037153627540647e-08,
+         "120": 8.258065165023254e-08
+        }
+       },
+       "change_from_free": {
+        "max_abs": 0.041721901440789466,
+        "rms": 0.01880048707372847,
+        "at_s": {
+         "0": 0.0,
+         "20": 0.015002528768418344,
+         "60": 0.017851572990437603,
+         "87.5": 0.01508387218642504,
+         "120": 0.019566865416852153
+        }
+       }
+      },
+      "shaft_Nm": {
+       "error": {
+        "max_abs": 26436.935660712887,
+        "rms": 1868.8560105264526,
+        "at_s": {
+         "0": 0.001455824759,
+         "20": -270.2067640000023,
+         "60": -40.47931964555755,
+         "87.5": -65.58060860354453,
+         "120": -50.277057537809014
+        }
+       },
+       "change_from_free": {
+        "max_abs": 494027.14106616285,
+        "rms": 69092.37395835701,
+        "at_s": {
+         "0": 0.0,
+         "20": -2974.2800841503777,
+         "60": 23286.759781725705,
+         "87.5": -4895.282061812468,
+         "120": 44324.71699303435
+        }
+       }
+      },
+      "power_kW": {
+       "error": {
+        "max_abs": 1.3256052686888324,
+        "rms": 0.090853665098494,
+        "at_s": {
+         "0": 0.00037365163825597847,
+         "20": 0.002310520582341269,
+         "60": -0.013578919459177996,
+         "87.5": -0.014743027855729451,
+         "120": -0.03148422590584232
+        }
+       },
+       "change_from_free": {
+        "max_abs": 23.53141452400996,
+        "rms": 8.146819658257291,
+        "at_s": {
+         "0": 0.0,
+         "20": 4.408612272964547,
+         "60": 6.043612825292257,
+         "87.5": 10.244553448480474,
+         "120": 13.827965898987713
+        }
+       }
+      },
+      "passed": true
+     },
+     "g": {
+      "seconds": 78.27928900020197,
+      "end_ratio": 0.1838736457188136,
+      "l2_ratio": 0.1617443311437481,
+      "differing_upper_counts": 7,
+      "max_corrected_row_Nm": 1.6434642020612955e-06,
+      "first_external_Nm": 688502.286604247,
+      "azimuth_deg": {
+       "error": {
+        "max_abs": 2.2213059151708876,
+        "rms": 0.9866500800317588,
+        "at_s": {
+         "0": 0.0,
+         "20": -0.22983053065968306,
+         "60": -0.716231259966662,
+         "87.5": -0.9022136276653328,
+         "120": -2.2213059151708876
+        }
+       },
+       "change_from_free": {
+        "max_abs": 9.859304693745798,
+        "rms": 5.125652917923736,
+        "at_s": {
+         "0": 0.0,
+         "20": 0.60411744322505,
+         "60": 3.5126680689854766,
+         "87.5": 6.366820187743542,
+         "120": 9.859304693745798
+        }
+       }
+      },
+      "speed_rpm": {
+       "error": {
+        "max_abs": 0.12186351491749114,
+        "rms": 0.009777324894139005,
+        "at_s": {
+         "0": 3.8000000301963155e-07,
+         "20": -0.004501270439268623,
+         "60": -0.004968032614648621,
+         "87.5": 0.007176116142082023,
+         "120": 0.0015944230891964395
+        }
+       },
+       "change_from_free": {
+        "max_abs": 0.12180229481561611,
+        "rms": 0.01629393393636843,
+        "at_s": {
+         "0": 0.0,
+         "20": 0.010500799856361098,
+         "60": 0.012883428824618903,
+         "87.5": 0.02226003870004334,
+         "120": 0.021161205925396942
+        }
+       }
+      },
+      "shaft_Nm": {
+       "error": {
+        "max_abs": 787440.2471979298,
+        "rms": 102680.11799645644,
+        "at_s": {
+         "0": 0.001455824759,
+         "20": -102.46122176805511,
+         "60": -47757.674833223224,
+         "87.5": 17240.566598893143,
+         "120": 22563.616154073738
+        }
+       },
+       "change_from_free": {
+        "max_abs": 348149.8228535382,
+        "rms": 60782.88335826788,
+        "at_s": {
+         "0": 0.0,
+         "20": -2806.5345419184305,
+         "60": -24430.43573185196,
+         "87.5": 12410.86514568422,
+         "120": 66938.6102046459
+        }
+       }
+      },
+      "power_kW": {
+       "error": {
+        "max_abs": 34.00209186457187,
+        "rms": 5.804222286749262,
+        "at_s": {
+         "0": 0.00037365163825597847,
+         "20": -1.1326799297362413,
+         "60": -1.0768425656715408,
+         "87.5": -1.4864394139030992,
+         "120": -5.657530032111026
+        }
+       },
+       "change_from_free": {
+        "max_abs": 18.052528394990986,
+        "rms": 6.827372231337915,
+        "at_s": {
+         "0": 0.0,
+         "20": 3.273621822645964,
+         "60": 4.980349179079894,
+         "87.5": 8.772857062433104,
+         "120": 8.20192009278253
+        }
+       }
+      },
+      "passed": true
+     }
+    },
+    "selected": [
+     "g"
+    ],
+    "major_status": "passed",
+    "wall_s": 161.63204729184508,
+    "second_and_joint": "not run: first passed",
+    "interaction": "not applicable"
+   }
+  },
+  "14": {
+   "S_Nm": 6668.806756723062,
+   "offset_percent": -0.15945205671883647,
+   "Jr": 36866459.58082861,
+   "max_yaw_projection_rad_s": 0.0001023418159883208,
+   "speed_integral_minus_azimuth_deg": {
+    "max_abs": 0.0009311914999976523,
+    "end": 2.5693769202916883e-05
+   },
+   "windows": {
+    "0-120": {
+     "native": {
+      "qa": {
+       "Nm": 4174991.1700608092,
+       "Nms": 500998940.40729713,
+       "percent": 100.0
+      },
+      "gravity": {
+       "Nm": 3635.5938067106226,
+       "Nms": 436271.25680527475,
+       "percent": 0.08708027534960439
+      },
+      "root": {
+       "Nm": 4181436.73646048,
+       "Nms": 501772408.3752576,
+       "percent": 100.15438515046193
+      },
+      "shaft": {
+       "Nm": 4181446.122260116,
+       "Nms": 501773534.671214,
+       "percent": 100.15460996050952
+      },
+      "NTg": {
+       "Nm": 4181894.444638149,
+       "Nms": 501827333.3565779,
+       "percent": 100.1653482437722
+      },
+      "Jr_alpha": {
+       "Nm": -3077.800462251602,
+       "Nms": -369336.0554701923,
+       "percent": -0.07371992746530225
+      },
+      "NJg_alpha": {
+       "Nm": -446.3590945558482,
+       "Nms": -53563.09134670179,
+       "percent": -0.010691258409280585
+      },
+      "elastic": {
+       "Nm": 272.01426976015745,
+       "Nms": 32641.712371218895,
+       "percent": 0.006515325630166435
+      },
+      "g": {
+       "Nm": -15.535483581996013,
+       "Nms": -1864.2580298395217,
+       "percent": -0.00037210817817776937
+      },
+      "rigid_combined": {
+       "Nm": -3497.354673099421,
+       "Nms": -419682.56077193056,
+       "percent": -0.08376915137400114
+      },
+      "relative_gen": {
+       "Nm": -26.80488370803149,
+       "Nms": -3216.586044963779,
+       "percent": -0.0006420345005817359
+      },
+      "yaw_correction": {
+       "Nm": -0.055719753528149646,
+       "Nms": -6.686370423377958,
+       "percent": -1.3346076975616235e-06
+      },
+      "rotary_B1": {
+       "Nm": 0.5680950088530153,
+       "Nms": 68.17140106236185,
+       "percent": 1.3607094858711784e-05
+      },
+      "omit_pitch_rate": {
+       "Nm": 25.417745604156956,
+       "Nms": 3050.129472498835,
+       "percent": 0.0006088095655490151
+      },
+      "flap": {
+       "Nm": 2204.3298341136806,
+       "Nms": 264519.5800936417,
+       "percent": 0.052798431046300255
+      },
+      "edge": {
+       "Nm": 1911.6538439965336,
+       "Nms": 229398.46127958404,
+       "percent": 0.04578821286390146
+      },
+      "axial": {
+       "Nm": -480.3898713995921,
+       "Nms": -57646.78456795105,
+       "percent": -0.011506368560597342
+      }
+     },
+     "conservative_Nm": 5.678018954739349,
+     "within_limits": true,
+     "status": "passed",
+     "pitch_max_deg": 10.42227554,
+     "balance": {
+      "g": {
+       "Nm": -15.535483581996013,
+       "Nms": -1864.2580298395217,
+       "percent": -0.00037210817817776937
+      },
+      "aero": {
+       "Nm": -6467.749239055172,
+       "Nms": -776129.9086866208,
+       "percent": -0.15491647707990167
+      },
+      "gravity": {
+       "Nm": -16.61176968619299,
+       "Nms": -1993.4123623431587,
+       "percent": -0.0003978875405849311
+      },
+      "elastic": {
+       "Nm": -69.00223814808983,
+       "Nms": -8280.26857777078,
+       "percent": -0.0016527517146122444
+      },
+      "shaft": {
+       "Nm": -0.13717239705673515,
+       "Nms": -16.460687646808218,
+       "percent": -3.285573345409907e-06
+      },
+      "discrete": {
+       "Nm": -1.0593126376079454e-12,
+       "Nms": -1.2711751651295345e-10,
+       "percent": -2.537281144938365e-17
+      },
+      "D": {
+       "Nm": -6569.0359028685,
+       "Nms": -788284.3083442199,
+       "percent": -0.15734251008662184
+      },
+      "unfilled": {
+       "Nm": 9.212115514856123e-12,
+       "Nms": 1.1054538617827347e-09,
+       "percent": 2.2064994007453067e-16
+      }
+     },
+     "algebra_passed": true,
+     "diagnostics": {
+      "model_aero": {
+       "Nm": 4168523.4208217543,
+       "Nms": 500222810.4986105,
+       "percent": 99.8450835229201
+      },
+      "model_gravity": {
+       "Nm": 3618.9820370244297,
+       "Nms": 434277.8444429316,
+       "percent": 0.08668238780901946
+      },
+      "model_elastic": {
+       "Nm": 341.0165079082468,
+       "Nms": 40921.98094898962,
+       "percent": 0.008168077344778668
+      },
+      "model_shaft": {
+       "Nm": 4181448.2227159897,
+       "Nms": 501773786.72591877,
+       "percent": 100.15466027093625
+      },
+      "aero_sample_minus_mid": {
+       "Nm": -29.341602126703947,
+       "Nms": -3520.992255204474,
+       "percent": -0.00070279435168905
+      },
+      "gravity_sample_minus_mid": {
+       "Nm": 0.03302407048359758,
+       "Nms": 3.96288845803171,
+       "percent": 7.909973731301708e-07
+      },
+      "free_minus_given_aero": {
+       "Nm": 6491.82281214948,
+       "Nms": 779018.7374579377,
+       "percent": 0.1554930908286191
+      },
+      "free_minus_given_gravity": {
+       "Nm": -2.077639336056904,
+       "Nms": -249.31672032682852,
+       "percent": -4.9763921680980294e-05
+      },
+      "free_minus_given_elastic_reaction": {
+       "Nm": -227.32753351089005,
+       "Nms": -27279.304021306805,
+       "percent": -0.005444982378431689
+      },
+      "free_minus_given_shaft_reaction": {
+       "Nm": 64.66161541929866,
+       "Nms": 7759.393850315839,
+       "percent": 0.0015487844832581252
+      },
+      "free_minus_given_rigid_reaction": {
+       "Nm": 241.95664802793482,
+       "Nms": 29034.79776335218,
+       "percent": 0.0057953810720133975
+      },
+      "flap": {
+       "Nm": 3.752343854580772,
+       "Nms": 450.2812625496927,
+       "percent": 8.987668959611521e-05
+      },
+      "edge": {
+       "Nm": -32.57321437730109,
+       "Nms": -3908.785725276131,
+       "percent": -0.0007801984016370185
+      },
+      "axial": {
+       "Nm": 12.209100836527337,
+       "Nms": 1465.0921003832805,
+       "percent": 0.0002924341714559724
+      },
+      "modal_minus_geometric_gravity": {
+       "Nm": 0.9504265212559572,
+       "Nms": 114.05118255071487,
+       "percent": 2.276475524239526e-05
+      }
+     },
+     "edge_1P": {
+      "phase_shift_deg": [
+       0.050112110082948594,
+       0.03861896789794402,
+       0.0441129180074517
+      ],
+      "phase_only_Nm": -16.74997718795854
+     },
+     "B1_proxy_inputs": {
+      "native_flow_angle": {
+       "Nm": 397.00067895252346,
+       "Nms": 47640.08147430282,
+       "percent": 0.00950901840941477
+      },
+      "model_flow": {
+       "Nm": -231.32520375916948,
+       "Nms": -27759.02445110034,
+       "percent": -0.005540735161741676
+      },
+      "static_angle": {
+       "Nm": 593.6185731613042,
+       "Nms": 71234.2287793565,
+       "percent": 0.014218439009361022
+      },
+      "both": {
+       "Nm": -34.512968506982986,
+       "Nms": -4141.556220837958,
+       "percent": -0.0008266596766593953
+      }
+     },
+     "B1_diagnostics": {
+      "nominal": {
+       "Nm": 1396019.0708718577,
+       "Nms": 167522288.50462294,
+       "percent": 33.437653255001365
+      },
+      "normal": {
+       "Nm": 1933.1142367248467,
+       "Nms": 231973.70840698163,
+       "percent": 0.0463022353337502
+      },
+      "tangential": {
+       "Nm": 1395184.4486727652,
+       "Nms": 167422133.84073183,
+       "percent": 33.41766226184484
+      },
+      "couple": {
+       "Nm": -1048.1261772559576,
+       "Nms": -125775.14127071493,
+       "percent": -0.02510487171259554
+      },
+      "deformed_minus_nominal": {
+       "Nm": 50.365860376393684,
+       "Nms": 6043.903245167243,
+       "percent": 0.0012063704646268773
+      },
+      "integration49_minus19": {
+       "Nm": -926.7498828719849,
+       "Nms": -111209.9859446382,
+       "percent": -0.022197648931997303
+      },
+      "line2_minus19": {
+       "Nm": -545.3676326367178,
+       "Nms": -65444.11591640614,
+       "percent": -0.013062725414788708
+      },
+      "element_native_inputs": {
+       "Nm": 382.8803518216897,
+       "Nms": 45945.64221860277,
+       "percent": 0.009170806265827695
+      },
+      "theta_at_native_flow": {
+       "Nm": -357.6609871825353,
+       "Nms": -42919.31846190424,
+       "percent": -0.008566748350208507
+      },
+      "relative_flow": {
+       "Nm": -628.694946209284,
+       "Nms": -75443.39354511409,
+       "percent": -0.015058593434106041
+      },
+      "static_minus_native": {
+       "Nm": 1.9918304815651209,
+       "Nms": 239.01965778781454,
+       "percent": 4.770861543010424e-05
+      },
+      "displacement_bending": {
+       "Nm": -89.75017686769996,
+       "Nms": -10770.021224123995,
+       "percent": -0.002149709381694159
+      },
+      "velocity": {
+       "Nm": 419.09756048443813,
+       "Nms": 50291.707258132585,
+       "percent": 0.010038286152311405
+      },
+      "torsion": {
+       "Nm": -1598.4966319030534,
+       "Nms": -191819.59582836644,
+       "percent": -0.03828742545292069
+      },
+      "all_motion": {
+       "Nm": -1269.7936857007994,
+       "Nms": -152375.24228409593,
+       "percent": -0.030414284341643404
+      },
+      "interaction": {
+       "Nm": -0.6444374144842975,
+       "Nms": -77.3324897381157,
+       "percent": -1.5435659339967207e-05
+      },
+      "common_minus_actual": {
+       "Nm": 5.284702381080327e-05,
+       "Nms": 0.0063416428572963925,
+       "percent": 1.2657996546142047e-09
+      },
+      "rate_center_only": {
+       "Nm": -0.8372152764908,
+       "Nms": -100.465833178896,
+       "percent": -2.0053102926169923e-05
+      },
+      "half_interval_pitch_shift": {
+       "Nm": -9.503803590098638,
+       "Nms": -1140.4564308118365,
+       "percent": -0.00022763649557515624
+      },
+      "native_path_minus_fixed_load": {
+       "Nm": -603.4755815701296,
+       "Nms": -72417.06978841557,
+       "percent": -0.014454535518486857
+      },
+      "actual_minus_native_nominal": {
+       "Nm": -2749.6533426135443,
+       "Nms": -329958.4011136253,
+       "percent": -0.06586009959330034
+      },
+      "sample_minus_mid": {
+       "Nm": 7.429473347564393,
+       "Nms": 891.5368017077272,
+       "percent": 0.00017795183378690072
+      }
+     },
+     "proxy_test": {
+      "f_proxy": {
+       "Nm": -103.53890552094894,
+       "Nms": -12424.668662513875,
+       "percent": -0.002479979029978185
+      },
+      "g_plus_f": {
+       "Nm": -119.07438910294493,
+       "Nms": -14288.926692353394,
+       "percent": -0.002852087208155954
+      },
+      "extra": {
+       "Nm": -6449.9615137655555,
+       "Nms": -773995.3816518667,
+       "percent": -0.1544904228784659
+      },
+      "aero_minus_proxy": {
+       "Nm": -6364.210333534223,
+       "Nms": -763705.2400241068,
+       "percent": -0.15243649804992349
+      },
+      "within_20pct_S": false,
+      "zero_pitch_status": "not applicable",
+      "exceeds_budget_and_reconstruction": true
+     },
+     "reconstruction": {
+      "hub": {
+       "Nm": 0.2922953164632164,
+       "Nms": 35.07543797558597,
+       "percent": 7.0011002312840596e-06
+      },
+      "generator": {
+       "Nm": -1.9632834771450882,
+       "Nms": -235.5940172574106,
+       "percent": -4.702485339906702e-05
+      },
+      "mask_x3": {
+       "Nm": 0.1790486491424205,
+       "Nms": 21.48583789709046,
+       "percent": 4.288599468817862e-06
+      },
+      "stencil": {
+       "Nm": -3.2433915119886234,
+       "Nms": -389.20698143863484,
+       "percent": -7.768618854207979e-05
+      }
+     },
+     "threshold_Nm": 1333.7613513446124
+    },
+    "0-20": {
+     "native": {
+      "qa": {
+       "Nm": 4180802.5092485608,
+       "Nms": 83616050.18497123,
+       "percent": 100.0
+      },
+      "gravity": {
+       "Nm": 3237.043214081981,
+       "Nms": 64740.86428163963,
+       "percent": 0.077426360296167
+      },
+      "root": {
+       "Nm": 4180035.1890534,
+       "Nms": 83600703.781068,
+       "percent": 99.98164658116562
+      },
+      "shaft": {
+       "Nm": 4180025.3544669463,
+       "Nms": 83600507.08933893,
+       "percent": 99.98141134913942
+      },
+      "NTg": {
+       "Nm": 4179724.615198381,
+       "Nms": 83594492.30396761,
+       "percent": 99.97421801082938
+      },
+      "Jr_alpha": {
+       "Nm": 2253.2606084622585,
+       "Nms": 45065.21216924517,
+       "percent": 0.05389540891916585
+      },
+      "NJg_alpha": {
+       "Nm": 313.4603827435442,
+       "Nms": 6269.207654870884,
+       "percent": 0.007497612768125806
+      },
+      "elastic": {
+       "Nm": 2248.815985770011,
+       "Nms": 44976.31971540023,
+       "percent": 0.0537890986430307
+      },
+      "g": {
+       "Nm": -500.59971271480697,
+       "Nms": -10011.99425429614,
+       "percent": -0.011973770863546064
+      },
+      "rigid_combined": {
+       "Nm": 2560.416640184387,
+       "Nms": 51208.332803687736,
+       "percent": 0.061242228842916205
+      },
+      "relative_gen": {
+       "Nm": 6.304351021397743,
+       "Nms": 126.08702042795485,
+       "percent": 0.00015079284437501112
+      },
+      "yaw_correction": {
+       "Nm": 0.364422254053643,
+       "Nms": 7.28844508107286,
+       "percent": 8.716562268786588e-06
+      },
+      "rotary_B1": {
+       "Nm": 1.027201939209408,
+       "Nms": 20.544038784188164,
+       "percent": 2.456949202783637e-05
+      },
+      "omit_pitch_rate": {
+       "Nm": 146.985513115637,
+       "Nms": 2939.71026231274,
+       "percent": 0.003515724858815575
+      },
+      "flap": {
+       "Nm": 1638.5656896585904,
+       "Nms": 32771.31379317181,
+       "percent": 0.03919261161066178
+      },
+      "edge": {
+       "Nm": 1860.5988893809385,
+       "Nms": 37211.97778761877,
+       "percent": 0.04450339104191158
+      },
+      "axial": {
+       "Nm": -262.1213649575475,
+       "Nms": -5242.42729915095,
+       "percent": -0.006269642356406355
+      }
+     },
+     "conservative_Nm": 64.90363838130885,
+     "within_limits": true,
+     "status": "passed",
+     "pitch_max_deg": 9.156157494,
+     "balance": {
+      "g": {
+       "Nm": -500.59971271480697,
+       "Nms": -10011.99425429614,
+       "percent": -0.011973770863546064
+      },
+      "aero": {
+       "Nm": -6538.284647745437,
+       "Nms": -130765.69295490874,
+       "percent": -0.15638826835952602
+      },
+      "gravity": {
+       "Nm": 20.611291554391542,
+       "Nms": 412.22583108783084,
+       "percent": 0.0004929984496707577
+      },
+      "elastic": {
+       "Nm": -505.7643368500466,
+       "Nms": -10115.286737000933,
+       "percent": -0.012097302748245588
+      },
+      "shaft": {
+       "Nm": 0.8524865415469685,
+       "Nms": 17.049730830939367,
+       "percent": 2.039050014108872e-05
+      },
+      "discrete": {
+       "Nm": -4.263114306013449e-12,
+       "Nms": -8.526228612026898e-11,
+       "percent": -1.0196880375437018e-16
+      },
+      "D": {
+       "Nm": -7523.18491921438,
+       "Nms": -150463.69838428762,
+       "percent": -0.1799459530215065
+      },
+      "unfilled": {
+       "Nm": -2.4102178031171206e-11,
+       "Nms": -4.820435606234242e-10,
+       "percent": -5.764964496135271e-16
+      }
+     },
+     "algebra_passed": true,
+     "diagnostics": {
+      "model_aero": {
+       "Nm": 4174264.2246008147,
+       "Nms": 83485284.4920163,
+       "percent": 99.84361173164045
+      },
+      "model_gravity": {
+       "Nm": 3257.654505636373,
+       "Nms": 65153.09011272746,
+       "percent": 0.07791935874583776
+      },
+      "model_elastic": {
+       "Nm": 2754.580322620052,
+       "Nms": 55091.606452401036,
+       "percent": 0.06588640139127615
+      },
+      "model_shaft": {
+       "Nm": 4180037.2230945826,
+       "Nms": 83600744.46189167,
+       "percent": 99.98169523309734
+      },
+      "aero_sample_minus_mid": {
+       "Nm": -185.02035977094667,
+       "Nms": -3700.4071954189335,
+       "percent": -0.00442547475901227
+      },
+      "gravity_sample_minus_mid": {
+       "Nm": 0.07062855414198888,
+       "Nms": 1.4125710828397775,
+       "percent": 1.6893539933002801e-06
+      },
+      "free_minus_given_aero": {
+       "Nm": 5041.269226162506,
+       "Nms": 100825.38452325012,
+       "percent": 0.12058137678138263
+      },
+      "free_minus_given_gravity": {
+       "Nm": -1.669028133890922,
+       "Nms": -33.380562677818446,
+       "percent": -3.9921238331606965e-05
+      },
+      "free_minus_given_elastic_reaction": {
+       "Nm": 335.2776681947411,
+       "Nms": 6705.553363894824,
+       "percent": 0.00801945720834832
+      },
+      "free_minus_given_shaft_reaction": {
+       "Nm": 199.54991659745372,
+       "Nms": 3990.998331949075,
+       "percent": 0.004773005090673846
+      },
+      "free_minus_given_rigid_reaction": {
+       "Nm": 1948.7571362927492,
+       "Nms": 38975.14272585499,
+       "percent": 0.046612035177021796
+      },
+      "flap": {
+       "Nm": 5.991531254772658,
+       "Nms": 119.83062509545317,
+       "percent": 0.000143310554409554
+      },
+      "edge": {
+       "Nm": 4.593285585186646,
+       "Nms": 91.86571170373293,
+       "percent": 0.00010986612199513396
+      },
+      "axial": {
+       "Nm": 10.026474714432208,
+       "Nms": 200.52949428864414,
+       "percent": 0.00023982177326606902
+      },
+      "modal_minus_geometric_gravity": {
+       "Nm": 0.29574652810177393,
+       "Nms": 5.914930562035479,
+       "percent": 7.073917685600752e-06
+      }
+     },
+     "edge_1P": {
+      "phase_shift_deg": [
+       -0.06646383024201188,
+       -0.08172964622074884,
+       -0.01643788177324642
+      ],
+      "phase_only_Nm": 20.109798441004802
+     },
+     "B1_proxy_inputs": {
+      "native_flow_angle": {
+       "Nm": 420.2447270669978,
+       "Nms": 8404.894541339956,
+       "percent": 0.010051771786334169
+      },
+      "model_flow": {
+       "Nm": -395.06980503689715,
+       "Nms": -7901.396100737944,
+       "percent": -0.009449616530868024
+      },
+      "static_angle": {
+       "Nm": 581.1932269776826,
+       "Nms": 11623.864539553651,
+       "percent": 0.013901475271601474
+      },
+      "both": {
+       "Nm": -233.48937659414034,
+       "Nms": -4669.787531882806,
+       "percent": -0.0055847980400324316
+      }
+     },
+     "B1_diagnostics": {
+      "nominal": {
+       "Nm": 1400382.1195075675,
+       "Nms": 28007642.39015135,
+       "percent": 33.49553384570816
+      },
+      "normal": {
+       "Nm": 2541.9625877665785,
+       "Nms": 50839.25175533157,
+       "percent": 0.060800829078708624
+      },
+      "tangential": {
+       "Nm": 1399539.1667430846,
+       "Nms": 27990783.33486169,
+       "percent": 33.475371382577734
+      },
+      "couple": {
+       "Nm": -1446.4512870460958,
+       "Nms": -28929.02574092192,
+       "percent": -0.034597455484834054
+      },
+      "deformed_minus_nominal": {
+       "Nm": 252.5585362371664,
+       "Nms": 5051.170724743329,
+       "percent": 0.006040910463444976
+      },
+      "integration49_minus19": {
+       "Nm": -1044.5300216865433,
+       "Nms": -20890.600433730866,
+       "percent": -0.024983959882723148
+      },
+      "line2_minus19": {
+       "Nm": -638.3837125715803,
+       "Nms": -12767.674251431607,
+       "percent": -0.015269406080755549
+      },
+      "element_native_inputs": {
+       "Nm": 395.84761135803217,
+       "Nms": 7916.952227160644,
+       "percent": 0.009468220765806517
+      },
+      "theta_at_native_flow": {
+       "Nm": -330.3685702195033,
+       "Nms": -6607.371404390066,
+       "percent": -0.007902037216268374
+      },
+      "relative_flow": {
+       "Nm": -815.5939639312311,
+       "Nms": -16311.879278624621,
+       "percent": -0.01950807200596094
+      },
+      "static_minus_native": {
+       "Nm": -30.481624160600187,
+       "Nms": -609.6324832120038,
+       "percent": -0.0007290854828270475
+      },
+      "displacement_bending": {
+       "Nm": -100.3174586857122,
+       "Nms": -2006.3491737142442,
+       "percent": -0.0023994785322625253
+      },
+      "velocity": {
+       "Nm": 334.8559279473881,
+       "Nms": 6697.118558947763,
+       "percent": 0.008009369665432335
+      },
+      "torsion": {
+       "Nm": -1548.153202809455,
+       "Nms": -30963.0640561891,
+       "percent": -0.03703004864220945
+      },
+      "all_motion": {
+       "Nm": -1314.4584873842236,
+       "Nms": -26289.169747684475,
+       "percent": -0.031440339132892424
+      },
+      "interaction": {
+       "Nm": -0.8437538364443753,
+       "Nms": -16.875076728887507,
+       "percent": -2.018162385278581e-05
+      },
+      "common_minus_actual": {
+       "Nm": 0.0003234151397191454,
+       "Nms": 0.006468302794382909,
+       "percent": 7.735719135350275e-09
+      },
+      "rate_center_only": {
+       "Nm": 67.20368150662165,
+       "Nms": 1344.073630132433,
+       "percent": 0.001607434968716103
+      },
+      "half_interval_pitch_shift": {
+       "Nm": -53.38815884363008,
+       "Nms": -1067.7631768726017,
+       "percent": -0.0012769835151391984
+      },
+      "native_path_minus_fixed_load": {
+       "Nm": -750.1149227927023,
+       "Nms": -15002.298455854047,
+       "percent": -0.0179418884564228
+      },
+      "actual_minus_native_nominal": {
+       "Nm": -2856.545219041442,
+       "Nms": -57130.90438082885,
+       "percent": -0.06832528474431253
+      },
+      "sample_minus_mid": {
+       "Nm": 52.30526220624029,
+       "Nms": 1046.105244124806,
+       "percent": 0.001251081869821242
+      }
+     },
+     "proxy_test": {
+      "f_proxy": {
+       "Nm": -700.4681297824213,
+       "Nms": -14009.362595648427,
+       "percent": -0.016754394120097302
+      },
+      "g_plus_f": {
+       "Nm": -1201.0678424972273,
+       "Nms": -24021.356849944546,
+       "percent": -0.02872816498364334
+      },
+      "extra": {
+       "Nm": -6322.117076717154,
+       "Nms": -126442.34153434308,
+       "percent": -0.15121778803786318
+      },
+      "aero_minus_proxy": {
+       "Nm": -5837.816517963016,
+       "Nms": -116756.33035926032,
+       "percent": -0.13963387423942872
+      },
+      "within_20pct_S": false,
+      "zero_pitch_status": "not applicable",
+      "exceeds_budget_and_reconstruction": true
+     },
+     "reconstruction": {
+      "hub": {
+       "Nm": 2.7492440520121137,
+       "Nms": 54.984881040242286,
+       "percent": 6.575876391985449e-05
+      },
+      "generator": {
+       "Nm": -12.72111417901002,
+       "Nms": -254.42228358020043,
+       "percent": -0.00030427445809432543
+      },
+      "mask_x3": {
+       "Nm": -37.31528687291686,
+       "Nms": -746.3057374583373,
+       "percent": -0.0008925388556472079
+      },
+      "stencil": {
+       "Nm": 12.11799327736986,
+       "Nms": 242.35986554739728,
+       "percent": 0.000289848497999201
+      }
+     },
+     "threshold_Nm": 1333.7613513446124
+    },
+    "20-120": {
+     "native": {
+      "qa": {
+       "Nm": 4173828.9022232587,
+       "Nms": 417382890.2223259,
+       "percent": 100.0
+      },
+      "gravity": {
+       "Nm": 3715.303925236351,
+       "Nms": 371530.3925236351,
+       "percent": 0.08901428430037785
+      },
+      "root": {
+       "Nm": 4181717.0459418953,
+       "Nms": 418171704.5941895,
+       "percent": 100.18899058642377
+      },
+      "shaft": {
+       "Nm": 4181730.27581875,
+       "Nms": 418173027.58187497,
+       "percent": 100.1893075586132
+      },
+      "NTg": {
+       "Nm": 4182328.410526102,
+       "Nms": 418232841.0526102,
+       "percent": 100.20363815819849
+      },
+      "Jr_alpha": {
+       "Nm": -4144.012676394376,
+       "Nms": -414401.2676394377,
+       "percent": -0.09928563852214928
+      },
+      "NJg_alpha": {
+       "Nm": -598.3229900157272,
+       "Nms": -59832.29900157272,
+       "percent": -0.01433511061502834
+      },
+      "elastic": {
+       "Nm": -123.34607344181353,
+       "Nms": -12334.607344181353,
+       "percent": -0.0029552259168101314
+      },
+      "g": {
+       "Nm": 81.47736224456621,
+       "Nms": 8147.73622445662,
+       "percent": 0.0019521011558755069
+      },
+      "rigid_combined": {
+       "Nm": -4708.908935756193,
+       "Nms": -470890.8935756194,
+       "percent": -0.11281988423741844
+      },
+      "relative_gen": {
+       "Nm": -33.42673065391743,
+       "Nms": -3342.673065391743,
+       "percent": -0.0008008648997593584
+      },
+      "yaw_correction": {
+       "Nm": -0.13974815504450816,
+       "Nms": -13.974815504450817,
+       "percent": -3.348200377118214e-06
+      },
+      "rotary_B1": {
+       "Nm": 0.4762736227817368,
+       "Nms": 47.627362278173685,
+       "percent": 1.1410952244066396e-05
+      },
+      "omit_pitch_rate": {
+       "Nm": 1.1041921018608918,
+       "Nms": 110.41921018608919,
+       "percent": 2.6455135745327884e-05
+      },
+      "flap": {
+       "Nm": 2317.482663004699,
+       "Nms": 231748.26630046993,
+       "percent": 0.05552414143690111
+      },
+      "edge": {
+       "Nm": 1921.8648349196528,
+       "Nms": 192186.4834919653,
+       "percent": 0.046045606562740024
+      },
+      "axial": {
+       "Nm": -524.0435726880011,
+       "Nms": -52404.357268800115,
+       "percent": -0.012555463699263298
+      }
+     },
+     "conservative_Nm": 14.380961317288897,
+     "within_limits": true,
+     "status": "passed",
+     "pitch_max_deg": 10.42227554,
+     "balance": {
+      "g": {
+       "Nm": 81.47736224456621,
+       "Nms": 8147.73622445662,
+       "percent": 0.0019521011558755069
+      },
+      "aero": {
+       "Nm": -6453.642157317119,
+       "Nms": -645364.2157317119,
+       "percent": -0.15462162701205792
+      },
+      "gravity": {
+       "Nm": -24.056381934309893,
+       "Nms": -2405.6381934309898,
+       "percent": -0.0005763624359756545
+      },
+      "elastic": {
+       "Nm": 18.35018159230151,
+       "Nms": 1835.018159230151,
+       "percent": 0.00043964863012297854
+      },
+      "shaft": {
+       "Nm": -0.3351041847774759,
+       "Nms": -33.51041847774759,
+       "percent": -8.028699609583353e-06
+      },
+      "discrete": {
+       "Nm": -4.185523039268446e-13,
+       "Nms": -4.1855230392684464e-11,
+       "percent": -1.0028017768143198e-17
+      },
+      "D": {
+       "Nm": -6378.206099599324,
+       "Nms": -637820.6099599324,
+       "percent": -0.15281426836164433
+      },
+      "unfilled": {
+       "Nm": 1.587497422406159e-11,
+       "Nms": 1.587497422406159e-09,
+       "percent": 3.8034559144495653e-16
+      }
+     },
+     "algebra_passed": true,
+     "diagnostics": {
+      "model_aero": {
+       "Nm": 4167375.2600659416,
+       "Nms": 416737526.0065942,
+       "percent": 99.84537837298795
+      },
+      "model_gravity": {
+       "Nm": 3691.2475433020413,
+       "Nms": 369124.75433020416,
+       "percent": 0.08843792186440219
+      },
+      "model_elastic": {
+       "Nm": -141.6962550341149,
+       "Nms": -14169.625503411491,
+       "percent": -0.003394874546933106
+      },
+      "model_shaft": {
+       "Nm": 4181730.4226402715,
+       "Nms": 418173042.2640272,
+       "percent": 100.18931107628306
+      },
+      "aero_sample_minus_mid": {
+       "Nm": 1.7941494021445978,
+       "Nms": 179.41494021445982,
+       "percent": 4.298569596824907e-05
+      },
+      "gravity_sample_minus_mid": {
+       "Nm": 0.02550317375191932,
+       "Nms": 2.550317375191932,
+       "percent": 6.110258553802872e-07
+      },
+      "free_minus_given_aero": {
+       "Nm": 6781.933529346874,
+       "Nms": 678193.3529346875,
+       "percent": 0.16248709969242786
+      },
+      "free_minus_given_gravity": {
+       "Nm": -2.1593615764901015,
+       "Nms": -215.93615764901017,
+       "percent": -5.17357473695168e-05
+      },
+      "free_minus_given_elastic_reaction": {
+       "Nm": -339.84857385201616,
+       "Nms": -33984.85738520161,
+       "percent": -0.00814236955594874
+      },
+      "free_minus_given_shaft_reaction": {
+       "Nm": 37.683955183667656,
+       "Nms": 3768.395518366766,
+       "percent": 0.0009028629602807791
+      },
+      "free_minus_given_rigid_reaction": {
+       "Nm": -99.40344962502795,
+       "Nms": -9940.344962502795,
+       "percent": -0.0023815889906766198
+      },
+      "flap": {
+       "Nm": 3.3045063745423953,
+       "Nms": 330.45063745423954,
+       "percent": 7.917206124051218e-05
+      },
+      "edge": {
+       "Nm": -40.00651436979865,
+       "Nms": -4000.651436979865,
+       "percent": -0.0009585087292027836
+      },
+      "axial": {
+       "Nm": 12.645626060946364,
+       "Nms": 1264.5626060946365,
+       "percent": 0.000302974231986617
+      },
+      "modal_minus_geometric_gravity": {
+       "Nm": 1.081362519886794,
+       "Nms": 108.1362519886794,
+       "percent": 2.5908165984254614e-05
+      }
+     },
+     "edge_1P": {
+      "phase_shift_deg": [
+       0.0725662817485988,
+       0.061527108684213495,
+       0.05574539996783311
+      ],
+      "phase_only_Nm": -24.09976535441486
+     },
+     "B1_proxy_inputs": {
+      "native_flow_angle": {
+       "Nm": 392.3518693296286,
+       "Nms": 39235.18693296286,
+       "percent": 0.009400286368246575
+      },
+      "model_flow": {
+       "Nm": -198.57628350362398,
+       "Nms": -19857.6283503624,
+       "percent": -0.004757652701045054
+      },
+      "static_angle": {
+       "Nm": 596.1036423980286,
+       "Nms": 59610.36423980286,
+       "percent": 0.014281937673116024
+      },
+      "both": {
+       "Nm": 5.282313110448522,
+       "Nms": 528.2313110448522,
+       "percent": 0.00012655796953331774
+      }
+     },
+     "B1_diagnostics": {
+      "nominal": {
+       "Nm": 1395146.4611447158,
+       "Nms": 139514646.11447158,
+       "percent": 33.426057795554776
+      },
+      "normal": {
+       "Nm": 1811.3445665165,
+       "Nms": 181134.45665165,
+       "percent": 0.04339767175294745
+      },
+      "tangential": {
+       "Nm": 1394313.5050587016,
+       "Nms": 139431350.50587016,
+       "percent": 33.40610115369122
+      },
+      "couple": {
+       "Nm": -968.4611552979298,
+       "Nms": -96846.115529793,
+       "percent": -0.023203182928319438
+      },
+      "deformed_minus_nominal": {
+       "Nm": 9.927325204239139,
+       "Nms": 992.7325204239139,
+       "percent": 0.000237846961070953
+      },
+      "integration49_minus19": {
+       "Nm": -903.1938551090733,
+       "Nms": -90319.38551090733,
+       "percent": -0.02163945567169685
+      },
+      "line2_minus19": {
+       "Nm": -526.7644166497453,
+       "Nms": -52676.44166497453,
+       "percent": -0.012620651899965413
+      },
+      "element_native_inputs": {
+       "Nm": 380.2868999144212,
+       "Nms": 38028.68999144212,
+       "percent": 0.009111223982177495
+      },
+      "theta_at_native_flow": {
+       "Nm": -363.1194705751417,
+       "Nms": -36311.94705751417,
+       "percent": -0.008699912696031218
+      },
+      "relative_flow": {
+       "Nm": -591.3151426648947,
+       "Nms": -59131.51426648947,
+       "percent": -0.014167210887583843
+      },
+      "static_minus_native": {
+       "Nm": 8.486521409998183,
+       "Nms": 848.6521409998184,
+       "percent": 0.00020332700761829735
+      },
+      "displacement_bending": {
+       "Nm": -87.63672050409753,
+       "Nms": -8763.672050409752,
+       "percent": -0.002099672089035954
+      },
+      "velocity": {
+       "Nm": 435.9458869918481,
+       "Nms": 43594.58869918481,
+       "percent": 0.010444747429863125
+      },
+      "torsion": {
+       "Nm": -1608.565317721773,
+       "Nms": -160856.53177217732,
+       "percent": -0.038539320978513134
+      },
+      "all_motion": {
+       "Nm": -1260.8607253641146,
+       "Nms": -126086.07253641146,
+       "percent": -0.03020873051821785
+      },
+      "interaction": {
+       "Nm": -0.6045741300922819,
+       "Nms": -60.45741300922819,
+       "percent": -1.4484880531883939e-05
+      },
+      "common_minus_actual": {
+       "Nm": -1.2665993708651513e-06,
+       "Nms": -0.00012665993708651512,
+       "percent": -3.0346221671676e-11
+      },
+      "rate_center_only": {
+       "Nm": -14.44539463311329,
+       "Nms": -1444.5394633113292,
+       "percent": -0.0003460945566172756
+      },
+      "half_interval_pitch_shift": {
+       "Nm": -0.72693253939235,
+       "Nms": -72.693253939235,
+       "percent": -1.741644318494075e-05
+      },
+      "native_path_minus_fixed_load": {
+       "Nm": -574.1477133256151,
+       "Nms": -57414.77133256151,
+       "percent": -0.013755899601437565
+      },
+      "actual_minus_native_nominal": {
+       "Nm": -2728.2749673279645,
+       "Nms": -272827.4967327965,
+       "percent": -0.06536623879993508
+      },
+      "sample_minus_mid": {
+       "Nm": -1.5456844241707877,
+       "Nms": -154.56844241707878,
+       "percent": -3.7032769200180995e-05
+      }
+     },
+     "proxy_test": {
+      "f_proxy": {
+       "Nm": 15.84693933134555,
+       "Nms": 1584.693933134555,
+       "percent": 0.00037967390859995284
+      },
+      "g_plus_f": {
+       "Nm": 97.32430157591158,
+       "Nms": 9732.43015759116,
+       "percent": 0.0023317750644754553
+      },
+      "extra": {
+       "Nm": -6475.530401175234,
+       "Nms": -647553.0401175234,
+       "percent": -0.15514604342611973
+      },
+      "aero_minus_proxy": {
+       "Nm": -6469.4890966484645,
+       "Nms": -646948.9096648465,
+       "percent": -0.1550013009206579
+      },
+      "within_20pct_S": false,
+      "zero_pitch_status": "not applicable",
+      "exceeds_budget_and_reconstruction": true
+     },
+     "reconstruction": {
+      "hub": {
+       "Nm": -0.1990944306465635,
+       "Nms": -19.909443064656354,
+       "percent": -4.770066893267057e-06
+      },
+      "generator": {
+       "Nm": 0.18828266322789686,
+       "Nms": 18.828266322789688,
+       "percent": 4.511029743639107e-06
+      },
+      "mask_x3": {
+       "Nm": 7.677915753554149,
+       "Nms": 767.791575355415,
+       "percent": 0.00018395377322401454
+      },
+      "stencil": {
+       "Nm": -6.315668469860285,
+       "Nms": -631.5668469860286,
+       "percent": -0.00015131594077793031
+      }
+     },
+     "threshold_Nm": 1333.7613513446124
+    }
+   },
+   "input": "/Users/eason/.codex/recovery/wmshaft.W39Cbvu3/multispeed/u14/FarmInputs/Case.T1.out",
+   "channels": {
+    "validated": 1173,
+    "invalid_ignored": 308,
+    "samples": 4801,
+    "dt_s": 0.025,
+    "start_s": 0.0,
+    "end_s": 120.0,
+    "finite": true
+   },
+   "seed": 4014,
+   "preparation_s": 1.5354659999720752,
+   "seconds": {
+    "official_given": 101.32242295891047,
+    "diag_free": 102.1561702080071,
+    "official_free": 102.68906424986199,
+    "diag_given": 102.77997274976224
+   },
+   "equivalence": {
+    "given": {
+     "max_abs": {
+      "azimuth_deg": 0.0,
+      "speed_rpm": 0.0,
+      "tip_m": 0.0
+     },
+     "passed": true
+    },
+    "free": {
+     "max_abs": {
+      "azimuth_deg": 0.0,
+      "speed_rpm": 0.0,
+      "tip_m": 0.0
+     },
+     "passed": true
+    }
+   },
+   "model_status": "passed",
+   "midpoints": 19200,
+   "max_free_row_Nm": 6.570015102624893e-06,
+   "midpoint_angle_gap_deg": 0.0005478101953131365,
+   "max_interval_unfilled_Nm": 2.5029294192790985e-09,
+   "rank": [
+    "aero",
+    "elastic",
+    "gravity",
+    "g",
+    "shaft"
+   ],
+   "largest_fraction_of_D": 0.9845811980158156,
+   "candidates": [
+    "aero"
+   ],
+   "eligible": true,
+   "angle_minus_zero_fixed_state": "failed: no inflow solution, effect indeterminate",
+   "B1_detail_status": "completed",
+   "B1_s": 7.66808837512508,
+   "replay": {
+    "status": "completed",
+    "trials": {
+     "diag_free": {
+      "seconds": 102.1561702080071,
+      "end_ratio": 1.0,
+      "l2_ratio": 1.0,
+      "differing_upper_counts": 0,
+      "max_corrected_row_Nm": 6.570015102624893e-06,
+      "first_external_Nm": 0,
+      "azimuth_deg": {
+       "error": {
+        "max_abs": 7.000204344149097,
+        "rms": 3.9992504512493925,
+        "at_s": {
+         "0": 0.0,
+         "20": -1.1346013408365252,
+         "60": -2.960121497088039,
+         "120": -6.9928284694760805
+        }
+       },
+       "change_from_free": {
+        "max_abs": 0.0,
+        "rms": 0.0,
+        "at_s": {
+         "0": 0.0,
+         "20": 0.0,
+         "60": 0.0,
+         "120": 0.0
+        }
+       }
+      },
+      "speed_rpm": {
+       "error": {
+        "max_abs": 0.04115997929770998,
+        "rms": 0.011376926179401019,
+        "at_s": {
+         "0": -1.3399999989616163e-06,
+         "20": -0.010096836057432057,
+         "60": -0.014052154352487634,
+         "120": -0.0075220484786129305
+        }
+       },
+       "change_from_free": {
+        "max_abs": 0.0,
+        "rms": 0.0,
+        "at_s": {
+         "0": 0.0,
+         "20": 0.0,
+         "60": 0.0,
+         "120": 0.0
+        }
+       }
+      },
+      "shaft_Nm": {
+       "error": {
+        "max_abs": 160498.69327720907,
+        "rms": 40162.34803113066,
+        "at_s": {
+         "0": 0.002286736409112145,
+         "20": -19814.762264575344,
+         "60": 4415.830720406026,
+         "120": -102240.38570491411
+        }
+       },
+       "change_from_free": {
+        "max_abs": 0.0,
+        "rms": 0.0,
+        "at_s": {
+         "0": 0.0,
+         "20": 0.0,
+         "60": 0.0,
+         "120": 0.0
+        }
+       }
+      },
+      "power_kW": {
+       "error": {
+        "max_abs": 15.144705406903995,
+        "rms": 5.25659006189489,
+        "at_s": {
+         "0": -0.0008701044725967222,
+         "20": -3.12255777001792,
+         "60": -5.491563160197984,
+         "120": -6.121018353094769
+        }
+       },
+       "change_from_free": {
+        "max_abs": 0.0,
+        "rms": 0.0,
+        "at_s": {
+         "0": 0.0,
+         "20": 0.0,
+         "60": 0.0,
+         "120": 0.0
+        }
+       }
+      }
+     },
+     "complete": {
+      "seconds": 87.43387441663072,
+      "end_ratio": 6.686642126856612e-06,
+      "l2_ratio": 2.928954281166963e-05,
+      "differing_upper_counts": 0,
+      "max_corrected_row_Nm": 6.2641920521855354e-06,
+      "first_external_Nm": -231560.73405572027,
+      "azimuth_deg": {
+       "error": {
+        "max_abs": 0.0009286837325710451,
+        "rms": 0.0001171362173064581,
+        "at_s": {
+         "0": 0.0,
+         "20": 0.00011319953114252712,
+         "60": 5.831651833432261e-05,
+         "120": -4.6758541429881006e-05
+        }
+       },
+       "change_from_free": {
+        "max_abs": 7.000122123154142,
+        "rms": 3.999264502033108,
+        "at_s": {
+         "0": 0.0,
+         "20": 1.1347145403676677,
+         "60": 2.9601798136063735,
+         "120": 6.992781710934651
+        }
+       }
+      },
+      "speed_rpm": {
+       "error": {
+        "max_abs": 1.3436218715412451e-06,
+        "rms": 2.4610551074301194e-07,
+        "at_s": {
+         "0": -1.3399999989616163e-06,
+         "20": -8.526509809314575e-08,
+         "60": 7.332049811736852e-08,
+         "120": 6.154383669354502e-09
+        }
+       },
+       "change_from_free": {
+        "max_abs": 0.04115867336500045,
+        "rms": 0.011376868997469316,
+        "at_s": {
+         "0": 0.0,
+         "20": 0.010096750792333964,
+         "60": 0.014052227672985751,
+         "120": 0.0075220546329966
+        }
+       }
+      },
+      "shaft_Nm": {
+       "error": {
+        "max_abs": 26488.227729219478,
+        "rms": 2022.475110676296,
+        "at_s": {
+         "0": 0.002286736409112145,
+         "20": -552.2827039239928,
+         "60": -430.7388932034373,
+         "120": -722.1949251675978
+        }
+       },
+       "change_from_free": {
+        "max_abs": 169395.82024351275,
+        "rms": 40219.45041735792,
+        "at_s": {
+         "0": 0.0,
+         "20": 19262.47956065135,
+         "60": -4846.569613609463,
+         "120": 101518.19077974651
+        }
+       }
+      },
+      "power_kW": {
+       "error": {
+        "max_abs": 1.7946783546312872,
+        "rms": 0.12700875752170554,
+        "at_s": {
+         "0": -0.0008701044725967222,
+         "20": -0.013114384550135583,
+         "60": 0.002047546563517244,
+         "120": 0.012805846157789347
+        }
+       },
+       "change_from_free": {
+        "max_abs": 15.108664848939952,
+        "rms": 5.258048806030217,
+        "at_s": {
+         "0": 0.0,
+         "20": 3.1094433854677845,
+         "60": 5.493610706761501,
+         "120": 6.133824199252558
+        }
+       }
+      },
+      "passed": true
+     },
+     "aero": {
+      "seconds": 82.6188257499598,
+      "end_ratio": 0.012790026105175331,
+      "l2_ratio": 0.0160301771184323,
+      "differing_upper_counts": 0,
+      "max_corrected_row_Nm": 6.27920962870121e-06,
+      "first_external_Nm": 303213.69224284124,
+      "azimuth_deg": {
+       "error": {
+        "max_abs": 0.12402673657493324,
+        "rms": 0.06410869307449807,
+        "at_s": {
+         "0": 0.0,
+         "20": -0.12328394936116638,
+         "60": 0.0296049566104557,
+         "120": -0.08943845867361233
+        }
+       },
+       "change_from_free": {
+        "max_abs": 6.909144402605307,
+        "rms": 3.9608566571135717,
+        "at_s": {
+         "0": 0.0,
+         "20": 1.0113173914753588,
+         "60": 2.989726453698495,
+         "120": 6.903390010802468
+        }
+       }
+      },
+      "speed_rpm": {
+       "error": {
+        "max_abs": 0.08205266008027579,
+        "rms": 0.0036496969980245584,
+        "at_s": {
+         "0": -1.3399999989616163e-06,
+         "20": -0.0004463143785695678,
+         "60": 0.0018707697730846462,
+         "120": -0.002064424775269913
+        }
+       },
+       "change_from_free": {
+        "max_abs": 0.04355434352389054,
+        "rms": 0.010941222713981272,
+        "at_s": {
+         "0": 0.0,
+         "20": 0.00965052167886249,
+         "60": 0.01592292412557228,
+         "120": 0.0054576237033430175
+        }
+       }
+      },
+      "shaft_Nm": {
+       "error": {
+        "max_abs": 186688.74901563302,
+        "rms": 32491.24815438232,
+        "at_s": {
+         "0": 0.002286736409112145,
+         "20": -23981.70187775977,
+         "60": -8378.881534562446,
+         "120": -7561.133989736438
+        }
+       },
+       "change_from_free": {
+        "max_abs": 150729.81226123683,
+        "rms": 32212.258750518224,
+        "at_s": {
+         "0": 0.0,
+         "20": -4166.939613184426,
+         "60": -12794.712254968472,
+         "120": 94679.25171517767
+        }
+       }
+      },
+      "power_kW": {
+       "error": {
+        "max_abs": 12.677883027769894,
+        "rms": 2.2376403960215936,
+        "at_s": {
+         "0": -0.0008701044725967222,
+         "20": 0.5057674950330693,
+         "60": 2.58645663707739,
+         "120": -1.0468991521393036
+        }
+       },
+       "change_from_free": {
+        "max_abs": 14.759102497474487,
+        "rms": 4.902448820518266,
+        "at_s": {
+         "0": 0.0,
+         "20": 3.6283252650509894,
+         "60": 8.078019797275374,
+         "120": 5.074119200955465
+        }
+       }
+      },
+      "passed": true
+     }
+    },
+    "selected": [
+     "aero"
+    ],
+    "major_status": "passed",
+    "wall_s": 170.21389725012705,
+    "second_and_joint": "not run: first passed",
+    "interaction": "not applicable"
+   }
+  },
+  "18": {
+   "S_Nm": 3113.2134489811324,
+   "offset_percent": 0.07457846856270764,
+   "Jr": 36866459.58082861,
+   "max_yaw_projection_rad_s": 0.0001701004189733482,
+   "speed_integral_minus_azimuth_deg": {
+    "max_abs": 0.0013484990000023345,
+    "end": 0.00022169450676301494
+   },
+   "windows": {
+    "0-120": {
+     "native": {
+      "qa": {
+       "Nm": 4162864.990841544,
+       "Nms": 499543798.90098524,
+       "percent": 100.0
+      },
+      "gravity": {
+       "Nm": 11112.136180477784,
+       "Nms": 1333456.3416573342,
+       "percent": 0.2669348202481919
+      },
+      "root": {
+       "Nm": 4177416.887630911,
+       "Nms": 501290026.51570934,
+       "percent": 100.34956446633224
+      },
+      "shaft": {
+       "Nm": 4177435.8402890125,
+       "Nms": 501292300.8346816,
+       "percent": 100.35001974552442
+      },
+      "NTg": {
+       "Nm": 4178248.8094696323,
+       "Nms": 501389857.13635594,
+       "percent": 100.36954882423365
+      },
+      "Jr_alpha": {
+       "Nm": -6105.528337849126,
+       "Nms": -732663.4005418952,
+       "percent": -0.14666649894439318
+      },
+      "NJg_alpha": {
+       "Nm": -810.8265042951573,
+       "Nms": -97299.18051541889,
+       "percent": -0.019477607514992813
+      },
+      "elastic": {
+       "Nm": 159.8575894332973,
+       "Nms": 19182.91073199568,
+       "percent": 0.003840085849168539
+      },
+      "g": {
+       "Nm": 2484.814805100221,
+       "Nms": 298177.7766120265,
+       "percent": 0.05969001662477416
+      },
+      "rigid_combined": {
+       "Nm": -6937.811052408632,
+       "Nms": -832537.326289036,
+       "percent": -0.16665952577544726
+      },
+      "relative_gen": {
+       "Nm": 21.45621026435154,
+       "Nms": 2574.745231722185,
+       "percent": 0.0005154193160613181
+      },
+      "yaw_correction": {
+       "Nm": 0.33464557714032706,
+       "Nms": 40.15746925683925,
+       "percent": 8.038828496157326e-06
+      },
+      "rotary_B1": {
+       "Nm": -0.5554593688778975,
+       "Nms": -66.6551242653477,
+       "percent": -1.334319921736421e-05
+      },
+      "omit_pitch_rate": {
+       "Nm": 10.180012594753256,
+       "Nms": 1221.6015113703907,
+       "percent": 0.00024454342423186096
+      },
+      "flap": {
+       "Nm": 7895.251992805628,
+       "Nms": 947430.2391366755,
+       "percent": 0.1896590932008478
+      },
+      "edge": {
+       "Nm": 3644.1702745209454,
+       "Nms": 437300.43294251343,
+       "percent": 0.08753995823881519
+      },
+      "axial": {
+       "Nm": -427.2860868487903,
+       "Nms": -51274.330421854844,
+       "percent": -0.010264231191471148
+      }
+     },
+     "conservative_Nm": 18.019042046219017,
+     "within_limits": true,
+     "status": "control",
+     "pitch_max_deg": 15.95615387,
+     "balance": {
+      "g": {
+       "Nm": 2484.814805100221,
+       "Nms": 298177.7766120265,
+       "percent": 0.05969001662477416
+      },
+      "aero": {
+       "Nm": 941.6850515677954,
+       "Nms": 113002.20618813546,
+       "percent": 0.022621080761435628
+      },
+      "gravity": {
+       "Nm": -87.83804351015247,
+       "Nms": -10540.565221218296,
+       "percent": -0.0021100382477788593
+      },
+      "elastic": {
+       "Nm": -15.77790210193809,
+       "Nms": -1893.3482522325708,
+       "percent": -0.00037901546498985805
+      },
+      "shaft": {
+       "Nm": 0.5361601709784373,
+       "Nms": 64.33922051741247,
+       "percent": 1.2879595474703343e-05
+      },
+      "discrete": {
+       "Nm": -1.8996241616756987e-12,
+       "Nms": -2.2795489940108387e-10,
+       "percent": -4.563261517860756e-17
+      },
+      "D": {
+       "Nm": 3323.4200712269076,
+       "Nms": 398810.40854722896,
+       "percent": 0.07983492326891585
+      },
+      "unfilled": {
+       "Nm": 4.766746997120208e-12,
+       "Nms": 5.72009639654425e-10,
+       "percent": 1.1450640382542377e-16
+      }
+     },
+     "algebra_passed": true,
+     "diagnostics": {
+      "model_aero": {
+       "Nm": 4163806.675893111,
+       "Nms": 499656801.1071734,
+       "percent": 100.02262108076143
+      },
+      "model_gravity": {
+       "Nm": 11024.298136967633,
+       "Nms": 1322915.776436116,
+       "percent": 0.26482478200041304
+      },
+      "model_elastic": {
+       "Nm": 175.63549153523567,
+       "Nms": 21076.25898422828,
+       "percent": 0.0042191013141584036
+      },
+      "model_shaft": {
+       "Nm": 4177437.4468051665,
+       "Nms": 501292493.61662,
+       "percent": 100.35005833712317
+      },
+      "aero_sample_minus_mid": {
+       "Nm": -79.40499367610852,
+       "Nms": -9528.599241133023,
+       "percent": -0.001907460219123186
+      },
+      "gravity_sample_minus_mid": {
+       "Nm": 0.09979493591552102,
+       "Nms": 11.975392309862524,
+       "percent": 2.397265732496095e-06
+      },
+      "free_minus_given_aero": {
+       "Nm": -3160.0268520401596,
+       "Nms": -379203.22224481916,
+       "percent": -0.0759099048129674
+      },
+      "free_minus_given_gravity": {
+       "Nm": 3.8172383802634475,
+       "Nms": 458.06860563161376,
+       "percent": 9.169738602288358e-05
+      },
+      "free_minus_given_elastic_reaction": {
+       "Nm": -69.19695779790146,
+       "Nms": -8303.634935748176,
+       "percent": -0.0016622436218839023
+      },
+      "free_minus_given_shaft_reaction": {
+       "Nm": -35.36936076045611,
+       "Nms": -4244.323291254734,
+       "percent": -0.0008496398715372708
+      },
+      "free_minus_given_rigid_reaction": {
+       "Nm": -62.644139486959645,
+       "Nms": -7517.296738435158,
+       "percent": -0.001504832360039998
+      },
+      "flap": {
+       "Nm": -13.478190450869903,
+       "Nms": -1617.3828541043886,
+       "percent": -0.0003237719810880828
+      },
+      "edge": {
+       "Nm": -83.39894110148973,
+       "Nms": -10007.872932178769,
+       "percent": -0.002003402495275981
+      },
+      "axial": {
+       "Nm": 9.039088042207165,
+       "Nms": 1084.69056506486,
+       "percent": 0.00021713622858520495
+      },
+      "modal_minus_geometric_gravity": {
+       "Nm": 0.7684106115677145,
+       "Nms": 92.20927338812575,
+       "percent": 1.8458696432823213e-05
+      }
+     },
+     "edge_1P": {
+      "phase_shift_deg": [
+       0.15519467791484345,
+       0.15715348406248908,
+       0.13875577970885022
+      ],
+      "phase_only_Nm": -56.09478694348635
+     },
+     "B1_proxy_inputs": {
+      "native_flow_angle": {
+       "Nm": 641.6002538687407,
+       "Nms": 76992.03046424888,
+       "percent": 0.015412468462952434
+      },
+      "model_flow": {
+       "Nm": 1115.1764543140443,
+       "Nms": 133821.17451768534,
+       "percent": 0.026788676951269706
+      },
+      "static_angle": {
+       "Nm": 1395.1923927446753,
+       "Nms": 167423.08712936105,
+       "percent": 0.03351519676506805
+      },
+      "both": {
+       "Nm": 1869.0897662795505,
+       "Nms": 224290.7719535461,
+       "percent": 0.04489912044689455
+      }
+     },
+     "proxy_test": {
+      "f_proxy": {
+       "Nm": 5607.269298838652,
+       "Nms": 672872.3158606382,
+       "percent": 0.13469736134068366
+      },
+      "g_plus_f": {
+       "Nm": 8092.084103938872,
+       "Nms": 971050.0924726648,
+       "percent": 0.1943873779654578
+      },
+      "extra": {
+       "Nm": -4768.664032711966,
+       "Nms": -572239.6839254359,
+       "percent": -0.11455245469654197
+      },
+      "aero_minus_proxy": {
+       "Nm": -4665.584247270856,
+       "Nms": -559870.1096725027,
+       "percent": -0.11207628057924802
+      },
+      "within_20pct_S": false,
+      "zero_pitch_status": "not applicable",
+      "exceeds_budget_and_reconstruction": true
+     },
+     "reconstruction": {
+      "hub": {
+       "Nm": 0.24607934452636646,
+       "Nms": 29.529521343163974,
+       "percent": 5.911297749692821e-06
+      },
+      "generator": {
+       "Nm": -2.1426763240826823,
+       "Nms": -257.12115888992184,
+       "percent": -5.147119420871561e-05
+      },
+      "mask_x3": {
+       "Nm": -0.07985004261640218,
+       "Nms": -9.582005113968261,
+       "percent": -1.9181511481173475e-06
+      },
+      "stencil": {
+       "Nm": 15.550436334993565,
+       "Nms": 1866.0523601992277,
+       "percent": 0.0003735513010680168
+      }
+     },
+     "threshold_Nm": 622.6426897962265
+    },
+    "0-20": {
+     "native": {
+      "qa": {
+       "Nm": 4134098.13516147,
+       "Nms": 82681962.70322941,
+       "percent": 100.0
+      },
+      "gravity": {
+       "Nm": 13960.891009382856,
+       "Nms": 279217.82018765714,
+       "percent": 0.33770100643335527
+      },
+      "root": {
+       "Nm": 4190900.7362443437,
+       "Nms": 83818014.72488688,
+       "percent": 101.37400224246623
+      },
+      "shaft": {
+       "Nm": 4191041.363467828,
+       "Nms": 83820827.26935656,
+       "percent": 101.37740388458712
+      },
+      "NTg": {
+       "Nm": 4197520.534422768,
+       "Nms": 83950410.68845537,
+       "percent": 101.53412902131848
+      },
+      "Jr_alpha": {
+       "Nm": -45259.074539240326,
+       "Nms": -905181.4907848065,
+       "percent": -1.0947750406382792
+      },
+      "NJg_alpha": {
+       "Nm": -6470.275455294979,
+       "Nms": -129405.50910589959,
+       "percent": -0.156509962844466
+      },
+      "elastic": {
+       "Nm": 255.78516089653945,
+       "Nms": 5115.703217930789,
+       "percent": 0.006187205831449111
+      },
+      "g": {
+       "Nm": 2012.0565817231638,
+       "Nms": 40241.13163446328,
+       "percent": 0.04866978276616495
+      },
+      "rigid_combined": {
+       "Nm": -51428.62176457348,
+       "Nms": -1028572.4352914697,
+       "percent": -1.244010666490015
+      },
+      "relative_gen": {
+       "Nm": -300.7282299618375,
+       "Nms": -6014.56459923675,
+       "percent": -0.007274336992730619
+      },
+      "yaw_correction": {
+       "Nm": 0.3823420742317103,
+       "Nms": 7.646841484634207,
+       "percent": 9.248500198381882e-06
+      },
+      "rotary_B1": {
+       "Nm": 13.28385843345186,
+       "Nms": 265.6771686690372,
+       "percent": 0.0003213242162896314
+      },
+      "omit_pitch_rate": {
+       "Nm": 120.30764134175442,
+       "Nms": 2406.1528268350885,
+       "percent": 0.0029101302728764427
+      },
+      "flap": {
+       "Nm": 9773.463563809803,
+       "Nms": 195469.27127619606,
+       "percent": 0.23641101987115914
+      },
+      "edge": {
+       "Nm": 4457.214343001131,
+       "Nms": 89144.28686002262,
+       "percent": 0.10781588141538011
+      },
+      "axial": {
+       "Nm": -269.7868974280777,
+       "Nms": -5395.737948561554,
+       "percent": -0.00652589485318399
+      }
+     },
+     "conservative_Nm": 72.17070313644636,
+     "within_limits": true,
+     "status": "control",
+     "pitch_max_deg": 15.46017838,
+     "balance": {
+      "g": {
+       "Nm": 2012.0565817231638,
+       "Nms": 40241.13163446328,
+       "percent": 0.04866978276616495
+      },
+      "aero": {
+       "Nm": 1863.796529987437,
+       "Nms": 37275.930599748746,
+       "percent": 0.04508350960842976
+      },
+      "gravity": {
+       "Nm": -108.76578542902251,
+       "Nms": -2175.3157085804505,
+       "percent": -0.0026309434820606724
+      },
+      "elastic": {
+       "Nm": 521.8356460749,
+       "Nms": 10436.712921498,
+       "percent": 0.012622720337395135
+      },
+      "shaft": {
+       "Nm": -3.0933334044382352,
+       "Nms": -61.86666808876471,
+       "percent": -7.482486635062464e-05
+      },
+      "discrete": {
+       "Nm": -9.345626494905446e-12,
+       "Nms": -1.869125298981089e-10,
+       "percent": -2.2606203794290004e-16
+      },
+      "D": {
+       "Nm": 4285.8296389520665,
+       "Nms": 85716.59277904133,
+       "percent": 0.10367024436357919
+      },
+      "unfilled": {
+       "Nm": 3.5252014640718697e-11,
+       "Nms": 7.050402928143739e-10,
+       "percent": 8.527135420635539e-16
+      }
+     },
+     "algebra_passed": true,
+     "diagnostics": {
+      "model_aero": {
+       "Nm": 4135961.9316914575,
+       "Nms": 82719238.63382916,
+       "percent": 100.04508350960843
+      },
+      "model_gravity": {
+       "Nm": 13852.125223953835,
+       "Nms": 277042.5044790767,
+       "percent": 0.33507006295129466
+      },
+      "model_elastic": {
+       "Nm": -266.05048517836144,
+       "Nms": -5321.009703567229,
+       "percent": -0.006435514505946048
+      },
+      "model_shaft": {
+       "Nm": 4191053.3523008786,
+       "Nms": 83821067.04601757,
+       "percent": 101.37769388334038
+      },
+      "aero_sample_minus_mid": {
+       "Nm": -526.93329414331,
+       "Nms": -10538.6658828662,
+       "percent": -0.01274602771670124
+      },
+      "gravity_sample_minus_mid": {
+       "Nm": 0.1993097275468918,
+       "Nms": 3.986194550937836,
+       "percent": 4.821117473040033e-06
+      },
+      "free_minus_given_aero": {
+       "Nm": -3277.777741833626,
+       "Nms": -65555.55483667253,
+       "percent": -0.0792864038218
+      },
+      "free_minus_given_gravity": {
+       "Nm": 1.0703304013084098,
+       "Nms": 21.406608026168197,
+       "percent": 2.5890299802150314e-05
+      },
+      "free_minus_given_elastic_reaction": {
+       "Nm": -475.4946384420623,
+       "Nms": -9509.892768841246,
+       "percent": -0.011501774338588368
+      },
+      "free_minus_given_shaft_reaction": {
+       "Nm": -125.40397962546471,
+       "Nms": -2508.0795925092943,
+       "percent": -0.003033405969705329
+      },
+      "free_minus_given_rigid_reaction": {
+       "Nm": -408.2236098794776,
+       "Nms": -8164.472197589552,
+       "percent": -0.009874550543622573
+      },
+      "flap": {
+       "Nm": -27.415402559765763,
+       "Nms": -548.3080511953153,
+       "percent": -0.0006631531633608637
+      },
+      "edge": {
+       "Nm": -90.78718558033712,
+       "Nms": -1815.7437116067424,
+       "percent": -0.0021960578247567685
+      },
+      "axial": {
+       "Nm": 9.436802711080423,
+       "Nms": 188.73605422160847,
+       "percent": 0.00022826750605696108
+      },
+      "modal_minus_geometric_gravity": {
+       "Nm": 0.42083026658969624,
+       "Nms": 8.416605331793924,
+       "percent": 1.0179493878252104e-05
+      }
+     },
+     "edge_1P": {
+      "phase_shift_deg": [
+       0.18547785993888868,
+       0.14705643800622403,
+       0.15030294382750417
+      ],
+      "phase_only_Nm": -57.36392896531906
+     },
+     "B1_proxy_inputs": {
+      "native_flow_angle": {
+       "Nm": 561.0950771426603,
+       "Nms": 11221.901542853208,
+       "percent": 0.013572369566421648
+      },
+      "model_flow": {
+       "Nm": 999.3193225185599,
+       "Nms": 19986.3864503712,
+       "percent": 0.02417260766064346
+      },
+      "static_angle": {
+       "Nm": 1380.0955969912338,
+       "Nms": 27601.91193982468,
+       "percent": 0.03338323261494928
+      },
+      "both": {
+       "Nm": 1819.2375736914814,
+       "Nms": 36384.75147382963,
+       "percent": 0.04400566977881925
+      }
+     },
+     "proxy_test": {
+      "f_proxy": {
+       "Nm": 5457.712721074444,
+       "Nms": 109154.25442148888,
+       "percent": 0.13201700933645774
+      },
+      "g_plus_f": {
+       "Nm": 7469.769302797607,
+       "Nms": 149395.38605595217,
+       "percent": 0.1806867921026227
+      },
+      "extra": {
+       "Nm": -3183.939663845542,
+       "Nms": -63678.793276910845,
+       "percent": -0.07701654773904353
+      },
+      "aero_minus_proxy": {
+       "Nm": -3593.9161910870066,
+       "Nms": -71878.32382174014,
+       "percent": -0.08693349972802798
+      },
+      "within_20pct_S": false,
+      "zero_pitch_status": "not applicable",
+      "exceeds_budget_and_reconstruction": true
+     },
+     "reconstruction": {
+      "hub": {
+       "Nm": 1.6892217256957087,
+       "Nms": 33.78443451391418,
+       "percent": 4.086070699020141e-05
+      },
+      "generator": {
+       "Nm": -8.895499645453345,
+       "Nms": -177.90999290906691,
+       "percent": -0.00021517388689433963
+      },
+      "mask_x3": {
+       "Nm": -23.37971372750433,
+       "Nms": -467.59427455008665,
+       "percent": -0.0005655335931349671
+      },
+      "stencil": {
+       "Nm": -38.20626803779298,
+       "Nms": -764.1253607558597,
+       "percent": -0.0009241741920163856
+      }
+     },
+     "threshold_Nm": 622.6426897962265
+    },
+    "20-120": {
+     "native": {
+      "qa": {
+       "Nm": 4168618.361977558,
+       "Nms": 416861836.1977558,
+       "percent": 100.0
+      },
+      "gravity": {
+       "Nm": 10542.385214696771,
+       "Nms": 1054238.521469677,
+       "percent": 0.2528987856229552
+      },
+      "root": {
+       "Nm": 4174720.117908224,
+       "Nms": 417472011.79082245,
+       "percent": 100.14637357994486
+      },
+      "shaft": {
+       "Nm": 4174714.73565325,
+       "Nms": 417471473.565325,
+       "percent": 100.14624446630322
+      },
+      "NTg": {
+       "Nm": 4174394.464479005,
+       "Nms": 417439446.4479005,
+       "percent": 100.13856155684893
+      },
+      "Jr_alpha": {
+       "Nm": 1725.1809024291038,
+       "Nms": 172518.09024291037,
+       "percent": 0.0413849566600933
+      },
+      "NJg_alpha": {
+       "Nm": 321.0632859048094,
+       "Nms": 32106.32859048094,
+       "percent": 0.007701911233545966
+      },
+      "elastic": {
+       "Nm": 140.67207514064876,
+       "Nms": 14067.207514064876,
+       "percent": 0.003374549141359035
+      },
+      "g": {
+       "Nm": 2579.3664497756326,
+       "Nms": 257936.64497756326,
+       "percent": 0.0618758117390243
+      },
+      "rigid_combined": {
+       "Nm": 1960.3510900243334,
+       "Nms": 196035.10900243337,
+       "percent": 0.047026398672157625
+      },
+      "relative_gen": {
+       "Nm": 85.89309830958925,
+       "Nms": 8589.309830958924,
+       "percent": 0.0020604692214818694
+      },
+      "yaw_correction": {
+       "Nm": 0.3251062777220504,
+       "Nms": 32.51062777220504,
+       "percent": 7.798897608075177e-06
+      },
+      "rotary_B1": {
+       "Nm": -3.323322929343849,
+       "Nms": -332.33229293438495,
+       "percent": -7.972240778038726e-05
+      },
+      "omit_pitch_rate": {
+       "Nm": -11.845513154646971,
+       "Nms": -1184.5513154646972,
+       "percent": -0.00028415921358240044
+      },
+      "flap": {
+       "Nm": 7519.609678604795,
+       "Nms": 751960.9678604795,
+       "percent": 0.18038613817930682
+      },
+      "edge": {
+       "Nm": 3481.561460824909,
+       "Nms": 348156.1460824909,
+       "percent": 0.083518354488399
+      },
+      "axial": {
+       "Nm": -458.7859247329328,
+       "Nms": -45878.59247329328,
+       "percent": -0.011005707044750639
+      }
+     },
+     "conservative_Nm": 31.716560695428015,
+     "within_limits": true,
+     "status": "control",
+     "pitch_max_deg": 15.95615387,
+     "balance": {
+      "g": {
+       "Nm": 2579.3664497756326,
+       "Nms": 257936.64497756326,
+       "percent": 0.0618758117390243
+      },
+      "aero": {
+       "Nm": 757.2627558838672,
+       "Nms": 75726.2755883867,
+       "percent": 0.01816579715694166
+      },
+      "gravity": {
+       "Nm": -83.65249512637847,
+       "Nms": -8365.249512637847,
+       "percent": -0.0020067199216263687
+      },
+      "elastic": {
+       "Nm": -123.30061173730589,
+       "Nms": -12330.06117373059,
+       "percent": -0.002957829214157496
+      },
+      "shaft": {
+       "Nm": 1.2620588860617719,
+       "Nms": 126.20588860617718,
+       "percent": 3.0275232138618262e-05
+      },
+      "discrete": {
+       "Nm": -4.1042369502974907e-13,
+       "Nms": -4.1042369502974906e-11,
+       "percent": -9.845556954152249e-18
+      },
+      "D": {
+       "Nm": 3130.938157681876,
+       "Nms": 313093.8157681876,
+       "percent": 0.07510733499232068
+      },
+      "unfilled": {
+       "Nm": -1.3303065315994899e-12,
+       "Nms": -1.33030653159949e-10,
+       "percent": -3.1912408766735926e-17
+      }
+     },
+     "algebra_passed": true,
+     "diagnostics": {
+      "model_aero": {
+       "Nm": 4169375.6247334424,
+       "Nms": 416937562.47334427,
+       "percent": 100.01816579715695
+      },
+      "model_gravity": {
+       "Nm": 10458.732719570391,
+       "Nms": 1045873.2719570391,
+       "percent": 0.25089206570132877
+      },
+      "model_elastic": {
+       "Nm": 263.9726868779558,
+       "Nms": 26397.268687795586,
+       "percent": 0.006332378355516559
+      },
+      "model_shaft": {
+       "Nm": 4174714.265706024,
+       "Nms": 417471426.5706025,
+       "percent": 100.14623319285036
+      },
+      "aero_sample_minus_mid": {
+       "Nm": 10.100666417331784,
+       "Nms": 1010.0666417331785,
+       "percent": 0.00024230249786022894
+      },
+      "gravity_sample_minus_mid": {
+       "Nm": 0.07989197758924686,
+       "Nms": 7.9891977589246865,
+       "percent": 1.9165097557970446e-06
+      },
+      "free_minus_given_aero": {
+       "Nm": -3136.476674081466,
+       "Nms": -313647.6674081466,
+       "percent": -0.07524019715236172
+      },
+      "free_minus_given_gravity": {
+       "Nm": 4.366619976054456,
+       "Nms": 436.6619976054456,
+       "percent": 0.00010474981389236523
+      },
+      "free_minus_given_elastic_reaction": {
+       "Nm": 12.06257833093105,
+       "Nms": 1206.257833093105,
+       "percent": 0.00028936633875998815
+      },
+      "free_minus_given_shaft_reaction": {
+       "Nm": -17.36243698745439,
+       "Nms": -1736.2436987454394,
+       "percent": -0.00041650339464555336
+      },
+      "free_minus_given_rigid_reaction": {
+       "Nm": 6.471754591544042,
+       "Nms": 647.1754591544042,
+       "percent": 0.00015524939031535368
+      },
+      "flap": {
+       "Nm": -10.69074802909073,
+       "Nms": -1069.074802909073,
+       "percent": -0.0002564578260893887
+      },
+      "edge": {
+       "Nm": -81.92129220572026,
+       "Nms": -8192.129220572026,
+       "percent": -0.001965190504195195
+      },
+      "axial": {
+       "Nm": 8.959545108432513,
+       "Nms": 895.9545108432513,
+       "percent": 0.000214928408658215
+      },
+      "modal_minus_geometric_gravity": {
+       "Nm": 0.8379266805633181,
+       "Nms": 83.79266805633182,
+       "percent": 2.010082496891878e-05
+      }
+     },
+     "edge_1P": {
+      "phase_shift_deg": [
+       0.14972243881728556,
+       0.1587945078196679,
+       0.1363513029637645
+      ],
+      "phase_only_Nm": -55.80501339177965
+     },
+     "B1_proxy_inputs": {
+      "native_flow_angle": {
+       "Nm": 657.7012892139567,
+       "Nms": 65770.12892139566,
+       "percent": 0.015777440679456887
+      },
+      "model_flow": {
+       "Nm": 1138.3478806731412,
+       "Nms": 113834.78806731412,
+       "percent": 0.027307558088217946
+      },
+      "static_angle": {
+       "Nm": 1398.2117518953637,
+       "Nms": 139821.17518953639,
+       "percent": 0.033541371036711155
+      },
+      "both": {
+       "Nm": 1879.0602047971643,
+       "Nms": 187906.02047971642,
+       "percent": 0.045076330851878545
+      }
+     },
+     "proxy_test": {
+      "f_proxy": {
+       "Nm": 5637.180614391493,
+       "Nms": 563718.0614391493,
+       "percent": 0.13522899255563567
+      },
+      "g_plus_f": {
+       "Nm": 8216.547064167125,
+       "Nms": 821654.7064167125,
+       "percent": 0.19710480429465993
+      },
+      "extra": {
+       "Nm": -5085.60890648525,
+       "Nms": -508560.89064852503,
+       "percent": -0.12199746930233929
+      },
+      "aero_minus_proxy": {
+       "Nm": -4879.917858507626,
+       "Nms": -487991.7858507627,
+       "percent": -0.117063195398694
+      },
+      "within_20pct_S": false,
+      "zero_pitch_status": "not applicable",
+      "exceeds_budget_and_reconstruction": true
+     },
+     "reconstruction": {
+      "hub": {
+       "Nm": -0.042549131707502096,
+       "Nms": -4.254913170750209,
+       "percent": -1.0207010575877506e-06
+      },
+      "generator": {
+       "Nm": -0.792111659808552,
+       "Nms": -79.2111659808552,
+       "percent": -1.9001779271364644e-05
+      },
+      "mask_x3": {
+       "Nm": 4.580122694361085,
+       "Nms": 458.0122694361085,
+       "percent": 0.00010987148010805942
+      },
+      "stencil": {
+       "Nm": 26.301777209550874,
+       "Nms": 2630.1777209550874,
+       "percent": 0.000630947113063944
+      }
+     },
+     "threshold_Nm": 622.6426897962265
+    }
+   },
+   "input": "/Users/eason/.codex/recovery/wmshaft.W39Cbvu3/multispeed/u18/FarmInputs/Case.T1.out",
+   "channels": {
+    "validated": 1173,
+    "invalid_ignored": 308,
+    "samples": 4801,
+    "dt_s": 0.025,
+    "start_s": 0.0,
+    "end_s": 120.0,
+    "finite": true
+   },
+   "seed": 4018,
+   "preparation_s": 1.547848249785602,
+   "seconds": {
+    "official_given": 104.86344966618344,
+    "diag_given": 105.00496795913205,
+    "official_free": 92.73193908296525,
+    "diag_free": 93.63346570823342
+   },
+   "equivalence": {
+    "given": {
+     "max_abs": {
+      "azimuth_deg": 0.0,
+      "speed_rpm": 0.0,
+      "tip_m": 0.0
+     },
+     "passed": true
+    },
+    "free": {
+     "max_abs": {
+      "azimuth_deg": 0.0,
+      "speed_rpm": 0.0,
+      "tip_m": 0.0
+     },
+     "passed": true
+    }
+   },
+   "model_status": "passed",
+   "midpoints": 19200,
+   "max_free_row_Nm": 9.016133844852448e-06,
+   "midpoint_angle_gap_deg": 0.0008818953984359723,
+   "max_interval_unfilled_Nm": 2.6047928258776665e-09,
+   "rank": [
+    "g",
+    "aero",
+    "gravity",
+    "elastic",
+    "shaft"
+   ],
+   "largest_fraction_of_D": 0.7476679901565683,
+   "candidates": [],
+   "eligible": false,
+   "B1_detail_status": "not run",
+   "B1_s": 3.2836423343978822,
+   "replay": {
+    "status": "not run",
+    "reason": "control"
+   }
+  }
+ },
+ "invocation": "report"
+}
