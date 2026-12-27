@@ -22,10 +22,11 @@ from generate_heldout import hub_wind
 
 SPEEDS = (5, 8, 11, 14, 18)
 CASES = {"base": 0.0, "plus1": 0.01, "minus1": -0.01}
+ACCEPTED = (5005, 5008, 5011, 5014, 5018)  # the judged set, which may only be reproduced as a whole
 
 
 def used_seeds():
-    seeds = {73, 91, 137, 301, 302, 303, 401, 402, 403}
+    seeds = {73, 91, 137, 301, 302, 303, 401, 402, 403, *ACCEPTED}
     seeds.update((184721037, 760391053, 958237421, 1548630719))  # empirical model
     seeds.update(c.seed for c in CONDITIONS.values())
     with ZipFile(EXAMPLE / "reference-data.zip") as bundle:
@@ -63,7 +64,7 @@ def parse_args():
     if len(set(args.seeds)) != len(SPEEDS):
         parser.error("the five seeds must be distinct")
     used = used_seeds().intersection(args.seeds)
-    if used:
+    if used and tuple(args.seeds) != ACCEPTED:
         parser.error(f"seeds already used: {sorted(used)}")
     if args.jobs < 1:
         parser.error("--jobs must be positive")
