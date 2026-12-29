@@ -68,31 +68,39 @@ class SkewedElement:
         hub = np.arccos(np.exp(-1.5 * (r - HUB) / (HUB * abs(sin))))
         loss = np.maximum(4 / np.pi**2 * tip * hub, 1e-4)
         solidity = 3 * self.bem.chord[i] / (2 * np.pi * r)
-        k = np.sign(phi) * solidity * lift * cos / (4 * loss * sin**2)
-        swirl = solidity * lift / (4 * loss * cos)
+        side = np.copysign(1., vx)
+        k = side * np.sign(phi) * solidity * lift * cos / (4 * loss * sin**2)
+        swirl = side * solidity * lift / (4 * loss * cos)
         # With d = 5/3 - F, Buhl's g1 = g3 + d and g2 = g3 + d**2.
         # Rationalize (g1 - sqrt(g2)) / g3 to keep the residual continuous at g3 = 0.
         g2 = np.maximum(2 * loss * k - loss * (4 / 3 - loss), 1e-12)
         buhl = 1 - 1 / (5 / 3 - loss + np.sqrt(g2))
         with np.errstate(divide="ignore", invalid="ignore"):
-            axial = np.where(k <= 2 / 3, k / (1 + k), buhl)
+            # The reverse propeller-brake region uses 1/(1-a) = 1+k even for trial points outside it.
+            axial = np.where((k <= 2 / 3) | ((vx < 0) & (phi > 0)), k / (1 + k), buhl)
             residual = sin / (1 - axial) - vx * cos / vy * (1 - swirl)
         return residual, axial, swirl / (1 - swirl)
 
-    def solve(self, i, vx, vy, theta, regular=None):
-        """Inflow angle by AeroDyn's rule: use (0, pi/2) when its ends differ in sign, else (-pi/4, 0).
+    def upper_residuals(self, i, vx, vy, theta):
+        """Residuals at the near and far ends of the region with the sign of Vx."""
+        side = np.copysign(1., vx)
+        return tuple(self.induction(i, side * a, vx, vy, theta)[0] for a in (EDGE, np.pi / 2 - EDGE))
 
-        `regular` fixes the choice, so that perturbed states stay on the branch of a reference state.
+    def solve(self, i, vx, vy, theta, regular=None):
+        """Search the momentum region first, then the brake region, reflected for negative Vx.
+
+        A supplied `regular` fixes the branch for perturbations of a reference state.
         """
+        if regular is None:
+            first, last = self.upper_residuals(i, vx, vy, theta)
+            regular = first * last < 0
+        side = np.copysign(1., vx)
+        low = side * np.where(regular, EDGE, -np.pi / 4)
+        high = side * np.where(regular, np.pi / 2 - EDGE, -EDGE)
 
         def residual(phi):
             return self.induction(i, phi, vx, vy, theta)[0]
 
-        near, one = EDGE, np.ones_like(vx)
-        if regular is None:
-            regular = residual(near * one) * residual((np.pi / 2 - near) * one) < 0
-        low = np.where(regular, near, -np.pi / 4)
-        high = np.where(regular, np.pi / 2 - near, -near)
         first, last = residual(low), residual(high)
         if (first * last > 0).any() or not (np.isfinite(first) & np.isfinite(last)).all():
             raise ValueError(f"no inflow solution at blade node {i + 1}")
@@ -115,6 +123,13 @@ class SkewedElement:
         value, axial, swirl = self.induction(i, phi, vx, vy, theta)
         if not (abs(value) <= 1e-10).all():  # a sign change across a pole is not a solution
             raise ValueError(f"inflow angle not converged at blade node {i + 1}")
+        reverse = vx < 0
+        if np.any(reverse):
+            # The flow behind the disk must agree with the chosen momentum or brake state.
+            if np.any(reverse & (regular != (axial < 1))):
+                raise ValueError(f"no inflow solution at blade node {i + 1}")
+            axial = np.where(reverse, np.clip(axial, -1, 1.5), axial)
+            swirl = np.where(reverse, np.clip(swirl, -1, 1), swirl)
         return axial, swirl, regular
 
     def __call__(self, vx, vy, theta, azimuth, branch=None):

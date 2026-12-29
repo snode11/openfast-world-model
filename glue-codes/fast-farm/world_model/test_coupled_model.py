@@ -304,7 +304,7 @@ def reference_rotor(folder, wind, pitch):
     rotor.spin_k, rotor.spin_c, rotor.pull = m.inertia(1.0)
     rotor.lever, rotor.big = m.coupling(0.0)[:2]
     rotor.offset = rotor.offset @ turn.T
-    rotor.sections.twist = rotor.sections.twist + pitch
+    rotor.principal = rotor.principal + pitch
     rotor.element.bem.twist = rotor.element.bem.twist + pitch
     return rotor
 
@@ -383,8 +383,7 @@ def check_pitch_rate(commands, pool, fst, values, channels):
     for turn in np.deg2rad([rate, -rate]):
         couple = (momentum(-dt, turn)[1] - momentum(dt, turn)[1]) / (2 * dt) @ momentum(0, turn)[0]
         odd = outboard(couple, data["s"])[STATION - 1] - odd
-    twist = data["principal"][STATION - 1]
-    expected = -odd @ [np.sin(twist), np.cos(twist), 0]
+    expected = -odd @ values["blade"].turn[STATION - 1, :3, 1]
     print(f"pitch rate: moment of the rotary inertia {up - down:.4g} N m, straight blade {expected:.4g} N m")
     assert abs(expected) > 50 and abs((up - down) / expected - 1) < 0.1
 
@@ -460,6 +459,48 @@ def check_errors(commands, t, matrices, pool):
     print(f"{len(cases)} invalid inputs rejected")
 
 
+def check_convergence(folder):
+    """Exercise the internal stop test directly, with converged blades and independent rotor corrections."""
+    physics = Path(__file__).resolve().parents[1] / "src/FAST_Farm_WorldModel_Physics.f90"
+    source = physics.read_text()
+    start = source.index("logical function small(c)")
+    stop = source.index("end function", start) + len("end function")
+    driver = folder / "convergence.f90"
+    driver.write_text(f"""
+program check
+   use iso_fortran_env, only: wp => real64
+   implicit none
+   integer, parameter :: ny = 16
+   type motion
+      real(wp) :: p(5,3)=0, a(5,3)=0, omega=-3, accel=-7
+   end type
+   type solution
+      type(motion) :: at
+   end type
+   type(solution) :: e
+   real(wp) :: half, change(ny), limit
+   integer :: i
+   do i=0,1
+      half = i*0.125_wp
+      limit = merge(4.e-12_wp/0.125_wp,8.e-11_wp,i==1)
+      change = 0
+      change(ny) = -limit
+      if (.not.small(change)) error stop 'rotor at tolerance'
+      change(ny) = -nearest(limit,1._wp)
+      if (small(change)) error stop 'rotor outside tolerance'
+      change(ny) = 0
+      change(1) = 1.e-10_wp
+      if (small(change)) error stop 'blade outside tolerance'
+   end do
+contains
+   {source[start:stop]}
+end program
+""")
+    subprocess.run(["gfortran", driver, "-o", "convergence"], cwd=folder, check=True)
+    subprocess.run(["./convergence"], cwd=folder, check=True)
+    print("Rotor and blade convergence at samples and midpoints passed")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("fastfarm", type=Path)
@@ -472,6 +513,7 @@ def main():
         max(2, (os.cpu_count() or 4) * 2 // 3)
     ) as pool:
         d = Path(folder)
+        check_convergence(d)
         fst = turbine(d, args.fst)
         t = Turbine(fst)
         matrices = structure(t, MATRICES)

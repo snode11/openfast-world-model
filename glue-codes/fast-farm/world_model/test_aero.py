@@ -168,6 +168,49 @@ def aerodyn(element, i, vx, vy, theta):
     return None
 
 
+def check_reverse(folder):
+    """Compare both offline solvers and the switch diagnostic with independent scalar roots."""
+    from refined_moment import SkewedElement
+    from switch_checks import Endpoints
+
+    node = NodeElement(folder)
+    rng = np.random.default_rng(3941)
+    indices = rng.integers(1, 18, 300)
+    vx = rng.uniform(-4, -0.2, len(indices))
+    vy = node.bem.r[indices] * rng.uniform(0.8, 1.2, len(indices))
+    theta = node.bem.twist[indices] + rng.uniform(-0.1, 0.1, len(indices))
+    cases = list(zip(indices, vx, vy, theta))
+    # At a cylindrical section the uninduced angle can fall inside the gap around zero.
+    slow = zip(rng.uniform(-0.22, -0.2, 5), rng.uniform(65, 70, 5))
+    cases.extend((1, x, y, node.bem.twist[1]) for x, y in slow)
+    expected = [aerodyn(node, *case) for case in cases]
+    assert any(v is None for v in expected)
+    for solver in (SkewedElement(folder), node, Endpoints(folder)):
+        errors = []
+        missing = 0
+        for (i, x, y, t), ref in zip(cases, expected):
+            args = [np.array([v]) for v in (x, y, t)]
+            if ref is None:
+                with np.testing.assert_raises_regex(ValueError, "no inflow solution"):
+                    solver.solve(i, *args)
+                missing += 1
+                continue
+            a, swirl, _ = solver.solve(i, *args)
+            errors.append(abs(np.array([a[0], swirl[0]]) - ref))
+        print(type(solver).__name__, "reverse solutions", len(errors), "no root", missing, "max errors", np.max(errors, 0))
+        assert np.max(errors) < 1.e-10
+    # A vectorized solve must choose the orientation independently in every column.
+    i = node.inner
+    x = np.where(i % 2, -2., 8.)
+    y, t = node.bem.r[i], node.bem.twist[i]
+    ref = [aerodyn(node, *case) for case in zip(i, x, y, t)]
+    for solver in (node, Endpoints(folder)):
+        a, swirl, used = solver.solve(i, x, y, t)
+        np.testing.assert_allclose(np.column_stack((a, swirl)), ref, atol=1.e-10, rtol=0)
+        if isinstance(solver, Endpoints):
+            np.testing.assert_array_equal(solver.used_sample, used)
+
+
 def relative(x, y):
     return np.linalg.norm(x-y) / np.linalg.norm(y)
 
@@ -176,6 +219,7 @@ def check(fst, directory):
     model = aero_values(fst)
     run = build(directory, model)
     folder = fst.parent.parent / "5MW_Baseline"
+    check_reverse(folder)
     element = NodeElement(folder, fixed_skew=False)
     rotor = SimpleNamespace(element=element)
     assert (model["hub"], model["tip"], model["rho"]) == (HUB, TIP, RHO)

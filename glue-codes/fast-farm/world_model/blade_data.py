@@ -55,7 +55,7 @@ def blade_values(fst, archive):
     data = dict(
         hub=t.hub, tilt=tilt, cone=cone, gravity=t.gravity, apex=apex,
         spin=m["pair"][1, 0] - m["pair"][0, 1],
-        s=b.s, weight=b.weight, mass=b.line_mass, principal=t.twist,
+        s=b.s, weight=b.weight, mass=b.line_mass, principal=b.principal,
         rigidity=t.section_stiffness.diagonal(axis1=1, axis2=2)[:, 3:].T,
         zone=((t.eta >= ZONE[0]) & (t.eta <= ZONE[1])).astype(int),
         shape=m["shapes"].transpose(1, 2, 0), slope=slopes, rotation=m["rotations"].transpose(1, 2, 0),

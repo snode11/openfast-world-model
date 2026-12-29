@@ -207,7 +207,7 @@ def reference(probe, fst, rng):
             result = probe("loads", loads, station=station)
             # Rotor.settle reports this projection of the converged local moments.
             j = station-1
-            twist = rotor.sections.twist[j]
+            twist = rotor.principal[j]
             nodal = rotor.beam.moments(*(v[[b]] for v in out.density))[0, j]
             chosen = out.axes[b, j] @ [np.sin(twist), np.cos(twist), 0]
             myl, physical = nodal @ chosen, out.moments[b, j] @ chosen
@@ -277,6 +277,17 @@ def check_tables(data, fst, archive):
     """Rotary inertia, bending stiffness and extension-twist against the matrices of BeamDyn and the material table."""
     turbine = Turbine(fst)
     blade, sections = Blade(turbine, archive), turbine.section_stiffness
+    # The section y axis projects both moments. Rotate the material compliance independently of EI and GJ.
+    angle = data["principal"]
+    axes = np.stack([rotation(-a) for a in angle])
+    fitted = blade.turn[:, 3:, 3:]
+    compliance = (axes / data["rigidity"].T[:, None, :]) @ axes.transpose(0, 2, 1)
+    direct = np.linalg.inv(fitted @ sections[:, 3:, 3:] @ fitted.transpose(0, 2, 1))
+    error = np.max(abs(compliance-direct), axis=(1, 2)) / np.max(abs(direct), axis=(1, 2))
+    print("Max principal angle error (deg)", np.rad2deg(abs(angle-np.arctan2(fitted[:, 0, 1], fitted[:, 0, 0]))).max(),
+          "max relative compliance error", error.max())
+    np.testing.assert_allclose(axes[:, :, 1], fitted[:, :, 1], atol=1e-14, rtol=0)
+    assert error.max() < 1e-13
     rest = sections.copy()
     rest[:, 3:5, 3:5] = 0
     # `bending` belongs to the change of the tangent, which is a quarter turn from that of the rotations.

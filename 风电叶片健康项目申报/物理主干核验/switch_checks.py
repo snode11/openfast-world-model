@@ -32,10 +32,9 @@ class Endpoints(NodeElement):
     forced = None
 
     def solve(self, i, vx, vy, theta, allowed=None):
-        if np.min(vx) <= 0 or np.min(vy) <= 0:
-            raise ValueError("positive inflow required for the offline bracket")
-        first, last = (self.induction(i, np.full_like(vx, a), vx, vy, theta)[0]
-                       for a in (BRANCH_EDGE, np.pi / 2 - BRANCH_EDGE))
+        if np.any(vx == 0) or np.min(vy) <= 0:
+            raise ValueError("nonzero axial and positive tangential inflow required for the offline bracket")
+        first, last = self.upper_residuals(i, vx, vy, theta)
         self.ends = np.stack((first, last), -1)
         upper = first * last < 0
         if self.forced is not None:
@@ -632,7 +631,7 @@ def main():
                   units={MOMENT: "N m", "tip_flap": "m"},
                   method=dict(step="zero-based, first midpoint on the new branch, blade and node one-based",
                               hold_triggered="hold blocked an otherwise available upper branch during the step",
-                              endpoints="residual at edge and pi/2-edge, before and after the event",
+                              endpoints="residual at signed edge and signed (pi/2-edge), before and after the event",
                               pairing="unique blade, node and direction in all five runs",
                               common="lower union per amplitude, for midpoints and output samples separately",
                               timing="pre-event backward time difference, centered stiffness difference, fixed history",

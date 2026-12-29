@@ -131,8 +131,8 @@ class Blade:
         self.weight[1:] += np.diff(self.s) / 2
         self.weight[:-1] += np.diff(self.s) / 2
         self.line_mass = turbine.section_mass[:, 0, 0]
-        twist = fitted_twist(turbine, self.nodes, at)
-        cos, sin, zero = np.cos(twist), np.sin(twist), 0 * twist
+        self.principal = fitted_twist(turbine, self.nodes, at)
+        cos, sin, zero = np.cos(self.principal), np.sin(self.principal), 0 * self.principal
         turn = np.stack([cos, sin, zero, -sin, cos, zero, zero, zero, zero + 1], -1).reshape(-1, 3, 3)
         self.turn = np.zeros((len(self.s), 6, 6))
         self.turn[:, :3, :3] = self.turn[:, 3:, 3:] = turn

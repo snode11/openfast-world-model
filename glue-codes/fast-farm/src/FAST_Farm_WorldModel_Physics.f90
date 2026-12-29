@@ -441,13 +441,15 @@ contains
       end do
       message = 'equations of motion not converged'
    contains
-      ! The step in q' decides. A sample has no step, so its accelerations decide.
+      ! Check blade and rotor speeds separately at midpoints, accelerations at samples.
       logical function small(c)
          real(wp), intent(in) :: c(ny)
          if (half>0) then
-            small = half*maxval(abs(c(:ny-1)))<=1.e-12_wp*(1+maxval(abs(e%at%p)))
+            small = half*maxval(abs(c(:ny-1)))<=1.e-12_wp*(1+maxval(abs(e%at%p))) .and. &
+                    half*abs(c(ny))<=1.e-12_wp*(1+abs(e%at%omega))
          else
-            small = maxval(abs(c(:ny-1)))<=1.e-11_wp*(1+maxval(abs(e%at%a)))
+            small = maxval(abs(c(:ny-1)))<=1.e-11_wp*(1+maxval(abs(e%at%a))) .and. &
+                    abs(c(ny))<=1.e-11_wp*(1+abs(e%at%accel))
          end if
       end function
    end subroutine
@@ -493,6 +495,9 @@ contains
          last = dair
          call air_jvp(m%air, e%lin, ds, last%angle, dair, message)
          if (message/='') return
+         if (.not.m%prescribed) then
+            if (maxval(abs(dair%torque-last%torque))>1.e-12_wp*maxval(abs(dair%torque))) cycle
+         end if
          if (near(dair%modal,last%modal) .and. near(dair%angle,last%angle)) return
       end do
       message = 'tangent of the loads not converged'

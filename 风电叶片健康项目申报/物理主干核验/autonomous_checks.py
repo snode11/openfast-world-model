@@ -84,8 +84,7 @@ class NodeElement(SkewedElement):
         The load jumps where the upper branch ends, so a time step across that point may have no
         solution that satisfies the choice. The lower branch exists on both sides.
         """
-        ends = (x * np.ones_like(vx) for x in (BRANCH_EDGE, np.pi / 2 - BRANCH_EDGE))
-        first, last = (self.induction(i, x, vx, vy, theta)[0] for x in ends)
+        first, last = self.upper_residuals(i, vx, vy, theta)
         upper = first * last < 0
         return super().solve(i, vx, vy, theta, upper if allowed is None else upper & allowed)
 
@@ -228,6 +227,7 @@ class Rotor:
         if isinstance(bands, int):
             self.radial = radial_weights(self.element.bem.r, bands)
         self.sections = self.static.blade
+        self.principal = beam.principal
         s, span = self.sections.s, self.element.span
         self.beam = BeamElement(s)
         self.outward = np.stack([np.interp(s, span, x) for x in np.eye(19)], 1)
@@ -439,7 +439,7 @@ class Rotor:
         b, rig = self.sections, self.static
         gain = np.where(b.zone, 1 + h[:, None], 1.0)
         local = np.einsum("rjba,rjb->rja", axes, moments)
-        cos, sin = np.cos(b.twist), np.sin(b.twist)
+        cos, sin = np.cos(self.principal), np.sin(self.principal)
         kx = (cos * local[..., 0] - sin * local[..., 1]) / (b.ei_x * gain)
         ky = (sin * local[..., 0] + cos * local[..., 1]) / (b.ei_y * gain)
         curvature = np.stack([cos * kx + sin * ky, -sin * kx + cos * ky, local[..., 2] / (b.gj * gain)], -1)
@@ -659,7 +659,7 @@ class Rotor:
         else:
             raise ValueError(f"sampled loads not converged: {moved:.1e} rad")
         first = slice(0, None, 3)  # blade 1
-        axes, moments, twist = out.axes[first, STATION], out.moments[first], self.sections.twist[STATION]
+        axes, moments, twist = out.axes[first, STATION], out.moments[first], self.principal[STATION]
         nodal = self.beam.moments(*(x[first] for x in out.density))
 
         def runwise(x):
