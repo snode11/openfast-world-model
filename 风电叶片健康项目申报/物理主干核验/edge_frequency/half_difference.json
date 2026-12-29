@@ -1,0 +1,69 @@
+{
+  "shift_mHz": {
+    "none": 0.0,
+    "axial_mode": -0.34394214231658893,
+    "axial_mode_and_preload": -0.6388521982692019
+  },
+  "A": {
+    "air_density_kg_m3": 1.225,
+    "half_difference_error_pct": {
+      "4": {
+        "none": 25.675616690675287,
+        "axial_mode": 24.383975005936747,
+        "axial_mode_and_preload": 26.395997959411456
+      },
+      "8": {
+        "none": 26.946906914407077,
+        "axial_mode": 24.726399306476686,
+        "axial_mode_and_preload": 25.884584208492114
+      },
+      "16": {
+        "none": 27.29535701273756,
+        "axial_mode": 24.857898241554423,
+        "axial_mode_and_preload": 25.801709667516626
+      }
+    }
+  },
+  "B": {
+    "air_density_kg_m3": 1.225e-06,
+    "half_difference_error_pct": {
+      "4": {
+        "none": 19.190947182383795,
+        "axial_mode": 9.18215998040412,
+        "axial_mode_and_preload": 4.216780136509303
+      },
+      "8": {
+        "none": 22.99360241535717,
+        "axial_mode": 12.807783156786273,
+        "axial_mode_and_preload": 5.165165443428205
+      },
+      "16": {
+        "none": 23.946994058159135,
+        "axial_mode": 13.74046327340526,
+        "axial_mode_and_preload": 5.813608215327071
+      }
+    },
+    "frequency": {
+      "native": {
+        "f_hz": 1.0961803826931853,
+        "zeta": 0.004688373562900131,
+        "mHz_per_pct_stiffness": 1.2807917780577327
+      },
+      "4": {
+        "f_hz": 1.0967810791157182,
+        "zeta": 0.004687630161625337,
+        "mHz_per_pct_stiffness": 1.2833313870751484
+      },
+      "8": {
+        "f_hz": 1.0969082495345235,
+        "zeta": 0.004688722339665589,
+        "mHz_per_pct_stiffness": 1.2837810307679831
+      },
+      "16": {
+        "f_hz": 1.0969400504962867,
+        "zeta": 0.004688995493499519,
+        "mHz_per_pct_stiffness": 1.2838934724184181
+      }
+    }
+  }
+}
