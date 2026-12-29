@@ -1,0 +1,725 @@
+{
+ "8.6/0.12 rpm, rotational 0.0": {
+  "records": 45,
+  "trios": 15,
+  "verdicts": {
+   "partial_B": 2,
+   "partial_A": 8,
+   "stable": 5
+  },
+  "modes": {
+   "flap1": {
+    "accepted": 0,
+    "error_max_pct": null,
+    "error_mean_pct": null,
+    "error_sd_pct": null,
+    "over_half_pct": 0,
+    "over_1_pct": 0,
+    "size": {},
+    "near_low": 0,
+    "near_high": 0,
+    "grades": {
+     "unusable": 15
+    },
+    "why": {
+     "fewer_than_two_seeds": 15
+    }
+   },
+   "edge1": {
+    "accepted": 41,
+    "error_max_pct": 0.2391908007954191,
+    "error_mean_pct": 0.01836470126381827,
+    "error_sd_pct": 0.13258268908319185,
+    "over_half_pct": 0,
+    "over_1_pct": 0,
+    "size": {
+     "2": 35,
+     "4": 3,
+     "3": 3
+    },
+    "near_low": 0,
+    "near_high": 0,
+    "grades": {
+     "stable": 11,
+     "intermittent": 4
+    },
+    "why": {}
+   },
+   "flap2": {
+    "accepted": 1,
+    "error_max_pct": 0.3624624783186148,
+    "error_mean_pct": -0.3624624783186148,
+    "error_sd_pct": null,
+    "over_half_pct": 0,
+    "over_1_pct": 0,
+    "size": {
+     "2": 1
+    },
+    "near_low": 0,
+    "near_high": 1,
+    "grades": {
+     "unusable": 15
+    },
+    "why": {
+     "fewer_than_two_seeds": 15
+    }
+   },
+   "edge2": {
+    "accepted": 36,
+    "error_max_pct": 0.2409894743007568,
+    "error_mean_pct": -0.02714985753687924,
+    "error_sd_pct": 0.12872979863915465,
+    "over_half_pct": 0,
+    "over_1_pct": 0,
+    "size": {
+     "4": 12,
+     "3": 19,
+     "5": 4,
+     "7": 1
+    },
+    "near_low": 0,
+    "near_high": 36,
+    "grades": {
+     "unusable": 2,
+     "intermittent": 4,
+     "stable": 9
+    },
+    "why": {
+     "fewer_than_two_seeds": 2
+    }
+   }
+  },
+  "verdicts_if_near_low_refused": {
+   "partial_B": 2,
+   "partial_A": 8,
+   "stable": 5
+  },
+  "both_edges_in_two_or_three_seeds": 13,
+  "one_seed_shifted_caught": {
+   "edge1 0.5 %": [
+    0,
+    11
+   ],
+   "edge1 1 %": [
+    6,
+    11
+   ],
+   "edge1 2 %": [
+    11,
+    11
+   ],
+   "edge2 0.5 %": [
+    0,
+    9
+   ],
+   "edge2 1 %": [
+    9,
+    9
+   ],
+   "edge2 2 %": [
+    9,
+    9
+   ]
+  }
+ },
+ "8.6/0.12 rpm, rotational 0.3": {
+  "records": 45,
+  "trios": 15,
+  "verdicts": {
+   "stable": 10,
+   "partial_B": 2,
+   "partial_A": 3
+  },
+  "modes": {
+   "flap1": {
+    "accepted": 0,
+    "error_max_pct": null,
+    "error_mean_pct": null,
+    "error_sd_pct": null,
+    "over_half_pct": 0,
+    "over_1_pct": 0,
+    "size": {},
+    "near_low": 0,
+    "near_high": 0,
+    "grades": {
+     "unusable": 15
+    },
+    "why": {
+     "fewer_than_two_seeds": 15
+    }
+   },
+   "edge1": {
+    "accepted": 42,
+    "error_max_pct": 0.34286156172993465,
+    "error_mean_pct": -0.043129351192149654,
+    "error_sd_pct": 0.14303744010710373,
+    "over_half_pct": 0,
+    "over_1_pct": 0,
+    "size": {
+     "2": 41,
+     "3": 1
+    },
+    "near_low": 0,
+    "near_high": 0,
+    "grades": {
+     "stable": 13,
+     "unusable": 1,
+     "intermittent": 1
+    },
+    "why": {
+     "fewer_than_two_seeds": 1
+    }
+   },
+   "flap2": {
+    "accepted": 0,
+    "error_max_pct": null,
+    "error_mean_pct": null,
+    "error_sd_pct": null,
+    "over_half_pct": 0,
+    "over_1_pct": 0,
+    "size": {},
+    "near_low": 0,
+    "near_high": 0,
+    "grades": {
+     "unusable": 15
+    },
+    "why": {
+     "fewer_than_two_seeds": 15
+    }
+   },
+   "edge2": {
+    "accepted": 41,
+    "error_max_pct": 0.38071637839387495,
+    "error_mean_pct": -0.0643490139736863,
+    "error_sd_pct": 0.11492049670037553,
+    "over_half_pct": 0,
+    "over_1_pct": 0,
+    "size": {
+     "3": 11,
+     "4": 17,
+     "5": 12,
+     "6": 1
+    },
+    "near_low": 0,
+    "near_high": 41,
+    "grades": {
+     "stable": 12,
+     "intermittent": 2,
+     "unusable": 1
+    },
+    "why": {
+     "fewer_than_two_seeds": 1
+    }
+   }
+  },
+  "verdicts_if_near_low_refused": {
+   "stable": 10,
+   "partial_B": 2,
+   "partial_A": 3
+  },
+  "both_edges_in_two_or_three_seeds": 13,
+  "one_seed_shifted_caught": {
+   "edge1 0.5 %": [
+    0,
+    13
+   ],
+   "edge1 1 %": [
+    6,
+    13
+   ],
+   "edge1 2 %": [
+    13,
+    13
+   ],
+   "edge2 0.5 %": [
+    1,
+    12
+   ],
+   "edge2 1 %": [
+    11,
+    12
+   ],
+   "edge2 2 %": [
+    12,
+    12
+   ]
+  }
+ },
+ "8.6/0.12 rpm, rotational 1.0": {
+  "records": 45,
+  "trios": 15,
+  "verdicts": {
+   "partial_A": 5,
+   "stable": 9,
+   "partial_B": 1
+  },
+  "modes": {
+   "flap1": {
+    "accepted": 0,
+    "error_max_pct": null,
+    "error_mean_pct": null,
+    "error_sd_pct": null,
+    "over_half_pct": 0,
+    "over_1_pct": 0,
+    "size": {},
+    "near_low": 0,
+    "near_high": 0,
+    "grades": {
+     "unusable": 15
+    },
+    "why": {
+     "fewer_than_two_seeds": 15
+    }
+   },
+   "edge1": {
+    "accepted": 43,
+    "error_max_pct": 0.6155151065471487,
+    "error_mean_pct": -0.3097666643800292,
+    "error_sd_pct": 0.1764728348603411,
+    "over_half_pct": 9,
+    "over_1_pct": 0,
+    "size": {
+     "2": 43
+    },
+    "near_low": 6,
+    "near_high": 0,
+    "grades": {
+     "intermittent": 2,
+     "stable": 13
+    },
+    "why": {}
+   },
+   "flap2": {
+    "accepted": 0,
+    "error_max_pct": null,
+    "error_mean_pct": null,
+    "error_sd_pct": null,
+    "over_half_pct": 0,
+    "over_1_pct": 0,
+    "size": {},
+    "near_low": 0,
+    "near_high": 0,
+    "grades": {
+     "unusable": 15
+    },
+    "why": {
+     "fewer_than_two_seeds": 15
+    }
+   },
+   "edge2": {
+    "accepted": 40,
+    "error_max_pct": 0.49384631195046325,
+    "error_mean_pct": -0.2164579775097061,
+    "error_sd_pct": 0.15946903214669803,
+    "over_half_pct": 0,
+    "over_1_pct": 0,
+    "size": {
+     "3": 24,
+     "4": 16
+    },
+    "near_low": 0,
+    "near_high": 40,
+    "grades": {
+     "stable": 11,
+     "intermittent": 3,
+     "unusable": 1
+    },
+    "why": {
+     "fewer_than_two_seeds": 1
+    }
+   }
+  },
+  "verdicts_if_near_low_refused": {
+   "partial_A": 5,
+   "stable": 7,
+   "partial_B": 3
+  },
+  "both_edges_in_two_or_three_seeds": 14,
+  "one_seed_shifted_caught": {
+   "edge1 0.5 %": [
+    0,
+    13
+   ],
+   "edge1 1 %": [
+    6,
+    13
+   ],
+   "edge1 2 %": [
+    13,
+    13
+   ],
+   "edge2 0.5 %": [
+    0,
+    11
+   ],
+   "edge2 1 %": [
+    11,
+    11
+   ],
+   "edge2 2 %": [
+    11,
+    11
+   ]
+  }
+ },
+ "8.8/0.12 rpm, rotational 0.0": {
+  "records": 45,
+  "trios": 15,
+  "verdicts": {
+   "partial_A": 6,
+   "stable": 6,
+   "partial_B": 3
+  },
+  "modes": {
+   "flap1": {
+    "accepted": 2,
+    "error_max_pct": 3.342032124612049,
+    "error_mean_pct": -3.2196263347594565,
+    "error_sd_pct": 0.1731079281225267,
+    "over_half_pct": 2,
+    "over_1_pct": 2,
+    "size": {
+     "1": 1,
+     "3": 1
+    },
+    "near_low": 0,
+    "near_high": 0,
+    "grades": {
+     "unusable": 15
+    },
+    "why": {
+     "fewer_than_two_seeds": 15
+    }
+   },
+   "edge1": {
+    "accepted": 44,
+    "error_max_pct": 0.2503582431170326,
+    "error_mean_pct": 0.023855927299600135,
+    "error_sd_pct": 0.12811636267104765,
+    "over_half_pct": 0,
+    "over_1_pct": 0,
+    "size": {
+     "2": 41,
+     "4": 1,
+     "3": 2
+    },
+    "near_low": 0,
+    "near_high": 0,
+    "grades": {
+     "stable": 14,
+     "intermittent": 1
+    },
+    "why": {}
+   },
+   "flap2": {
+    "accepted": 0,
+    "error_max_pct": null,
+    "error_mean_pct": null,
+    "error_sd_pct": null,
+    "over_half_pct": 0,
+    "over_1_pct": 0,
+    "size": {},
+    "near_low": 0,
+    "near_high": 0,
+    "grades": {
+     "unusable": 15
+    },
+    "why": {
+     "fewer_than_two_seeds": 15
+    }
+   },
+   "edge2": {
+    "accepted": 34,
+    "error_max_pct": 0.24788190956719358,
+    "error_mean_pct": -0.03613297523330603,
+    "error_sd_pct": 0.11623900206591857,
+    "over_half_pct": 0,
+    "over_1_pct": 0,
+    "size": {
+     "4": 14,
+     "3": 16,
+     "5": 4
+    },
+    "near_low": 0,
+    "near_high": 34,
+    "grades": {
+     "intermittent": 5,
+     "stable": 7,
+     "unusable": 3
+    },
+    "why": {
+     "fewer_than_two_seeds": 3
+    }
+   }
+  },
+  "verdicts_if_near_low_refused": {
+   "partial_A": 6,
+   "stable": 6,
+   "partial_B": 3
+  },
+  "both_edges_in_two_or_three_seeds": 12,
+  "one_seed_shifted_caught": {
+   "edge1 0.5 %": [
+    0,
+    14
+   ],
+   "edge1 1 %": [
+    9,
+    14
+   ],
+   "edge1 2 %": [
+    14,
+    14
+   ],
+   "edge2 0.5 %": [
+    0,
+    7
+   ],
+   "edge2 1 %": [
+    6,
+    7
+   ],
+   "edge2 2 %": [
+    7,
+    7
+   ]
+  }
+ },
+ "8.8/0.12 rpm, rotational 0.3": {
+  "records": 45,
+  "trios": 15,
+  "verdicts": {
+   "stable": 8,
+   "partial_A": 7
+  },
+  "modes": {
+   "flap1": {
+    "accepted": 1,
+    "error_max_pct": 7.551983501959992,
+    "error_mean_pct": -7.551983501959992,
+    "error_sd_pct": null,
+    "over_half_pct": 1,
+    "over_1_pct": 1,
+    "size": {
+     "1": 1
+    },
+    "near_low": 0,
+    "near_high": 0,
+    "grades": {
+     "unusable": 15
+    },
+    "why": {
+     "fewer_than_two_seeds": 15
+    }
+   },
+   "edge1": {
+    "accepted": 38,
+    "error_max_pct": 0.4850118494972411,
+    "error_mean_pct": -0.12856880316828886,
+    "error_sd_pct": 0.14912399712879934,
+    "over_half_pct": 0,
+    "over_1_pct": 0,
+    "size": {
+     "2": 36,
+     "3": 2
+    },
+    "near_low": 2,
+    "near_high": 0,
+    "grades": {
+     "stable": 8,
+     "intermittent": 7
+    },
+    "why": {}
+   },
+   "flap2": {
+    "accepted": 0,
+    "error_max_pct": null,
+    "error_mean_pct": null,
+    "error_sd_pct": null,
+    "over_half_pct": 0,
+    "over_1_pct": 0,
+    "size": {},
+    "near_low": 0,
+    "near_high": 0,
+    "grades": {
+     "unusable": 15
+    },
+    "why": {
+     "fewer_than_two_seeds": 15
+    }
+   },
+   "edge2": {
+    "accepted": 42,
+    "error_max_pct": 0.37003879366702686,
+    "error_mean_pct": -0.04457559679551341,
+    "error_sd_pct": 0.13374571151588277,
+    "over_half_pct": 0,
+    "over_1_pct": 0,
+    "size": {
+     "4": 25,
+     "3": 8,
+     "5": 9
+    },
+    "near_low": 0,
+    "near_high": 42,
+    "grades": {
+     "stable": 12,
+     "intermittent": 3
+    },
+    "why": {}
+   }
+  },
+  "verdicts_if_near_low_refused": {
+   "stable": 7,
+   "partial_A": 7,
+   "partial_B": 1
+  },
+  "both_edges_in_two_or_three_seeds": 15,
+  "one_seed_shifted_caught": {
+   "edge1 0.5 %": [
+    0,
+    8
+   ],
+   "edge1 1 %": [
+    5,
+    8
+   ],
+   "edge1 2 %": [
+    8,
+    8
+   ],
+   "edge2 0.5 %": [
+    0,
+    12
+   ],
+   "edge2 1 %": [
+    10,
+    12
+   ],
+   "edge2 2 %": [
+    12,
+    12
+   ]
+  }
+ },
+ "8.8/0.12 rpm, rotational 1.0": {
+  "records": 45,
+  "trios": 15,
+  "verdicts": {
+   "stable": 10,
+   "partial_A": 3,
+   "partial_B": 2
+  },
+  "modes": {
+   "flap1": {
+    "accepted": 0,
+    "error_max_pct": null,
+    "error_mean_pct": null,
+    "error_sd_pct": null,
+    "over_half_pct": 0,
+    "over_1_pct": 0,
+    "size": {},
+    "near_low": 0,
+    "near_high": 0,
+    "grades": {
+     "unusable": 15
+    },
+    "why": {
+     "fewer_than_two_seeds": 15
+    }
+   },
+   "edge1": {
+    "accepted": 44,
+    "error_max_pct": 0.43183527887131756,
+    "error_mean_pct": -0.011365686669175862,
+    "error_sd_pct": 0.19661042104753162,
+    "over_half_pct": 0,
+    "over_1_pct": 0,
+    "size": {
+     "2": 43,
+     "3": 1
+    },
+    "near_low": 0,
+    "near_high": 0,
+    "grades": {
+     "stable": 14,
+     "intermittent": 1
+    },
+    "why": {}
+   },
+   "flap2": {
+    "accepted": 0,
+    "error_max_pct": null,
+    "error_mean_pct": null,
+    "error_sd_pct": null,
+    "over_half_pct": 0,
+    "over_1_pct": 0,
+    "size": {},
+    "near_low": 0,
+    "near_high": 0,
+    "grades": {
+     "unusable": 15
+    },
+    "why": {
+     "fewer_than_two_seeds": 15
+    }
+   },
+   "edge2": {
+    "accepted": 43,
+    "error_max_pct": 0.4498045938544637,
+    "error_mean_pct": -0.09257140167795519,
+    "error_sd_pct": 0.17371542978867402,
+    "over_half_pct": 0,
+    "over_1_pct": 0,
+    "size": {
+     "2": 22,
+     "3": 16,
+     "4": 4,
+     "5": 1
+    },
+    "near_low": 0,
+    "near_high": 43,
+    "grades": {
+     "stable": 11,
+     "intermittent": 2,
+     "unusable": 2
+    },
+    "why": {
+     "damping_scatter": 2
+    }
+   }
+  },
+  "verdicts_if_near_low_refused": {
+   "stable": 10,
+   "partial_A": 3,
+   "partial_B": 2
+  },
+  "both_edges_in_two_or_three_seeds": 13,
+  "one_seed_shifted_caught": {
+   "edge1 0.5 %": [
+    0,
+    14
+   ],
+   "edge1 1 %": [
+    6,
+    14
+   ],
+   "edge1 2 %": [
+    14,
+    14
+   ],
+   "edge2 0.5 %": [
+    2,
+    11
+   ],
+   "edge2 1 %": [
+    10,
+    11
+   ],
+   "edge2 2 %": [
+    11,
+    11
+   ]
+  }
+ }
+}

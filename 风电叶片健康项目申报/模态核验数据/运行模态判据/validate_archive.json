@@ -1,0 +1,254 @@
+{
+ "oma.synthetic, 7P clear": {
+  "records": 45,
+  "trios": 15,
+  "verdicts": {
+   "partial_B": 10,
+   "unstable": 2,
+   "partial_A": 3
+  },
+  "modes": {
+   "flap1": {
+    "accepted": 16,
+    "error_max_pct": 2.1007249860795496,
+    "error_mean_pct": 0.508061519355648,
+    "error_sd_pct": 1.0543288395422925,
+    "over_half_pct": 13,
+    "over_1_pct": 5,
+    "size": {
+     "1": 15,
+     "2": 1
+    },
+    "near_low": 0,
+    "near_high": 0,
+    "grades": {
+     "unusable": 12,
+     "intermittent": 2,
+     "stable": 1
+    },
+    "why": {
+     "fewer_than_two_seeds": 12
+    }
+   },
+   "edge1": {
+    "accepted": 32,
+    "error_max_pct": 0.42617180960244916,
+    "error_mean_pct": 0.04402122885644247,
+    "error_sd_pct": 0.1644940526915152,
+    "over_half_pct": 0,
+    "over_1_pct": 0,
+    "size": {
+     "1": 32
+    },
+    "near_low": 0,
+    "near_high": 0,
+    "grades": {
+     "intermittent": 9,
+     "stable": 4,
+     "unusable": 2
+    },
+    "why": {
+     "fewer_than_two_seeds": 2
+    }
+   },
+   "flap2": {
+    "accepted": 10,
+    "error_max_pct": 0.8044402688551111,
+    "error_mean_pct": 0.22696279901191163,
+    "error_sd_pct": 0.3703703461203929,
+    "over_half_pct": 2,
+    "over_1_pct": 0,
+    "size": {
+     "1": 10
+    },
+    "near_low": 0,
+    "near_high": 0,
+    "grades": {
+     "unusable": 13,
+     "intermittent": 2
+    },
+    "why": {
+     "fewer_than_two_seeds": 13
+    }
+   },
+   "edge2": {
+    "accepted": 14,
+    "error_max_pct": 0.42433874396416993,
+    "error_mean_pct": 0.0312932543169767,
+    "error_sd_pct": 0.21121130411781608,
+    "over_half_pct": 0,
+    "over_1_pct": 0,
+    "size": {
+     "2": 2,
+     "1": 12
+    },
+    "near_low": 0,
+    "near_high": 0,
+    "grades": {
+     "unusable": 12,
+     "intermittent": 3
+    },
+    "why": {
+     "fewer_than_two_seeds": 12
+    }
+   }
+  },
+  "verdicts_if_near_low_refused": {
+   "partial_B": 10,
+   "unstable": 2,
+   "partial_A": 3
+  },
+  "both_edges_in_two_or_three_seeds": 3,
+  "one_seed_shifted_caught": {
+   "edge1 0.5 %": [
+    0,
+    4
+   ],
+   "edge1 1 %": [
+    2,
+    4
+   ],
+   "edge1 2 %": [
+    4,
+    4
+   ],
+   "edge2 0.5 %": [
+    0,
+    0
+   ],
+   "edge2 1 %": [
+    0,
+    0
+   ],
+   "edge2 2 %": [
+    0,
+    0
+   ]
+  }
+ },
+ "oma.synthetic, 7P crossing": {
+  "records": 45,
+  "trios": 15,
+  "verdicts": {
+   "partial_B": 9,
+   "partial_A": 4,
+   "unstable": 2
+  },
+  "modes": {
+   "flap1": {
+    "accepted": 13,
+    "error_max_pct": 1.8448188778799723,
+    "error_mean_pct": 0.8027722032028378,
+    "error_sd_pct": 0.729261320477058,
+    "over_half_pct": 10,
+    "over_1_pct": 5,
+    "size": {
+     "1": 12,
+     "2": 1
+    },
+    "near_low": 0,
+    "near_high": 0,
+    "grades": {
+     "unusable": 11,
+     "intermittent": 4
+    },
+    "why": {
+     "fewer_than_two_seeds": 11
+    }
+   },
+   "edge1": {
+    "accepted": 35,
+    "error_max_pct": 0.42815778970100027,
+    "error_mean_pct": 0.0384277654390324,
+    "error_sd_pct": 0.16404744268947524,
+    "over_half_pct": 0,
+    "over_1_pct": 0,
+    "size": {
+     "1": 35
+    },
+    "near_low": 35,
+    "near_high": 0,
+    "grades": {
+     "stable": 7,
+     "intermittent": 6,
+     "unusable": 2
+    },
+    "why": {
+     "fewer_than_two_seeds": 2
+    }
+   },
+   "flap2": {
+    "accepted": 12,
+    "error_max_pct": 0.6846131362370667,
+    "error_mean_pct": 0.09916135409216893,
+    "error_sd_pct": 0.33566403791247135,
+    "over_half_pct": 2,
+    "over_1_pct": 0,
+    "size": {
+     "1": 12
+    },
+    "near_low": 0,
+    "near_high": 0,
+    "grades": {
+     "unusable": 13,
+     "intermittent": 2
+    },
+    "why": {
+     "fewer_than_two_seeds": 13
+    }
+   },
+   "edge2": {
+    "accepted": 14,
+    "error_max_pct": 0.32866312094848027,
+    "error_mean_pct": 0.0038619617297016733,
+    "error_sd_pct": 0.20560236281948943,
+    "over_half_pct": 0,
+    "over_1_pct": 0,
+    "size": {
+     "1": 12,
+     "2": 2
+    },
+    "near_low": 0,
+    "near_high": 0,
+    "grades": {
+     "unusable": 11,
+     "intermittent": 4
+    },
+    "why": {
+     "fewer_than_two_seeds": 11
+    }
+   }
+  },
+  "verdicts_if_near_low_refused": {
+   "unstable": 11,
+   "partial_B": 4
+  },
+  "both_edges_in_two_or_three_seeds": 4,
+  "one_seed_shifted_caught": {
+   "edge1 0.5 %": [
+    0,
+    7
+   ],
+   "edge1 1 %": [
+    2,
+    7
+   ],
+   "edge1 2 %": [
+    7,
+    7
+   ],
+   "edge2 0.5 %": [
+    0,
+    0
+   ],
+   "edge2 1 %": [
+    0,
+    0
+   ],
+   "edge2 2 %": [
+    0,
+    0
+   ]
+  }
+ }
+}

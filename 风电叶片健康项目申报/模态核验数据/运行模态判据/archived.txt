@@ -1,0 +1,27 @@
+seed 5008 30-120 s, range of 30 s means: rpm 0.279 (limit 0.5), pitch 0.000 (0.4), tip flap [0.247 0.212 0.2  ] (0.25)
+seed 4008 30-120 s, range of 30 s means: rpm 1.078 (limit 0.5), pitch 0.000 (0.4), tip flap [0.761 0.765 0.741] (0.25)
+s271828183_healthy_p5 [('flap1', 0.6797, 0.1875), ('edge1', 1.0855, 0.0131), ('edge1', 1.0909, 0.0372), ('elsewhere_order1', 1.7383, 0.0208), ('other', 2.921, 0.0321)]
+s271828183_b1_target_1_p5 [('edge1', 1.0847, 0.0131), ('edge1', 1.0925, 0.039), ('elsewhere_order1', 1.7379, 0.0209), ('other', 2.9197, 0.032)]
+s271828183_healthy_p11 [('edge1', 1.0748, 0.0088), ('edge1', 1.082, 0.0105), ('edge1', 1.0907, 0.0381), ('elsewhere_order1', 1.7367, 0.0207), ('other', 2.8939, 0.0305)]
+s271828183_b1_target_1_p11 [('edge1', 1.0738, 0.0084), ('edge1', 1.0838, 0.013), ('edge1', 1.0901, 0.0375), ('elsewhere_order1', 1.7359, 0.0211), ('other', 2.8928, 0.0304)]
+share in the plane of bending order 1 and 2
+s271828183_healthy_p5 0.6797 flap1 0.985 0.145
+s271828183_healthy_p5 1.0855 edge1 0.982 0.055
+s271828183_healthy_p5 1.0909 edge1 0.914 0.15
+s271828183_healthy_p5 1.7383 elsewhere_order1 0.98 0.014
+s271828183_healthy_p5 2.921 other 0.645 0.311
+s271828183_b1_target_1_p5 1.0847 edge1 0.982 0.054
+s271828183_b1_target_1_p5 1.0925 edge1 0.941 0.163
+s271828183_b1_target_1_p5 1.7379 elsewhere_order1 0.98 0.014
+s271828183_b1_target_1_p5 2.9197 other 0.644 0.313
+s271828183_healthy_p11 1.0748 edge1 0.975 0.021
+s271828183_healthy_p11 1.082 edge1 0.98 0.069
+s271828183_healthy_p11 1.0907 edge1 0.92 0.2
+s271828183_healthy_p11 1.7367 elsewhere_order1 0.973 0.021
+s271828183_healthy_p11 2.8939 other 0.617 0.363
+s271828183_b1_target_1_p11 1.0738 edge1 0.976 0.02
+s271828183_b1_target_1_p11 1.0838 edge1 0.975 0.059
+s271828183_b1_target_1_p11 1.0901 edge1 0.92 0.201
+s271828183_b1_target_1_p11 1.7359 elsewhere_order1 0.975 0.018
+s271828183_b1_target_1_p11 2.8928 other 0.617 0.364
+20000 random shapes: median, 99 %, largest [0.362 0.57  0.758]

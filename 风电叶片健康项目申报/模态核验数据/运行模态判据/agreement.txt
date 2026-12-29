@@ -1,0 +1,68 @@
+
+== rotational 0
+ 40/32, orders<=26 edge1 n36 near0 |e| 0.12/0.70% bias -0.11 sd 0.17 size 2.5 | edge2 n25 near25 |e| 0.09/0.41% bias -0.09 sd 0.14 size 2.9 | flap1 n11 near0 |e| 1.76/3.89% bias -1.82 sd 0.87 size 1.2
+ 40/32 edge1 n36 near0 |e| 0.11/0.68% bias -0.07 sd 0.17 size 2.6 | edge2 n29 near29 |e| 0.09/0.31% bias -0.02 sd 0.14 size 3.9 | flap1 n17 near0 |e| 1.94/4.02% bias -1.98 sd 0.94 size 1.5
+ 20/32 edge1 n35 near0 |e| 0.08/0.34% bias -0.00 sd 0.12 size 2.1 | edge2 n33 near33 |e| 0.13/0.36% bias -0.04 sd 0.16 size 3.6 | flap1 n21 near0 |e| 2.31/4.68% bias -2.36 sd 0.99 size 2.0
+ 10/32 edge1 n34 near0 |e| 0.09/3.29% bias -0.20 sd 0.78 size 2.1 | edge2 n29 near29 |e| 0.16/0.45% bias -0.06 sd 0.19 size 3.7 | flap1 n17 near0 |e| 3.19/5.62% bias -3.00 sd 1.41 size 1.9
+ 10/48 edge1 n36 near0 |e| 0.11/3.44% bias -0.47 sd 1.08 size 2.5 | edge2 n26 near26 |e| 0.21/0.67% bias -0.09 sd 0.30 size 1.5 | flap1 n17 near0 |e| 3.75/7.31% bias -3.84 sd 1.60 size 2.2
+    40/32, orders<=26 vs 40/32 edge1 both 36 agree 36 then |e| max 0.68% | edge2 both 25 agree 25 then |e| max 0.31%
+    40/32, orders<=26 vs 20/32 edge1 both 35 agree 34 then |e| max 0.34% | edge2 both 24 agree 24 then |e| max 0.36%
+    40/32, orders<=26 vs 10/32 edge1 both 34 agree 31 then |e| max 0.33% | edge2 both 23 agree 23 then |e| max 0.45%
+    40/32, orders<=26 vs 10/48 edge1 both 36 agree 30 then |e| max 0.43% | edge2 both 18 agree 18 then |e| max 0.67%
+    40/32 vs 20/32 edge1 both 35 agree 34 then |e| max 0.34% | edge2 both 28 agree 28 then |e| max 0.36%
+    40/32 vs 10/32 edge1 both 34 agree 31 then |e| max 0.33% | edge2 both 26 agree 26 then |e| max 0.45%
+    40/32 vs 10/48 edge1 both 36 agree 30 then |e| max 0.43% | edge2 both 20 agree 19 then |e| max 0.66%
+    20/32 vs 10/32 edge1 both 33 agree 31 then |e| max 0.33% | edge2 both 28 agree 28 then |e| max 0.45%
+    20/32 vs 10/48 edge1 both 35 agree 30 then |e| max 0.43% | edge2 both 23 agree 23 then |e| max 0.66%
+    10/32 vs 10/48 edge1 both 34 agree 29 then |e| max 3.04% | edge2 both 23 agree 23 then |e| max 0.67%
+
+== rotational 0.3
+ 40/32, orders<=26 edge1 n34 near0 |e| 0.11/0.41% bias -0.06 sd 0.17 size 2.1 | edge2 n16 near16 |e| 0.14/0.45% bias -0.02 sd 0.19 size 1.4 | flap1 n7 near0 |e| 1.90/4.71% bias -2.58 sd 1.26 size 1.3
+ 40/32 edge1 n35 near0 |e| 0.13/0.41% bias -0.07 sd 0.16 size 2.1 | edge2 n31 near31 |e| 0.11/0.74% bias +0.01 sd 0.19 size 3.6 | flap1 n8 near0 |e| 1.78/4.71% bias -2.02 sd 1.09 size 1.4
+ 20/32 edge1 n35 near0 |e| 0.18/0.43% bias -0.13 sd 0.16 size 2.0 | edge2 n31 near31 |e| 0.13/0.41% bias -0.07 sd 0.17 size 4.3 | flap1 n15 near0 |e| 7.53/11.95% bias -5.86 sd 4.25 size 1.7
+ 10/32 edge1 n36 near0 |e| 0.18/2.91% bias -0.28 sd 0.73 size 2.9 | edge2 n30 near30 |e| 0.14/0.81% bias -0.11 sd 0.23 size 2.1 | flap1 n3 near0 |e| 3.87/6.22% bias -2.80 sd 3.31 size 1.7
+ 10/48 edge1 n36 near0 |e| 0.17/2.34% bias -0.09 sd 0.52 size 3.0 | edge2 n8 near8 |e| 0.38/0.77% bias -0.14 sd 0.40 size 1.0 | flap1 n7 near0 |e| 5.46/8.24% bias -2.44 sd 4.97 size 1.7
+    40/32, orders<=26 vs 40/32 edge1 both 34 agree 34 then |e| max 0.41% | edge2 both 16 agree 16 then |e| max 0.29%
+    40/32, orders<=26 vs 20/32 edge1 both 34 agree 34 then |e| max 0.43% | edge2 both 16 agree 15 then |e| max 0.33%
+    40/32, orders<=26 vs 10/32 edge1 both 34 agree 30 then |e| max 0.56% | edge2 both 14 agree 13 then |e| max 0.33%
+    40/32, orders<=26 vs 10/48 edge1 both 34 agree 30 then |e| max 0.43% | edge2 both 3 agree 2 then |e| max 0.44%
+    40/32 vs 20/32 edge1 both 34 agree 34 then |e| max 0.43% | edge2 both 29 agree 28 then |e| max 0.40%
+    40/32 vs 10/32 edge1 both 35 agree 31 then |e| max 0.56% | edge2 both 25 agree 24 then |e| max 0.49%
+    40/32 vs 10/48 edge1 both 35 agree 31 then |e| max 0.43% | edge2 both 6 agree 4 then |e| max 0.44%
+    20/32 vs 10/32 edge1 both 35 agree 31 then |e| max 0.56% | edge2 both 26 agree 26 then |e| max 0.49%
+    20/32 vs 10/48 edge1 both 35 agree 31 then |e| max 0.43% | edge2 both 7 agree 6 then |e| max 0.77%
+    10/32 vs 10/48 edge1 both 36 agree 30 then |e| max 0.71% | edge2 both 8 agree 6 then |e| max 0.44%
+
+== rotational 1
+ 40/32, orders<=26 edge1 n36 near0 |e| 0.29/2.45% bias +0.64 sd 0.82 size 1.8 | edge2 n3 near3 |e| 0.87/1.37% bias -0.76 sd 0.55 size 1.0 | flap1 n0 near0 |e| nan/nan% bias +nan sd nan size 0.0
+ 40/32 edge1 n36 near0 |e| 0.28/2.18% bias +0.46 sd 0.64 size 1.9 | edge2 n35 near35 |e| 0.08/1.58% bias +0.09 sd 0.29 size 3.1 | flap1 n2 near0 |e| 0.88/1.42% bias -0.88 sd 0.54 size 2.0
+ 20/32 edge1 n35 near0 |e| 0.17/1.70% bias +0.16 sd 0.52 size 1.9 | edge2 n36 near36 |e| 0.18/0.66% bias -0.13 sd 0.20 size 2.7 | flap1 n0 near0 |e| nan/nan% bias +nan sd nan size 0.0
+ 10/32 edge1 n36 near0 |e| 0.22/3.22% bias -0.16 sd 0.72 size 3.2 | edge2 n9 near9 |e| 0.24/0.97% bias -0.22 sd 0.38 size 1.0 | flap1 n5 near0 |e| 7.22/11.82% bias -7.32 sd 2.68 size 1.2
+ 10/48 edge1 n36 near0 |e| 0.21/0.60% bias -0.09 sd 0.28 size 3.1 | edge2 n0 near0 |e| nan/nan% bias +nan sd nan size 0.0 | flap1 n6 near0 |e| 5.44/11.34% bias -5.62 sd 3.74 size 1.3
+    40/32, orders<=26 vs 40/32 edge1 both 36 agree 33 then |e| max 2.18% | edge2 both 3 agree 1 then |e| max 0.25%
+    40/32, orders<=26 vs 20/32 edge1 both 35 agree 28 then |e| max 0.66% | edge2 both 3 agree 1 then |e| max 0.31%
+    40/32, orders<=26 vs 10/32 edge1 both 36 agree 23 then |e| max 0.41% | edge2 both 1 agree 1 then |e| max 0.97%
+    40/32, orders<=26 vs 10/48 edge1 both 36 agree 21 then |e| max 0.55% | edge2 both 0 agree 0 then |e| max nan%
+    40/32 vs 20/32 edge1 both 35 agree 32 then |e| max 1.70% | edge2 both 35 agree 32 then |e| max 0.66%
+    40/32 vs 10/32 edge1 both 36 agree 25 then |e| max 0.42% | edge2 both 8 agree 6 then |e| max 0.37%
+    40/32 vs 10/48 edge1 both 36 agree 27 then |e| max 0.60% | edge2 both 0 agree 0 then |e| max nan%
+    20/32 vs 10/32 edge1 both 35 agree 29 then |e| max 0.57% | edge2 both 9 agree 7 then |e| max 0.37%
+    20/32 vs 10/48 edge1 both 35 agree 28 then |e| max 0.60% | edge2 both 0 agree 0 then |e| max nan%
+    10/32 vs 10/48 edge1 both 36 agree 32 then |e| max 0.60% | edge2 both 0 agree 0 then |e| max nan%
+
+== rotational 1 @8.6
+ 40/32, orders<=26 edge1 n34 near0 |e| 0.31/2.29% bias -0.41 sd 0.47 size 1.9 | edge2 n16 near16 |e| 0.29/0.60% bias -0.25 sd 0.17 size 1.0 | flap1 n1 near0 |e| 0.95/0.95% bias -0.95 sd 0.00 size 2.0
+ 40/32 edge1 n34 near0 |e| 0.23/2.21% bias -0.35 sd 0.45 size 1.9 | edge2 n36 near36 |e| 0.10/0.30% bias +0.07 sd 0.12 size 3.2 | flap1 n1 near0 |e| 2.27/2.27% bias +2.27 sd 0.00 size 3.0
+ 20/32 edge1 n34 near0 |e| 0.31/2.11% bias -0.39 sd 0.41 size 1.9 | edge2 n36 near36 |e| 0.16/0.58% bias -0.18 sd 0.16 size 3.4 | flap1 n0 near0 |e| nan/nan% bias +nan sd nan size 0.0
+ 10/32 edge1 n36 near0 |e| 0.27/0.62% bias -0.13 sd 0.28 size 3.5 | edge2 n22 near22 |e| 0.30/0.97% bias -0.28 sd 0.30 size 1.0 | flap1 n0 near0 |e| nan/nan% bias +nan sd nan size 0.0
+ 10/48 edge1 n36 near0 |e| 0.15/0.73% bias +0.05 sd 0.25 size 3.4 | edge2 n1 near1 |e| 0.24/0.24% bias +0.24 sd 0.00 size 1.0 | flap1 n1 near0 |e| 7.37/7.37% bias -7.37 sd 0.00 size 2.0
+    40/32, orders<=26 vs 40/32 edge1 both 34 agree 34 then |e| max 2.21% | edge2 both 16 agree 13 then |e| max 0.16%
+    40/32, orders<=26 vs 20/32 edge1 both 34 agree 34 then |e| max 2.11% | edge2 both 16 agree 16 then |e| max 0.34%
+    40/32, orders<=26 vs 10/32 edge1 both 34 agree 29 then |e| max 0.62% | edge2 both 13 agree 13 then |e| max 0.97%
+    40/32, orders<=26 vs 10/48 edge1 both 34 agree 23 then |e| max 0.55% | edge2 both 1 agree 1 then |e| max 0.24%
+    40/32 vs 20/32 edge1 both 34 agree 34 then |e| max 2.11% | edge2 both 36 agree 36 then |e| max 0.58%
+    40/32 vs 10/32 edge1 both 34 agree 31 then |e| max 0.62% | edge2 both 22 agree 18 then |e| max 0.59%
+    40/32 vs 10/48 edge1 both 34 agree 26 then |e| max 0.55% | edge2 both 1 agree 1 then |e| max 0.24%
+    20/32 vs 10/32 edge1 both 34 agree 31 then |e| max 0.62% | edge2 both 22 agree 21 then |e| max 0.75%
+    20/32 vs 10/48 edge1 both 34 agree 26 then |e| max 0.55% | edge2 both 1 agree 1 then |e| max 0.24%
+    10/32 vs 10/48 edge1 both 36 agree 32 then |e| max 0.55% | edge2 both 1 agree 1 then |e| max 0.24%

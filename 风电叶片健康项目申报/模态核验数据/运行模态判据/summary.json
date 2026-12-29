@@ -1,0 +1,428 @@
+{
+ "modes": {
+  "records": 270,
+  "trios": 90,
+  "verdicts": {
+   "stable": 48,
+   "partial_A": 32,
+   "partial_B": 10,
+   "unstable": 0
+  },
+  "verdicts_if_near_low_refused": {
+   "stable": 45,
+   "partial_A": 32,
+   "partial_B": 13,
+   "unstable": 0
+  },
+  "both_edges_in_two_or_three_seeds": 80,
+  "flap1": {
+   "accepted": 3,
+   "over_half_pct": 3,
+   "over_1_pct": 3,
+   "max_pct": 7.551983501959992,
+   "near_low": 0
+  },
+  "edge1": {
+   "accepted": 252,
+   "over_half_pct": 9,
+   "over_1_pct": 0,
+   "max_pct": 0.6155151065471487,
+   "near_low": 8
+  },
+  "flap2": {
+   "accepted": 1,
+   "over_half_pct": 0,
+   "over_1_pct": 0,
+   "max_pct": 0.3624624783186148,
+   "near_low": 0
+  },
+  "edge2": {
+   "accepted": 236,
+   "over_half_pct": 0,
+   "over_1_pct": 0,
+   "max_pct": 0.49384631195046325,
+   "near_low": 0
+  },
+  "one_seed_shifted_caught": {
+   "edge1 0.5 %": [
+    0,
+    73
+   ],
+   "edge1 1 %": [
+    38,
+    73
+   ],
+   "edge1 2 %": [
+    73,
+    73
+   ],
+   "edge2 0.5 %": [
+    3,
+    62
+   ],
+   "edge2 1 %": [
+    57,
+    62
+   ],
+   "edge2 2 %": [
+    62,
+    62
+   ]
+  }
+ },
+ "native_speed": {
+  "records": 270,
+  "trios": 90,
+  "verdicts": {
+   "stable": 17,
+   "partial_A": 30,
+   "partial_B": 42,
+   "unstable": 1
+  },
+  "verdicts_if_near_low_refused": {
+   "stable": 0,
+   "partial_A": 0,
+   "partial_B": 82,
+   "unstable": 8
+  },
+  "both_edges_in_two_or_three_seeds": 47,
+  "flap1": {
+   "accepted": 6,
+   "over_half_pct": 5,
+   "over_1_pct": 5,
+   "max_pct": 1.6684720238831496,
+   "near_low": 0
+  },
+  "edge1": {
+   "accepted": 154,
+   "over_half_pct": 1,
+   "over_1_pct": 0,
+   "max_pct": 0.5062643667050004,
+   "near_low": 154
+  },
+  "flap2": {
+   "accepted": 9,
+   "over_half_pct": 4,
+   "over_1_pct": 3,
+   "max_pct": 1.2922199562149794,
+   "near_low": 0
+  },
+  "edge2": {
+   "accepted": 219,
+   "over_half_pct": 1,
+   "over_1_pct": 0,
+   "max_pct": 0.5938451936609357,
+   "near_low": 0
+  },
+  "one_seed_shifted_caught": {
+   "edge1 0.5 %": [
+    0,
+    33
+   ],
+   "edge1 1 %": [
+    16,
+    33
+   ],
+   "edge1 2 %": [
+    33,
+    33
+   ],
+   "edge2 0.5 %": [
+    3,
+    48
+   ],
+   "edge2 1 %": [
+    39,
+    48
+   ],
+   "edge2 2 %": [
+    48,
+    48
+   ]
+  }
+ },
+ "mixed": {
+  "records": 180,
+  "trios": 60,
+  "verdicts": {
+   "stable": 16,
+   "partial_A": 25,
+   "partial_B": 18,
+   "unstable": 1
+  },
+  "verdicts_if_near_low_refused": {
+   "stable": 10,
+   "partial_A": 16,
+   "partial_B": 33,
+   "unstable": 1
+  },
+  "both_edges_in_two_or_three_seeds": 41,
+  "flap1": {
+   "accepted": 2,
+   "over_half_pct": 2,
+   "over_1_pct": 1,
+   "max_pct": 8.443907346305956,
+   "near_low": 0
+  },
+  "edge1": {
+   "accepted": 121,
+   "over_half_pct": 0,
+   "over_1_pct": 0,
+   "max_pct": 0.45139988422325805,
+   "near_low": 46
+  },
+  "flap2": {
+   "accepted": 0,
+   "over_half_pct": 0,
+   "over_1_pct": 0,
+   "max_pct": 0,
+   "near_low": 0
+  },
+  "edge2": {
+   "accepted": 156,
+   "over_half_pct": 0,
+   "over_1_pct": 0,
+   "max_pct": 0.3722375980564574,
+   "near_low": 0
+  },
+  "one_seed_shifted_caught": {
+   "edge1 0.5 %": [
+    0,
+    25
+   ],
+   "edge1 1 %": [
+    14,
+    25
+   ],
+   "edge1 2 %": [
+    25,
+    25
+   ],
+   "edge2 0.5 %": [
+    2,
+    38
+   ],
+   "edge2 1 %": [
+    33,
+    38
+   ],
+   "edge2 2 %": [
+    38,
+    38
+   ]
+  }
+ },
+ "crossing": {
+  "records": 135,
+  "trios": 45,
+  "verdicts": {
+   "stable": 6,
+   "partial_A": 16,
+   "partial_B": 12,
+   "unstable": 11
+  },
+  "verdicts_if_near_low_refused": {
+   "stable": 0,
+   "partial_A": 0,
+   "partial_B": 33,
+   "unstable": 12
+  },
+  "both_edges_in_two_or_three_seeds": 22,
+  "flap1": {
+   "accepted": 8,
+   "over_half_pct": 5,
+   "over_1_pct": 3,
+   "max_pct": 3.032015480139094,
+   "near_low": 0
+  },
+  "edge1": {
+   "accepted": 65,
+   "over_half_pct": 0,
+   "over_1_pct": 0,
+   "max_pct": 0.30756087092975726,
+   "near_low": 65
+  },
+  "flap2": {
+   "accepted": 6,
+   "over_half_pct": 5,
+   "over_1_pct": 4,
+   "max_pct": 1.6509604069392614,
+   "near_low": 0
+  },
+  "edge2": {
+   "accepted": 100,
+   "over_half_pct": 6,
+   "over_1_pct": 0,
+   "max_pct": 0.6494686942259742,
+   "near_low": 0
+  },
+  "one_seed_shifted_caught": {
+   "edge1 0.5 %": [
+    0,
+    13
+   ],
+   "edge1 1 %": [
+    9,
+    13
+   ],
+   "edge1 2 %": [
+    13,
+    13
+   ],
+   "edge2 0.5 %": [
+    0,
+    20
+   ],
+   "edge2 1 %": [
+    20,
+    20
+   ],
+   "edge2 2 %": [
+    20,
+    20
+   ]
+  }
+ },
+ "empty": {
+  "records": 270,
+  "trios": 90,
+  "verdicts": {
+   "stable": 0,
+   "partial_A": 0,
+   "partial_B": 0,
+   "unstable": 90
+  },
+  "verdicts_if_near_low_refused": {
+   "stable": 0,
+   "partial_A": 0,
+   "partial_B": 0,
+   "unstable": 90
+  },
+  "both_edges_in_two_or_three_seeds": 0,
+  "flap1": {
+   "accepted": 0,
+   "over_half_pct": 0,
+   "over_1_pct": 0,
+   "max_pct": 0,
+   "near_low": 0
+  },
+  "edge1": {
+   "accepted": 0,
+   "over_half_pct": 0,
+   "over_1_pct": 0,
+   "max_pct": 0,
+   "near_low": 0
+  },
+  "flap2": {
+   "accepted": 0,
+   "over_half_pct": 0,
+   "over_1_pct": 0,
+   "max_pct": 0,
+   "near_low": 0
+  },
+  "edge2": {
+   "accepted": 0,
+   "over_half_pct": 0,
+   "over_1_pct": 0,
+   "max_pct": 0,
+   "near_low": 0
+  },
+  "one_seed_shifted_caught": {
+   "edge1 0.5 %": [
+    0,
+    0
+   ],
+   "edge1 1 %": [
+    0,
+    0
+   ],
+   "edge1 2 %": [
+    0,
+    0
+   ],
+   "edge2 0.5 %": [
+    0,
+    0
+   ],
+   "edge2 1 %": [
+    0,
+    0
+   ],
+   "edge2 2 %": [
+    0,
+    0
+   ]
+  }
+ },
+ "archive": {
+  "records": 90,
+  "trios": 30,
+  "verdicts": {
+   "stable": 0,
+   "partial_A": 7,
+   "partial_B": 19,
+   "unstable": 4
+  },
+  "verdicts_if_near_low_refused": {
+   "stable": 0,
+   "partial_A": 3,
+   "partial_B": 14,
+   "unstable": 13
+  },
+  "both_edges_in_two_or_three_seeds": 7,
+  "flap1": {
+   "accepted": 29,
+   "over_half_pct": 23,
+   "over_1_pct": 10,
+   "max_pct": 2.1007249860795496,
+   "near_low": 0
+  },
+  "edge1": {
+   "accepted": 67,
+   "over_half_pct": 0,
+   "over_1_pct": 0,
+   "max_pct": 0.42815778970100027,
+   "near_low": 35
+  },
+  "flap2": {
+   "accepted": 22,
+   "over_half_pct": 4,
+   "over_1_pct": 0,
+   "max_pct": 0.8044402688551111,
+   "near_low": 0
+  },
+  "edge2": {
+   "accepted": 28,
+   "over_half_pct": 0,
+   "over_1_pct": 0,
+   "max_pct": 0.42433874396416993,
+   "near_low": 0
+  },
+  "one_seed_shifted_caught": {
+   "edge1 0.5 %": [
+    0,
+    11
+   ],
+   "edge1 1 %": [
+    4,
+    11
+   ],
+   "edge1 2 %": [
+    11,
+    11
+   ],
+   "edge2 0.5 %": [
+    0,
+    0
+   ],
+   "edge2 1 %": [
+    0,
+    0
+   ],
+   "edge2 2 %": [
+    0,
+    0
+   ]
+  }
+ }
+}
