@@ -21,7 +21,7 @@ from blade_data import blade_lines, blade_values
 from build_physics import Turbine, air_records, model_values, output_channels, structure, write_physics
 from nrel5mw_drivers import cut_wind_section, write_wind_section
 from test_aero import Rotor, turbine  # also puts the folder of the Python reference on the path
-from test_blade_sections import outboard, rotation
+from test_blade_sections import outboard, rotation, shortening_energy
 from autonomous_checks import MATRICES
 from refined_moment import root_axes
 
@@ -78,11 +78,13 @@ class Commands:
         path.write_text(f"FASTFARM_PHYSICS_STATE_3\n{text}\n")
         return path
 
-    def command(self, mode, h, inputs, *extra, model=None, wind=True):
+    def command(self, mode, h, inputs, *extra, model=None, wind=True, wind_derivative=None):
         output = self.path("out")
         arguments = [self.executable, "--world-model", mode, model or self.model, h, inputs, output, *extra]
         if wind:
             arguments += ["--wind", self.section if wind is True else wind]
+        if wind_derivative is not None:
+            arguments += ["--wind-direction" if mode == "tangent" else "--wind-gradient", wind_derivative]
         return output, subprocess.run([str(x) for x in arguments], text=True, capture_output=True)
 
     def run(self, mode, *arguments, **options):
@@ -182,6 +184,80 @@ def check_derivatives(commands, pool, rng):
         backward = dh * gh + np.sum(du * gu) + resumed * dstart @ gx
         print(*key, f"adjoint inner product relative error {abs(backward / forward - 1):.3g}")
         np.testing.assert_allclose(forward, backward, rtol=3e-12, atol=3e-12)
+
+
+def check_wind_derivatives(commands, section):
+    """Perturb all three wind components on the frozen grid, including the clock jump."""
+    rng = np.random.default_rng(79)
+    first, eps, h = 112, 1e-5, .008
+    given = moving_drivers(rng, 17, first, 200.)
+    direction = rng.normal(size=section.values.shape)
+    files = [commands.path("section") for _ in range(3)]
+    for path, values in zip(files, (direction, section.values + eps*direction, section.values - eps*direction)):
+        write_wind_section(path, section._replace(values=values))
+    start = commands.state(settled_state(commands, rng, h, given, first))
+    for n in (4, 6):
+        u = commands.table(given[:, :n], first)
+        du = commands.table(0 * given[:, :n], first)
+        tangent = commands.run("tangent", h, u, 0., du, start, wind_derivative=files[0])[:, len(commands.outputs):]
+        plus, minus = (commands.values(h, u, start, wind=file) for file in files[1:])
+        fd = (plus - minus) / (2 * eps)
+        np.testing.assert_allclose(tangent / commands.size, fd / commands.size, rtol=2e-7, atol=2e-8)
+        seed = rng.normal(size=tangent.shape) / commands.size
+        gradient = commands.path("wind_gradient")
+        commands.run("adjoint", h, u, commands.table(seed, first, commands.outputs), start, wind_derivative=gradient)
+        bar = np.loadtxt(gradient, skiprows=5).reshape(direction.shape)
+        lhs, rhs = (tangent * seed).sum(), (direction * bar).sum()
+        assert abs(lhs) > 1e-5
+        np.testing.assert_allclose(lhs, rhs, rtol=3e-12, atol=3e-12)
+        print(f"Wind, {n} drivers: max scaled FD error {abs((tangent-fd)/commands.size).max():.3g}, "
+              f"adjoint difference {abs(lhs-rhs):.3g}")
+    bad = commands.path("grid")
+    write_wind_section(bad, section._replace(dx=2*section.dx))
+    _, done = commands.command("tangent", h, u, 0., du, start, wind_derivative=bad)
+    assert done.returncode == 2 and "wind direction grid differs" in done.stderr + done.stdout
+
+
+def check_conservation(commands, fst, values, rotor):
+    """Free shaft and blades with zero polar coefficients, gravity, damping and generator torque."""
+    aero, blade = aero_values(fst), blade_values(fst, MATRICES)
+    aero["coeff"].fill(0)
+    # Isolate the kinetic coupling from the quasi-static section and curvature corrections.
+    for name in ("rotary", "bending"):
+        blade[name].fill(0)
+    air = [f"moment_station {STATION}", *aero_lines(aero), "blade", *blade_lines(blade)]
+    model = dict(values, c0=0*values["c0"], cz=0*values["cz"], shaft_damping=0., gravity=0.)
+    pitch = np.array([4., 8., 12.])
+    drivers = commands.table(np.tile(np.r_[pitch, 0.], (41, 1)))
+    initial = np.array([[85., 22., 2., .5, 1.], [-51., 60., 7., 3., 5.]])
+    start = commands.state(np.r_[.2, 1., .001, 96., np.tile(initial, (3, 1)).ravel()])
+    channels = [(f"{kind}{b}_{i}", kind, b, row) for kind in ("displacement", "velocity")
+                for b in (1, 2, 3) for i, row in enumerate(np.eye(NMODE))]
+    channels += [(kind, kind, 0, np.zeros(NMODE)) for kind in ("speed", "gen_speed", "twist")]
+
+    def invariants(row):
+        q, v = row[:-3].reshape(2, 3, NMODE)
+        omega, gen, twist = row[-3:] * [RPM, RPM, 1.]
+        inertia, relative = model["rotor_inertia"], 0.
+        for b, beta in enumerate(np.deg2rad(pitch)):
+            lever, spin, pull, stiff = rotor.model.coupling(beta)
+            inertia += 2 * pull @ q[b] - q[b] @ stiff @ q[b]
+            relative += v[b] @ (lever + spin @ q[b]) + shortening_energy(blade, q[b], v[b], 1., beta)
+        momentum = inertia*omega + relative + model["gear"]*model["generator_inertia"]*gen
+        energy = (inertia*omega**2 + model["generator_inertia"]*gen**2 + model["shaft_stiffness"]*twist**2
+                  + (v**2).sum() + (q * (q @ model["k0"])).sum()) / 2 + omega*relative
+        return momentum, energy
+
+    drift = []
+    for steps in (8, 16):
+        path = commands.path("undamped")
+        write_physics(path, dict(model, substeps=steps), channels, air)
+        rows = commands.run("rollout", 0., drivers, start, model=path)[:, :len(channels)]
+        kept = np.array([invariants(row) for row in rows])
+        drift.append(abs(kept / kept[0] - 1).max(0))
+    ratio = drift[0] / drift[1]
+    print("Free rotor (momentum, energy) relative drift", *drift, "ratio", ratio)
+    assert np.all(drift[0] < 1e-5) and np.all((3.6 < ratio) & (ratio < 4.4))
 
 
 def check_restart(commands, pool, rng):
@@ -405,13 +481,16 @@ def main():
         wind = d / "box.bts"
         box = smooth_box(wind, rng)
         section = d / "section"
-        write_wind_section(section, cut_wind_section(box, 4.0, (-16.0, 8.0)))
+        grid = cut_wind_section(box, 4.0, (-16.0, 8.0))
+        write_wind_section(section, grid)
         commands = Commands(args.fastfarm, d, model, section, [c[0] for c in channels])
         check_errors(commands, t, matrices, pool)
         check_derivatives(commands, pool, rng)
+        check_wind_derivatives(commands, grid)
         check_restart(commands, pool, rng)
         (d / "baseline-inputs").symlink_to(fst.parent.parent)
         check_reference(commands, pool, d, wind, values)
+        check_conservation(commands, fst, values, Rotor(d, wind, NMODE, "nodes"))
         check_pitch_rate(commands, pool, fst, values, channels)
     print("coupled model tests passed")
 

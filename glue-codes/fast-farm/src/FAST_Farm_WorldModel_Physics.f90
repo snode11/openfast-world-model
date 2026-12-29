@@ -13,6 +13,8 @@
 ! mode shapes. The power is P = eta Tg omega_g. Only blade 1 carries the stiffness change h. Angles
 ! are in radians and all other quantities in SI units with mass-normalized modes.
 !
+! With computed loads, bending shortening also contributes Omega*A(q,beta).q' to the kinetic
+! energy. Its paired inertial residuals and Jacobian enter blade_terms through shortening_terms.
 ! The modal forces F and the torque Q are inputs or, with an allocated air model, follow from the wind,
 ! the motion and the static torsion of the blades. Loads, torsion and accelerations then form one fixed
 ! point per midpoint. The section moments of the blades are only available with computed loads.
@@ -20,6 +22,8 @@ module FAST_Farm_WorldModel_Physics
    use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
    use FAST_Farm_WorldModel, only: wp
    use FAST_Farm_WorldModel_Aero, only: naero
+   use FAST_Farm_WorldModel_Blade, only: shortening_terms
+   use FAST_Farm_WorldModel_Wind, only: WindSection
    use FAST_Farm_WorldModel_Loads
    implicit none
    private
@@ -215,7 +219,7 @@ contains
       real(wp), dimension(3,3) :: w, x, y
       real(wp), dimension(nmode,nmode) :: k, c, kin, gyro, lever
       real(wp), dimension(nmode) :: kt_q, kt_p, kw_q
-      real(wp) :: flat, change
+      real(wp) :: flat, change, extra(nr), partial(nr,3*nmode+4)
       a = pitched(beta, [cos(m%cone), 0._wp, sin(m%cone)])
       a1 = quarter(a)
       a2 = quarter(a1)
@@ -260,6 +264,12 @@ contains
       jac(nr,jpitch) = jac(nr,jpitch)-dot_product(quarter(dg),pull)
       call along(jrate, -zhat, omega*a1, 0*a)
       jac(:nmode,jh) = blade_change(b,1._wp)*(matmul(m%cz,p)+matmul(m%kz,q))
+      if (allocated(m%air)) then
+         call shortening_terms(m%air%blade,q,p,acc,omega,accel,beta,rate,extra,partial)
+         r = r+extra
+         jac(:,:jpsi-1) = jac(:,:jpsi-1)+partial(:,:3*nmode)
+         jac(:,jomega:jrate) = jac(:,jomega:jrate)+partial(:,3*nmode+1:)
+      end if
    contains
       ! Shaft moment of the inertia forces for given products with the lever matrix.
       subroutine moment(yx, yw, yt, value)
@@ -495,7 +505,8 @@ contains
 
    ! Transpose of motion_direction. sbar is the cotangent of the solved motion, momentbar that of the
    ! section moments in the loads.
-   subroutine reverse_motion(m, half, u, x, e, sbar, momentbar, xbar, hbar, ubar, message)
+   subroutine reverse_motion(m, half, u, x, e, sbar, momentbar, xbar, hbar, ubar, message, gradient)
+      type(WindSection), optional, intent(inout) :: gradient
       type(RotorModel), intent(in) :: m
       real(wp), intent(in) :: half, momentbar(2,nblade)
       type(RotorInput), intent(in) :: u
@@ -509,7 +520,7 @@ contains
       type(RotorMotion) :: s
       type(AirLoads) :: airbar
       real(wp) :: mu(ny), last(ny), g(ncol), z(nmode,nmode), part(4), anglebar(nstation,nblade)
-      real(wp) :: weights(ny,ny)
+      real(wp) :: weights(ny,ny), windbar(3,naero,nblade)
       integer :: b, i, trial
       message = ''
       z = modal(m,skew(zhat))
@@ -521,7 +532,7 @@ contains
          if (allocated(e%lin)) then
             airbar%modal = -reshape(mu(:ny-1), [nmode,nblade])
             airbar%torque = -mu(ny)
-            call air_vjp(m%air, e%lin, airbar, s, anglebar, message)
+            call air_vjp(m%air, e%lin, airbar, s, anglebar, message, windbar)
             if (message/='') return
             s = sum_motion(s, sbar)
          end if
@@ -537,6 +548,7 @@ contains
          message = 'adjoint of the loads not converged'
          return
       end if
+      if (present(gradient)) call accumulate_wind(e%lin,windbar,gradient)
       do b=1,nblade
          i = nmode*(b-1)
          g = matmul([mu(i+1:i+nmode),mu(ny)], e%jac(:,:,b))
@@ -647,7 +659,8 @@ contains
 
    ! Transpose of advance_direction. lambda holds the cotangent of the end state on entry and of the
    ! start state on return. hbar and ubar accumulate.
-   subroutine reverse(m, half, u, x, e, lambda, hbar, ubar, message)
+   subroutine reverse(m, half, u, x, e, lambda, hbar, ubar, message, gradient)
+      type(WindSection), optional, intent(inout) :: gradient
       type(RotorModel), intent(in) :: m
       real(wp), intent(in) :: half
       type(RotorInput), intent(in) :: u
@@ -679,7 +692,7 @@ contains
          sbar%omega = sbar%omega+2*half*lambda%psi
          sbar%accel = 2*half*lambda%omega
       end if
-      call reverse_motion(m, half, u, x, e, sbar, unread, lambda, hbar, ubar, message)
+      call reverse_motion(m, half, u, x, e, sbar, unread, lambda, hbar, ubar, message, gradient)
    end subroutine
 
    ! One driver interval from row a to row b, in equal structural steps. Given loads vary linearly,
@@ -716,7 +729,8 @@ contains
    end subroutine
 
    ! Transpose of advance_interval at its start state x0.
-   subroutine reverse_interval(m, h, a, b, x0, lambda, hbar, abar, bbar, message)
+   subroutine reverse_interval(m, h, a, b, x0, lambda, hbar, abar, bbar, message, gradient)
+      type(WindSection), optional, intent(inout) :: gradient
       type(RotorModel), intent(in) :: m
       real(wp), intent(in) :: h
       type(RotorInput), intent(in) :: a, b
@@ -747,7 +761,7 @@ contains
       end if
       do j=m%substeps,1,-1
          ubar = RotorInput()
-         call reverse(m, half, between(a,b,share(j),m%dt), x(j-1), e(j), lambda, hbar, ubar, message)
+         call reverse(m, half, between(a,b,share(j),m%dt), x(j-1), e(j), lambda, hbar, ubar, message, gradient)
          if (message/='') return
          call scatter(ubar, share(j), m%dt, abar, bbar)
       end do
@@ -777,7 +791,8 @@ contains
    end subroutine
 
    ! Transpose of sample_loads for the section moments.
-   subroutine reverse_sample(m, h, u, x, momentbar, xbar, hbar, ubar, message)
+   subroutine reverse_sample(m, h, u, x, momentbar, xbar, hbar, ubar, message, gradient)
+      type(WindSection), optional, intent(inout) :: gradient
       type(RotorModel), intent(in) :: m
       real(wp), intent(in) :: h, momentbar(2,nblade)
       type(RotorInput), intent(in) :: u
@@ -790,7 +805,7 @@ contains
       type(Guess) :: start
       call balance_motion(m, h, 0._wp, just_before(u), x, start, e, message)
       if (message/='') return
-      call reverse_motion(m, 0._wp, u, x, e, RotorMotion(), momentbar, xbar, hbar, ubar, message)
+      call reverse_motion(m, 0._wp, u, x, e, RotorMotion(), momentbar, xbar, hbar, ubar, message, gradient)
    end subroutine
 
    pure type(RotorInput) function just_before(u) result(v)

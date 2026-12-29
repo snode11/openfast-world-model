@@ -74,6 +74,13 @@ program probe
    if (message=='') then
       read(*,*) op, station
       select case(op)
+      case ('shortening')
+         block
+            real(kind(1d0)) :: x(19), r(6), jac(6,19)
+            read(*,*) x
+            call shortening_terms(m,x(:5),x(6:10),x(11:15),x(16),x(17),x(18),x(19),r,jac)
+            write(*,*) r,jac
+         end block
 """ + "\n".join(blocks) + """
       end select
    end if
@@ -492,6 +499,60 @@ def pitched(probe, data, cases):
     return dict(motion=x, nodes=node, loads=loads)
 
 
+def shortening_energy(data, q, v, omega, pitch):
+    """Direct kinetic integral in pitching axes. Also accepts complex perturbations."""
+    def integral(x):
+        return np.r_[0, np.cumsum((x[:-1] + x[1:]) * np.diff(data["s"]) / 2)]
+
+    slope, speed = (np.einsum("ais,i->as", data["slope"], u) for u in (q, v))
+    sigma = integral((slope**2).sum(0) / 2)
+    rate = integral((slope * speed).sum(0))
+    wx, wy = omega * np.cos(data["cone"]) * np.array([np.cos(pitch), np.sin(pitch)])
+    (x, y), (dx, dy) = (np.einsum("ais,i->as", data["shape"][:2], u) for u in (q, v))
+    return (data["mass"] * data["weight"]) @ (sigma * (wx * dy - wy * dx) - rate * (wx * y - wy * x))
+
+
+def check_shortening(probe, data, fst):
+    """Euler-Lagrange residual from complex-step energy gradients along a prescribed trajectory."""
+    from autonomous_checks import Rotor
+
+    with patch("openfast_toolbox.io.TurbSimFile", return_value=None):
+        rotor = Rotor(fst.parents[2], None, 5, "nodes")
+
+    def evaluate(x):
+        request = "shortening 25\n" + " ".join(map(str, x)) + "\n"
+        result = subprocess.run(["./probe"], cwd=probe.folder, input=request, text=True, stdout=subprocess.PIPE, check=True)
+        values = np.fromstring(result.stdout, sep=" ")
+        return values[:6], values[6:].reshape(6, 19, order="F")
+
+    rng = np.random.default_rng(513)
+    worst = np.zeros(3)
+    for omega, alpha, rate in [(1.2, 0., 0.), (1.1, -.25, .18), (0., .4, -.1)]:
+        q, v, acc = rng.normal(size=(3, 5)) * [[100, 30, 8, 4, 5], [70]*5, [150]*5]
+        beta = .23
+        x = np.r_[q, v, acc, omega, alpha, beta, rate]
+        r, jac = evaluate(x)
+
+        def gradient(t):
+            z = np.r_[q + t*v + .5*t*t*acc, v + t*acc, omega + t*alpha]
+            return np.array([shortening_energy(data, u[:5], u[5:10], u[10], beta + rate*t).imag / 1e-20
+                             for u in z + 1j*1e-20*np.eye(11)])
+
+        dt = 5e-4
+        dp = (gradient(-2*dt) - 8*gradient(-dt) + 8*gradient(dt) - gradient(2*dt)) / (12*dt)
+        expected = dp[5:] - np.r_[gradient(0)[:5], 0.]
+        np.testing.assert_allclose(r, expected, atol=2e-10, rtol=2e-10)
+        np.testing.assert_allclose(jac[:5, 16], jac[5, 10:15], atol=1e-14, rtol=1e-14)
+        cross, force, torque = rotor.shortening(q[None, None], v[None, None], np.array([omega]), beta, rate)
+        offline = np.r_[alpha*cross.ravel() - force.ravel(), cross.ravel() @ acc - torque[0]]
+        np.testing.assert_allclose(r, offline, atol=1e-12, rtol=1e-12)
+        direction = rng.normal(size=19) * np.maximum(1, abs(x))
+        fd = (evaluate(x + 1e-5*direction)[0] - evaluate(x - 1e-5*direction)[0]) / 2e-5
+        np.testing.assert_allclose(jac @ direction, fd, atol=2e-8, rtol=2e-7)
+        worst = np.maximum(worst, [max(abs(r - expected)), max(abs(r - offline)), max(abs(jac @ direction - fd))])
+    print("Shortening max absolute errors (energy, offline, Jacobian)", worst)
+
+
 def derivatives(probe, cases, rng):
     for op, x in cases.items():
         errors = defaultdict(float)
@@ -579,6 +640,7 @@ def main():
     rng = np.random.default_rng(714)
     with TemporaryDirectory() as folder:
         probe = Probe(Path(folder), data)
+        check_shortening(probe, data, fst)
         cases = reference(probe, fst, rng)
         cases = pitched(probe, data, cases)
         check_couplings(probe, data, cases["loads"])

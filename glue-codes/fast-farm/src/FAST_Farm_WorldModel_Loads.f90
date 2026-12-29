@@ -12,6 +12,7 @@ module FAST_Farm_WorldModel_Loads
    implicit none
    private
    integer, parameter, public :: nmode = 5, nblade = 3, nstation = 49
+   public :: accumulate_wind
    public :: AirModel, RotorMotion, AirLoads, AirLinearization, air_loads, air_jvp, air_vjp
    real(wp), parameter :: pi = acos(-1._wp), axis(3) = [1._wp,0._wp,0._wp]
 
@@ -19,6 +20,8 @@ module FAST_Farm_WorldModel_Loads
       type(AeroModel) :: aero
       type(BladeModel) :: blade
       type(WindSection) :: wind
+      type(WindSection), allocatable :: direction
+      logical :: wind_adjoint = .false.
       real(wp) :: tilt = 0
       ! Modal matrix of phi_i . (z cross phi_j).
       real(wp) :: spin(nmode,nmode) = 0
@@ -43,6 +46,8 @@ module FAST_Farm_WorldModel_Loads
    type AirLinearization
       private
       type(RotorMotion) :: at
+      type(WindWeights), allocatable :: weights(:,:)
+      real(wp) :: direct(3,naero,nblade) = 0
       type(MotionLinearization) :: motion(nblade)
       type(NodeLinearization) :: nodes(nblade)
       type(LoadLinearization) :: loads(nblade)
@@ -112,6 +117,7 @@ contains
       real(wp), dimension(naero,nblade) :: vx, vy, theta
       real(wp) :: flow(3,naero,nblade), density(3,naero,nblade), frame(3,3), place(3,naero)
       integer :: b, i
+      if (present(lin).and.m%wind_adjoint) allocate(lin%weights(naero,nblade))
       frame = rotor_frame(m%tilt, s%psi)
       do b=1,nblade
          if (present(lin)) then
@@ -132,7 +138,12 @@ contains
          if (message/='') return
          do i=1,naero
             if (present(lin)) then
-               call sample(m%wind, time, place(:,i), x%wind(:,i), message, lin%wind(:,:,i,b))
+               if (m%wind_adjoint) then
+                  call sample(m%wind,time,place(:,i),x%wind(:,i),message,lin%wind(:,:,i,b),lin%weights(i,b))
+               else
+                  call sample(m%wind,time,place(:,i),x%wind(:,i),message,lin%wind(:,:,i,b))
+               end if
+               if (message==''.and.allocated(m%direction)) call sample(m%direction,time,place(:,i),lin%direct(:,i,b),message)
             else
                call sample(m%wind, time, place(:,i), x%wind(:,i), message)
             end if
@@ -230,7 +241,7 @@ contains
          x%azimuth = ds%psi
          x%omega = ds%omega
          x%pitch_rate = ds%pitch_rate(b)
-         x%wind = 0
+         x%wind = lin%direct(:,:,b)
          call nodes_jvp(m%blade, lin%nodes(b), x, node, message, lin%wind(:,:,:,b))
          if (message/='') return
          vx(:,b) = node%vx
@@ -262,7 +273,8 @@ contains
       end do
    end subroutine
 
-   subroutine air_vjp(m, lin, ybar, sbar, anglebar, message)
+   subroutine air_vjp(m, lin, ybar, sbar, anglebar, message, windbar)
+      real(wp), intent(out) :: windbar(3,naero,nblade)
       type(AirModel), intent(in) :: m
       type(AirLinearization), intent(in) :: lin
       type(AirLoads), intent(in) :: ybar
@@ -312,6 +324,7 @@ contains
          node%theta = theta(:,b)
          call nodes_vjp(m%blade, lin%nodes(b), node, ni, message, lin%wind(:,:,:,b))
          if (message/='') return
+         windbar(:,:,b) = ni%wind
          move(b)%position = move(b)%position+ni%position
          move(b)%velocity = ni%velocity
          move(b)%bent = move(b)%bent+ni%bent
@@ -331,6 +344,19 @@ contains
          sbar%omega = sbar%omega+ni%omega+x%omega
          sbar%accel = sbar%accel+x%accel
          sbar%pitch(b) = sbar%pitch(b)+x%pitch
+      end do
+   end subroutine
+
+   ! Only the converged load cotangent contributes to the wind table.
+   subroutine accumulate_wind(lin,windbar,gradient)
+      type(AirLinearization), intent(in) :: lin
+      real(wp), intent(in) :: windbar(3,naero,nblade)
+      type(WindSection), intent(inout) :: gradient
+      integer :: i,b
+      do b=1,nblade
+         do i=1,naero
+            call scatter_wind(gradient,lin%weights(i,b),windbar(:,i,b))
+         end do
       end do
    end subroutine
 end module

@@ -2,7 +2,7 @@
 module FAST_Farm_WorldModel_IO
    use FAST_Farm_WorldModel
    use FAST_Farm_WorldModel_Physics
-   use FAST_Farm_WorldModel_Wind, only: read_wind_section
+   use FAST_Farm_WorldModel_Wind, only: WindSection, read_wind_section, same_grid, zero_wind, write_wind_gradient
    use FAST_Farm_WorldModel_Aero, only: AeroModel, naero
    use FAST_Farm_WorldModel_Blade, only: blade_sizes, make_blade
    use iso_fortran_env, only: iostat_end, error_unit
@@ -894,7 +894,8 @@ contains
    end subroutine
 
    ! One reverse sweep covers stiffness, every driver sample and the initial state.
-   subroutine physics_adjoint(p,h,cot,path)
+   subroutine physics_adjoint(p,h,cot,path,gradient)
+      type(WindSection), optional, intent(inout) :: gradient
       type(PhysicsResponse), intent(in) :: p
       real(wp), intent(in) :: h
       type(Table), intent(in) :: cot
@@ -921,7 +922,7 @@ contains
          call reverse_observe(p%m,here,x(i),seed,lambda,momentbar,bar)
          if (p%m%moments) then
             sample=RotorInput()
-            call reverse_sample(p%m,h,sampled(p%m,p%u,i),x(i),momentbar,lambda,gh,sample,message)
+            call reverse_sample(p%m,h,sampled(p%m,p%u,i),x(i),momentbar,lambda,gh,sample,message,gradient)
             call check_step(here%time,message)
             k=max(i,2)
             if (n==1) then
@@ -936,7 +937,7 @@ contains
          if (i>1) then
             before=unpack(p%m,p%u,i-1)
             earlier=RotorInput()
-            call reverse_interval(p%m,h,before,here,x(i-1),lambda,gh,earlier,bar,message)
+            call reverse_interval(p%m,h,before,here,x(i-1),lambda,gh,earlier,bar,message,gradient)
             call check_step(here%time,message)
             call add_cotangent(p%m,earlier,gu(:,i-1))
          else
@@ -967,8 +968,9 @@ contains
       close(out)
    end subroutine
 
-   subroutine physics_cli(mode,n,required,wind)
-      character(*), intent(in) :: mode,wind
+   subroutine physics_cli(mode,n,required,wind,wind_derivative)
+      character(*), intent(in) :: mode,wind,wind_derivative
+      type(WindSection), allocatable :: gradient
       integer, intent(in) :: n,required
       type(PhysicsResponse) :: p
       type(RotorState), allocatable :: x(:)
@@ -986,6 +988,18 @@ contains
          if (wind=='') call fail('this model computes its loads and needs --wind SECTION')
          call read_wind_section(wind,p%m%air%wind,message)
          if (message/='') call fail(message)
+         if (wind_derivative/='') then
+            if (mode=='tangent') then
+               allocate(p%m%air%direction)
+               call read_wind_section(wind_derivative,p%m%air%direction,message)
+               if (message/='') call fail(message)
+               if (.not.same_grid(p%m%air%wind,p%m%air%direction)) call fail('wind direction grid differs from section')
+            else
+               allocate(gradient)
+               call zero_wind(p%m%air%wind,gradient)
+               p%m%air%wind_adjoint=.true.
+            endif
+         endif
       else if (wind/='') then
          call fail('this model takes given loads, not --wind')
       endif
@@ -1026,7 +1040,12 @@ contains
       select case(mode)
       case('adjoint')
          call load_table(arg(7),.false.,obs)
-         call physics_adjoint(p,h,obs,outfile)
+         call physics_adjoint(p,h,obs,outfile,gradient)
+         if (allocated(gradient)) then
+            call open_new(wind_derivative,unit)
+            call write_wind_gradient(unit,gradient)
+            close(unit)
+         endif
       case('infer','infer-delta')
          call load_table(arg(7),.true.,obs)
          call estimate(p,h,obs,mode=='infer-delta',outfile)
@@ -1047,12 +1066,21 @@ contains
       type(ModeState) :: x0(2),dx0(2),last(2)
       type(Table) :: u,du,obs
       type(ModalResponse) :: response
-      character(:), allocatable :: mode,outfile,wind
+      character(:), allocatable :: mode,outfile,wind,wind_derivative
       real(wp) :: h,dh
       real(wp), allocatable :: y(:,:),dy(:,:)
       integer :: n,required,b
       n=command_argument_count()
       if (n<2) call fail('use --world-model help for usage')
+      mode=arg(2)
+      wind_derivative=''
+      if (n>3) then
+         if ((arg(n-1)=='--wind-direction'.and.mode=='tangent').or. &
+             (arg(n-1)=='--wind-gradient'.and.mode=='adjoint')) then
+            wind_derivative=arg(n)
+            n=n-2
+         endif
+      endif
       wind=''
       if (n>3) then
          if (arg(n-1)=='--wind') then
@@ -1060,7 +1088,7 @@ contains
             n=n-2
          endif
       endif
-      mode=arg(2)
+      if (wind_derivative/=''.and.wind=='') call fail('wind derivatives need --wind SECTION')
       if (mode=='help' .or. mode=='-h' .or. mode=='--help') then
          write(*,'(a)') 'FAST.Farm --world-model MODE MODEL H DRIVERS OUTPUT [arguments]'
          write(*,'(a)') '  rollout | basis | state    [INITIAL_STATE]'
@@ -1068,6 +1096,7 @@ contains
          write(*,'(a)') '  adjoint                   OUTPUT_COTANGENTS [INITIAL_STATE]'
          write(*,'(a)') '  infer | infer-delta       OBSERVATIONS [INITIAL_STATE]'
          write(*,'(a)') 'A physics model that computes its aerodynamic loads also needs --wind SECTION at the end.'
+         write(*,'(a)') 'After --wind SECTION, tangent accepts --wind-direction FILE and adjoint --wind-gradient FILE.'
          write(*,'(a)') 'The first line of MODEL selects the modal or the physics model. basis needs a modal model.'
          return
       endif
@@ -1083,7 +1112,7 @@ contains
       end select
       if (n<required .or. n>required+merge(2,1,mode=='tangent')) call fail('wrong argument count; see --world-model help')
       if (is_physics(arg(3))) then
-         call physics_cli(mode,n,required,wind)
+         call physics_cli(mode,n,required,wind,wind_derivative)
          return
       endif
       if (wind/='') call fail('a modal model takes no --wind')

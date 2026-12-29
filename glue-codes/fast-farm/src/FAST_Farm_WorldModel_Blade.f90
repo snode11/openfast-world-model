@@ -12,6 +12,7 @@ module FAST_Farm_WorldModel_Blade
    real(wp), parameter :: z(3)=[0._wp,0._wp,1._wp], eye(3,3)=reshape( &
       [1._wp,0._wp,0._wp, 0._wp,1._wp,0._wp, 0._wp,0._wp,1._wp],[3,3])
    real(wp), parameter :: quarter(2,2)=reshape([0._wp,1._wp,-1._wp,0._wp],[2,2])
+   public :: shortening_terms
    public :: BladeModel, blade_sizes, make_blade, MotionInput, MotionOutput, NodeInput, NodeOutput, LoadInput, LoadOutput
    public :: MotionLinearization, NodeLinearization, LoadLinearization
    public :: motion, motion_jvp, motion_vjp, node_positions, nodes, nodes_jvp, nodes_vjp, loads, loads_jvp, loads_vjp
@@ -37,6 +38,8 @@ module FAST_Farm_WorldModel_Blade
       ! and the bending stiffness that acts on the change of the tangent along the span. turning holds
       ! that change, the x and y components, for every mode.
       real(wp) :: rotary(3,3,ns), stretch(ns), bending(2,2,ns), turning(2,nm,ns)
+      ! Hessian of the modal coefficient of Omega*q', for the x and y components of the shaft axis.
+      real(wp) :: shortening(nm,nm,nm,2)
       logical :: ready=.false.
    end type
 
@@ -150,6 +153,7 @@ contains
          if (.not.(nonnegative(m%rotary(:,:,part)).and.nonnegative(m%bending(:,:,part)))) return
       end do
       m%zone = nint(zone)
+      call shortening_tensor(m)
       m%ready = .true.
       message = ''
    contains
@@ -159,6 +163,73 @@ contains
          a = values(last+1:last+blade_sizes(part))
          last = last+size(a)
       end function
+   end subroutine
+
+   ! D integrates the slope Gram matrix from the root: sigma = q^T D q/2.
+   ! For c_i = (a cross phi_i)_z the kinetic term is Omega*A.q', with
+   ! A = integral mu (sigma*c - (c.q)*D*q). Differentiate this same quadrature on both sides.
+   subroutine shortening_tensor(m)
+      type(BladeModel), intent(inout) :: m
+      real(wp) :: d(nm,nm), prev(nm,nm), gram(nm,nm), c(nm,2)
+      integer :: l,i,j,k
+      d = 0
+      prev = matmul(transpose(m%slope(:,:,1)),m%slope(:,:,1))
+      m%shortening = 0
+      do l=2,ns
+         gram = matmul(transpose(m%slope(:,:,l)),m%slope(:,:,l))
+         d = d+(m%s(l)-m%s(l-1))*(prev+gram)/2
+         prev = gram
+         c(:,1) = m%weight(l)*m%mass(l)*m%shape(2,:,l)
+         c(:,2) = -m%weight(l)*m%mass(l)*m%shape(1,:,l)
+         do k=1,nm
+            do j=1,nm
+               do i=1,nm
+                  m%shortening(i,j,k,:) = m%shortening(i,j,k,:)+c(i,:)*d(j,k)-c(j,:)*d(i,k)-c(k,:)*d(i,j)
+               end do
+            end do
+         end do
+      end do
+   end subroutine
+
+   ! Inertial residuals of the blade and rotor. v and acc are q' and q'' in pitching axes.
+   ! Jacobian columns: q, v, acc, Omega, Omega', pitch, pitch rate.
+   pure subroutine shortening_terms(m,q,v,acc,omega,alpha,beta,rate,r,jac)
+      type(BladeModel), intent(in) :: m
+      real(wp), intent(in) :: q(nm),v(nm),acc(nm),omega,alpha,beta,rate
+      real(wp), intent(out) :: r(ne),jac(ne,nx)
+      real(wp) :: axis(3),h(nm,nm,nm),j(nm,nm),jb(nm,nm),jv(nm,nm),g(nm,nm),a(nm),ab(nm),drive(nm)
+      integer :: k
+      axis = shaft(m,beta)
+      h = axis(1)*m%shortening(:,:,:,1)+axis(2)*m%shortening(:,:,:,2)
+      j = 0
+      jb = 0
+      jv = 0
+      do k=1,nm
+         j = j+h(:,:,k)*q(k)
+         jb = jb+(axis(1)*m%shortening(:,:,k,2)-axis(2)*m%shortening(:,:,k,1))*q(k)
+         jv = jv+h(:,:,k)*v(k)
+      end do
+      a = matmul(j,q)/2
+      ab = matmul(jb,q)/2
+      g = j-transpose(j)
+      drive = matmul(g,v)+rate*ab
+      r(:nm) = alpha*a+omega*drive
+      r(ne) = dot_product(a,acc)+dot_product(v,matmul(j,v)+rate*ab)
+
+      do k=1,nm
+         jac(:nm,k) = alpha*j(:,k)+omega*(jv(:,k)-matmul(v,h(:,:,k))+rate*jb(:,k))
+      end do
+      jac(ne,:nm) = matmul(acc,j)+matmul(v,jv+rate*jb)
+      jac(:nm,nm+1:2*nm) = omega*g
+      jac(ne,nm+1:2*nm) = matmul(j+transpose(j),v)+rate*ab
+      jac(:nm,2*nm+1:3*nm) = 0
+      jac(ne,2*nm+1:3*nm) = a
+      jac(:,nx-3) = [drive,0._wp]
+      jac(:,nx-2) = [a,0._wp]
+      ! The transverse shaft direction has second pitch derivative -axis_xy.
+      jac(:nm,nx-1) = alpha*ab+omega*(matmul(jb-transpose(jb),v)-rate*a)
+      jac(ne,nx-1) = dot_product(ab,acc)+dot_product(v,matmul(jb,v)-rate*a)
+      jac(:,nx) = [omega*ab,dot_product(v,ab)]
    end subroutine
 
    ! Symmetric up to rounding, without a negative diagonal entry or minor of order two.

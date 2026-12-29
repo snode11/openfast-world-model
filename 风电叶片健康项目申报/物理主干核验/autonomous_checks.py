@@ -3,7 +3,8 @@
 The loads of all three blades follow from the wind box and the computed motion by the blade element
 model of refined_moment.py. Torsion is the static balance of the computed loads and of the rotary
 inertia of the sections, with the stiffening by the axial force. With computed loads the blade
-equations also contain the work of the axial air load and the exact bending curvature. The only
+equations also contain the work of the axial air load and the exact bending curvature.
+The Coriolis term of bending shortening couples the modal and shaft accelerations. The only
 native time series read by the model is the generator torque, which the controller supplies; the
 pitch is zero in these runs. The rotor either turns freely or, to separate its errors from those of
 the blades, follows the native azimuth and speed. The native motion, loads, moments and shaft torque
@@ -275,6 +276,42 @@ class Rotor:
         load += (dg * (q @ m.part.T)).sum((1, 2)) - (dg[..., 2] * (kw * q).sum(-1)).sum(1) / 2
         return mass, load
 
+    def shortening(self, q, v, omega, pitch=0., pitch_rate=0.):
+        """Cross inertia, blade force and shaft torque excluding the acceleration terms.
+
+        v is q' in root axes. The rollout uses zero pitch; the other arguments allow evaluation
+        at a pitching instant. The gradient and rate of sigma use the same trapezoids as kinematics.
+        """
+        m, blade = self.model, self.model.blade
+        slope = np.einsum("sai,...i->...sa", m.slopes, q)
+        velocity = np.einsum("sai,...i->...sa", m.slopes, v)
+
+        def integral(x):
+            step = (x[..., 1:] + x[..., :-1]) * (np.diff(blade.s) / 2)
+            return np.concatenate([np.zeros_like(x[..., :1]), step.cumsum(-1)], -1)
+
+        grad = integral(np.einsum("...sa,sai->...is", slope, m.slopes))
+        sigma = integral((slope**2).sum(-1)) / 2
+        rate = integral((slope * velocity).sum(-1))
+        quadratic = integral((velocity**2).sum(-1))
+        x, y = m.shape[:, 0], m.shape[:, 1]
+        cos, sin = (fun(pitch)[..., None, None] * self.axis[0] for fun in (np.cos, np.sin))
+        c = cos * y - sin * x
+        dc = -np.asarray(pitch_rate)[..., None, None] * (sin * y + cos * x)
+        mass = blade.weight * blade.line_mass
+
+        def coefficient(phi):
+            return (np.einsum("...s,...si->...i", mass * sigma, phi)
+                    - np.einsum("...s,...is->...i", mass * (phi @ q[..., None])[..., 0], grad))
+
+        cross = coefficient(c)
+        turning = coefficient(dc)
+        cq, cv = ((c @ u[..., None])[..., 0] for u in (q, v))
+        force = 2 * (np.einsum("...s,...is->...i", mass * cv, grad)
+                     - np.einsum("...s,...si->...i", mass * rate, c))
+        torque = (mass * quadratic * cq).sum(-1) - (turning * v).sum(-1)
+        return cross, omega[:, None, None] * (force - turning), torque.sum(1)
+
     def step(self, x, h, dt, middle, loads, guess):
         """Implicit midpoint of one structural step. `loads` maps a midpoint to forces and torques."""
         n, runs, half = len(self.model.k), len(h), dt / 2
@@ -295,6 +332,11 @@ class Rotor:
             push = omega[:, None, None] ** 2 * self.pull + g @ self.model.part
             reach = self.lever + q @ self.big.T
             mass, load = self.rotor_terms(omega, q, speed, g, dg, torque)
+            if middle.computed:
+                cross, extra, reaction = self.shortening(q, speed, omega)
+                reach += cross
+                push += extra
+                load += reaction
             # Shaft torque = held + back / scale * midpoint rotor speed.
             held = (ks * x.twist - back * (x.gen - half * brake / self.generator)) / scale
             left, right = np.zeros((runs, size, size)), np.zeros((runs, size))
@@ -546,7 +588,7 @@ class Rotor:
                     return (1 - share) * values[i] + share * values[i + 1]
 
                 middle = SimpleNamespace(
-                    time=np.full(len(h), (i + share) * DT), prescribed=prescribed, psi=at(azimuth), omega=at(speed),
+                    computed=given is None, time=np.full(len(h), (i + share) * DT), prescribed=prescribed, psi=at(azimuth), omega=at(speed),
                     accel=(speed[i + 1] - speed[i]) / DT, generator=at(generator),
                 )
                 if given is None:
@@ -591,7 +633,9 @@ class Rotor:
         damping, stiffness = self.blade_matrices(h, omega, g)
         own = omega[:, None, None] ** 2 * self.pull + g @ self.model.part
         own = own - np.einsum("rbij,rbj->rbi", damping, v) - np.einsum("rbij,rbj->rbi", stiffness, q)
-        reach = self.lever + q @ self.big.T
+        cross, extra, reaction = self.shortening(q, v, omega)
+        reach = self.lever + q @ self.big.T + cross
+        own += extra
         state = SimpleNamespace(
             time=np.maximum(np.repeat(DT * np.arange(times), len(runs)) - SAMPLE_SHIFT, 0), h=h, psi=psi, omega=omega,
             q=q, v=v, rate=0 * q, accel=0 * omega, gravity=g,
@@ -606,7 +650,7 @@ class Rotor:
                 branch &= out.used
             push = out.modal + own
             mass, load = self.rotor_terms(omega, q, v, g, dg, out.torque)
-            accel = (load - brake - (reach * push).sum((1, 2))) / (mass - (reach**2).sum((1, 2)))
+            accel = (load + reaction - brake - (reach * push).sum((1, 2))) / (mass - (reach**2).sum((1, 2)))
             state.accel = np.where(prescribed, change, accel)
             state.rate = push - state.accel[:, None, None] * reach
             moved, angle, used = abs(out.angle - angle).max(), out.angle, out.used

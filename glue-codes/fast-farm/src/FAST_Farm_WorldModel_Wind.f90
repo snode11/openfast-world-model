@@ -7,6 +7,7 @@ module FAST_Farm_WorldModel_Wind
    implicit none
    private
    public :: WindSection, read_wind_section, sample, reverse_sample
+   public :: same_grid, zero_wind, write_wind_gradient, WindWeights, scatter_wind
    real(wp), parameter :: tol = 1.e-9_wp
 
    type WindSection
@@ -17,7 +18,44 @@ module FAST_Farm_WorldModel_Wind
       logical :: first_step_offset
       real(wp), allocatable :: wind(:,:,:,:) ! component, z, y, box time
    end type
+
+   ! The four pairs of delayed rows share the same y-z cell.
+   type WindWeights
+      integer :: row(2,2), y, z
+      real(wp) :: time(2,2,2), plane(2,2)
+   end type
 contains
+   logical function same_grid(s,t)
+      type(WindSection), intent(in) :: s,t
+      same_grid = all(shape(s%wind)==shape(t%wind)) .and. s%first==t%first .and. &
+         (s%first_step_offset.eqv.t%first_step_offset) .and. &
+         all([s%speed,s%step,s%x0,s%dx,s%grid_dt,s%farm_step,s%duration,s%xmin,s%xmax, &
+              s%y0,s%ymax,s%dy,s%z0,s%zmax,s%dz]== &
+             [t%speed,t%step,t%x0,t%dx,t%grid_dt,t%farm_step,t%duration,t%xmin,t%xmax, &
+              t%y0,t%ymax,t%dy,t%z0,t%zmax,t%dz])
+   end function
+
+   subroutine zero_wind(s,gradient)
+      type(WindSection), intent(in) :: s
+      type(WindSection), intent(out) :: gradient
+      gradient = s
+      gradient%wind = 0
+   end subroutine
+
+   subroutine write_wind_gradient(unit,s)
+      integer, intent(in) :: unit
+      type(WindSection), intent(in) :: s
+      integer :: i
+      write(unit,'(a)') 'FASTFARM_WIND_SECTION_1'
+      write(unit,'(5(i0,1x))') size(s%wind,4),size(s%wind,3),size(s%wind,2),s%first,merge(1,0,s%first_step_offset)
+      write(unit,'(*(es24.16e3,1x))') s%speed,s%step,s%x0,s%dx,s%grid_dt,s%farm_step,s%duration,s%xmin,s%xmax
+      write(unit,'(*(es24.16e3,1x))') (s%y0+i*s%dy,i=0,size(s%wind,3)-2),s%ymax
+      write(unit,'(*(es24.16e3,1x))') (s%z0+i*s%dz,i=0,size(s%wind,2)-2),s%zmax
+      do i=1,size(s%wind,4)
+         write(unit,'(*(es24.16e3,1x))') s%wind(:,:,:,i)
+      end do
+   end subroutine
+
    subroutine read_wind_section(path, s, message)
       character(*), intent(in) :: path
       type(WindSection), intent(out) :: s
@@ -148,12 +186,13 @@ contains
       part = index-(low-1)
    end function
 
-   subroutine sample(s, time, position, wind, message, jacobian)
+   subroutine sample(s, time, position, wind, message, jacobian, weights)
       type(WindSection), intent(in) :: s
       real(wp), intent(in) :: time, position(3)
       real(wp), intent(out) :: wind(3)
       character(*), intent(out) :: message
       real(wp), optional, intent(out) :: jacobian(3,3)
+      type(WindWeights), optional, intent(out) :: weights
       real(wp) :: clock, t, x, n, m, wt, wx, wy, wz, delay, row, wr
       real(wp) :: plane(3,2,2), face(3,2), value(3,2), slope(3,2,2), weight(2)
       integer :: i, j, k, a, b
@@ -184,12 +223,22 @@ contains
       ! then in native time. The clock conversion is outside both blends.
       message = 'delayed time outside wind section'
       weight = [1-wt,wt]
+      if (present(weights)) then
+         weights%y = j
+         weights%z = k
+         weights%plane(:,1) = [1-wz,wz]*(1-wy)
+         weights%plane(:,2) = [1-wz,wz]*wy
+      end if
       do a=1,2
          delay = (s%x0+(m+(a-1))*s%dx)/s%speed
          plane = 0
          do b=1,2
             row = ((n+(b-1))*s%grid_dt-delay)/s%step-s%first
             if (.not.cell(row,size(s%wind,4),i,wr)) return
+            if (present(weights)) then
+               weights%row(a,b) = i
+               weights%time(:,a,b) = [1-wr,wr]*weight(b)*merge(1-wx,wx,a==1)
+            end if
             plane = plane+weight(b)*((1-wr)*s%wind(:,k:k+1,j:j+1,i)+wr*s%wind(:,k:k+1,j:j+1,i+1))
          end do
          face = (1-wz)*plane(:,1,:)+wz*plane(:,2,:)
@@ -206,6 +255,26 @@ contains
          jacobian(:,2:3) = (1-wx)*slope(:,:,1)+wx*slope(:,:,2)
       end if
       message = ''
+   end subroutine
+
+   ! Transpose of sample with respect to the three values at every grid point.
+   subroutine scatter_wind(s,w,bar)
+      type(WindSection), intent(inout) :: s
+      type(WindWeights), intent(in) :: w
+      real(wp), intent(in) :: bar(3)
+      integer :: a,b,i,j,k,t
+      do b=1,2
+         do a=1,2
+            do t=1,2
+               i = w%row(a,b)+t-1
+               do j=w%y,w%y+1
+                  do k=w%z,w%z+1
+                     s%wind(:,k,j,i) = s%wind(:,k,j,i)+bar*w%time(t,a,b)*w%plane(k-w%z+1,j-w%y+1)
+                  end do
+               end do
+            end do
+         end do
+      end do
    end subroutine
 
    subroutine reverse_sample(s, time, position, wind_bar, position_bar, message)
