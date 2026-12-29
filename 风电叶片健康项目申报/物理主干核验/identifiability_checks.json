@@ -20,21 +20,21 @@
    "5 m/s": {
     "mean wind m/s": {
      "alone": 0.009381907956682709,
-     "all_unknown": 0.04279052481661528,
-     "error_from_unresolved_turbulence": -0.03974568853428592,
-     "error_from_the_model": -0.0026316435537434607
+     "all_unknown": 0.035087187336257326,
+     "error_from_unresolved_turbulence": -0.04335902890117795,
+     "error_from_the_model": -0.002509816885737083
     },
     "vertical shear m/s": {
      "alone": 0.021751915797114586,
-     "all_unknown": 0.1968834142549169,
-     "error_from_unresolved_turbulence": -0.37221204872751734,
-     "error_from_the_model": 0.0010781283357651945
+     "all_unknown": 0.19387194927527682,
+     "error_from_unresolved_turbulence": -0.37536731015690133,
+     "error_from_the_model": 0.001227221942567441
     },
     "common pitch deg": {
      "alone": 0.041269415281788076,
-     "all_unknown": 0.5242075693413765,
-     "error_from_unresolved_turbulence": 0.7521243865721677,
-     "error_from_the_model": 0.09313035215969587
+     "all_unknown": 0.29484421541776595,
+     "error_from_unresolved_turbulence": 0.9140980020790991,
+     "error_from_the_model": 0.10341346488440378
     },
     "pitch of blade 1 against the others deg": {
      "alone": 0.0833460231228924,
@@ -58,21 +58,21 @@
    "8 m/s": {
     "mean wind m/s": {
      "alone": 0.0048999792514259725,
-     "all_unknown": 0.04881370146308568,
-     "error_from_unresolved_turbulence": -0.00309745797525278,
-     "error_from_the_model": -4.8248946326563664e-05
+     "all_unknown": 0.027242547429019298,
+     "error_from_unresolved_turbulence": -0.012672406066106746,
+     "error_from_the_model": 0.0003000512343741496
     },
     "vertical shear m/s": {
      "alone": 0.023787406249820005,
-     "all_unknown": 0.14755859641403554,
-     "error_from_unresolved_turbulence": -0.06209815696120234,
-     "error_from_the_model": -0.021930193920692915
+     "all_unknown": 0.13565605393467753,
+     "error_from_unresolved_turbulence": -0.055295931860445735,
+     "error_from_the_model": -0.02178467057900442
     },
     "common pitch deg": {
      "alone": 0.03218676237369328,
-     "all_unknown": 0.5029578644607922,
-     "error_from_unresolved_turbulence": -0.5047265327628083,
-     "error_from_the_model": 0.1011793619200215
+     "all_unknown": 0.3280411860184513,
+     "error_from_unresolved_turbulence": -0.1661043939710343,
+     "error_from_the_model": 0.12784171554659857
     },
     "pitch of blade 1 against the others deg": {
      "alone": 0.06637586816087113,
@@ -96,21 +96,21 @@
    "11 m/s": {
     "mean wind m/s": {
      "alone": 0.003745172764572641,
-     "all_unknown": 0.0656333168827203,
-     "error_from_unresolved_turbulence": -0.0034904595153714447,
-     "error_from_the_model": 0.010137634366213958
+     "all_unknown": 0.01720219401420152,
+     "error_from_unresolved_turbulence": -0.00206189562129884,
+     "error_from_the_model": 0.00942229470871731
     },
     "vertical shear m/s": {
      "alone": 0.043334008186328765,
-     "all_unknown": 0.142113415729545,
-     "error_from_unresolved_turbulence": -0.11390915183879732,
-     "error_from_the_model": -0.03109103459157327
+     "all_unknown": 0.11268515181546118,
+     "error_from_unresolved_turbulence": -0.10388788809212872,
+     "error_from_the_model": -0.029169605476033294
     },
     "common pitch deg": {
      "alone": 0.02626999695799518,
-     "all_unknown": 0.2678513448806358,
-     "error_from_unresolved_turbulence": 0.4167745469202471,
-     "error_from_the_model": -0.009618403094126303
+     "all_unknown": 0.1998281267638149,
+     "error_from_unresolved_turbulence": 0.46003379873680705,
+     "error_from_the_model": 0.004163494634748938
     },
     "pitch of blade 1 against the others deg": {
      "alone": 0.05960372610697469,
@@ -134,21 +134,21 @@
    "14 m/s": {
     "mean wind m/s": {
      "alone": 0.005511125750942854,
-     "all_unknown": 0.09220957883738327,
-     "error_from_unresolved_turbulence": -0.00394887596936902,
-     "error_from_the_model": 0.03725223191736118
+     "all_unknown": 0.04042389737767769,
+     "error_from_unresolved_turbulence": 0.020027501881213522,
+     "error_from_the_model": 0.034112573340194005
     },
     "vertical shear m/s": {
      "alone": 0.035492971307158894,
-     "all_unknown": 0.23191629360252214,
-     "error_from_unresolved_turbulence": -0.04932324895277446,
-     "error_from_the_model": 0.02429382229904306
+     "all_unknown": 0.2069245867575794,
+     "error_from_unresolved_turbulence": -0.05431342965747838,
+     "error_from_the_model": 0.025598333904273452
     },
     "common pitch deg": {
      "alone": 0.009928060882939481,
-     "all_unknown": 0.1403168463819611,
-     "error_from_unresolved_turbulence": 0.20544660628391925,
-     "error_from_the_model": -0.028369266588121715
+     "all_unknown": 0.09318482714936266,
+     "error_from_unresolved_turbulence": 0.2858089383472782,
+     "error_from_the_model": -0.02021191109515455
     },
     "pitch of blade 1 against the others deg": {
      "alone": 0.05649451733695716,
@@ -172,21 +172,21 @@
    "18 m/s": {
     "mean wind m/s": {
      "alone": 0.005794918562210446,
-     "all_unknown": 0.11721909779942973,
-     "error_from_unresolved_turbulence": -0.053975678424714124,
-     "error_from_the_model": 0.1096765138030534
+     "all_unknown": 0.0459948745111832,
+     "error_from_unresolved_turbulence": -0.02644756415582542,
+     "error_from_the_model": 0.10840250290023022
     },
     "vertical shear m/s": {
      "alone": 0.054636998840091607,
-     "all_unknown": 0.5219139488736162,
-     "error_from_unresolved_turbulence": -0.03467697022835165,
-     "error_from_the_model": -0.04259896060681947
+     "all_unknown": 0.5014762420801937,
+     "error_from_unresolved_turbulence": -0.057097066880547505,
+     "error_from_the_model": -0.041413778713759924
     },
     "common pitch deg": {
      "alone": 0.007461911602550745,
-     "all_unknown": 0.09249453220646359,
-     "error_from_unresolved_turbulence": 0.11836399944144406,
-     "error_from_the_model": 0.00017181893344111326
+     "all_unknown": 0.07058689279776456,
+     "error_from_unresolved_turbulence": 0.1256120990344179,
+     "error_from_the_model": -0.0001719764060884992
     },
     "pitch of blade 1 against the others deg": {
      "alone": 0.07230920530687529,
@@ -212,21 +212,21 @@
    "5 m/s": {
     "mean wind m/s": {
      "alone": 0.010848517121726992,
-     "all_unknown": 0.04413621077992609,
-     "error_from_unresolved_turbulence": -0.007922234464314459,
-     "error_from_the_model": 0.004832056832731055
+     "all_unknown": 0.03483983471404379,
+     "error_from_unresolved_turbulence": -0.010475893261286735,
+     "error_from_the_model": 0.0048424685261080225
     },
     "vertical shear m/s": {
      "alone": 0.03670724217657784,
-     "all_unknown": 0.19055969998247813,
-     "error_from_unresolved_turbulence": -0.2744341101187883,
-     "error_from_the_model": 0.020202466344336187
+     "all_unknown": 0.1867719468648894,
+     "error_from_unresolved_turbulence": -0.27736108788662306,
+     "error_from_the_model": 0.020365228853626974
     },
     "common pitch deg": {
      "alone": 0.09874044540558696,
-     "all_unknown": 0.19218129658954955,
-     "error_from_unresolved_turbulence": 0.14109490922153667,
-     "error_from_the_model": -0.08887281059646808
+     "all_unknown": 0.1334052939308394,
+     "error_from_unresolved_turbulence": 0.11172652817252449,
+     "error_from_the_model": -0.0930493224519017
     },
     "pitch of blade 1 against the others deg": {
      "alone": 0.11245296486530358,
@@ -250,21 +250,21 @@
    "8 m/s": {
     "mean wind m/s": {
      "alone": 0.005046701781110458,
-     "all_unknown": 0.05104408983834401,
-     "error_from_unresolved_turbulence": 0.0017335746989067835,
-     "error_from_the_model": 0.003016975121249104
+     "all_unknown": 0.0275675361230979,
+     "error_from_unresolved_turbulence": -0.004180140884089351,
+     "error_from_the_model": 0.003534545946872347
     },
     "vertical shear m/s": {
      "alone": 0.029294139712106336,
-     "all_unknown": 0.10003271724976759,
-     "error_from_unresolved_turbulence": -0.06648136299518292,
-     "error_from_the_model": -0.00862353057896847
+     "all_unknown": 0.07947444405576144,
+     "error_from_unresolved_turbulence": -0.0630559593085631,
+     "error_from_the_model": -0.008525402007540685
     },
     "common pitch deg": {
      "alone": 0.060116371010777866,
-     "all_unknown": 0.1641528185719282,
-     "error_from_unresolved_turbulence": 0.05242183703496736,
-     "error_from_the_model": 0.01961785838600269
+     "all_unknown": 0.1365704700883825,
+     "error_from_unresolved_turbulence": 0.021023445180621103,
+     "error_from_the_model": 0.01756627098065893
     },
     "pitch of blade 1 against the others deg": {
      "alone": 0.07416159784127145,
@@ -288,21 +288,21 @@
    "11 m/s": {
     "mean wind m/s": {
      "alone": 0.0037602739837753678,
-     "all_unknown": 0.06576298572127728,
-     "error_from_unresolved_turbulence": -0.01635190769374547,
-     "error_from_the_model": 0.004853387026015548
+     "all_unknown": 0.015588634979193624,
+     "error_from_unresolved_turbulence": -0.017416310428123534,
+     "error_from_the_model": 0.006132854463005977
     },
     "vertical shear m/s": {
      "alone": 0.04609229888450229,
-     "all_unknown": 0.11685743569906643,
-     "error_from_unresolved_turbulence": -0.04128904104261315,
-     "error_from_the_model": 0.05410771983080187
+     "all_unknown": 0.07881081351150272,
+     "error_from_unresolved_turbulence": -0.03355979832481519,
+     "error_from_the_model": 0.05482376476255455
     },
     "common pitch deg": {
      "alone": 0.03242303943364541,
-     "all_unknown": 0.14402459492317254,
-     "error_from_unresolved_turbulence": 0.0708539519210032,
-     "error_from_the_model": -0.052830704223835484
+     "all_unknown": 0.09687306457120413,
+     "error_from_unresolved_turbulence": 0.07364817134869155,
+     "error_from_the_model": -0.08667492479574662
     },
     "pitch of blade 1 against the others deg": {
      "alone": 0.052257288785667814,
@@ -326,21 +326,21 @@
    "14 m/s": {
     "mean wind m/s": {
      "alone": 0.005543496715689532,
-     "all_unknown": 0.09358909316172674,
-     "error_from_unresolved_turbulence": -0.01742965737500055,
-     "error_from_the_model": 0.02707121128087812
+     "all_unknown": 0.039530600948194335,
+     "error_from_unresolved_turbulence": -0.004442655135441918,
+     "error_from_the_model": 0.02426770035383192
     },
     "vertical shear m/s": {
      "alone": 0.04314287799759557,
-     "all_unknown": 0.3067504225413356,
-     "error_from_unresolved_turbulence": -0.2109937844907352,
-     "error_from_the_model": 0.10740623365500435
+     "all_unknown": 0.2871894430525538,
+     "error_from_unresolved_turbulence": -0.20989656306679427,
+     "error_from_the_model": 0.10813124477960273
     },
     "common pitch deg": {
      "alone": 0.01027188661912953,
-     "all_unknown": 0.09176779282151165,
-     "error_from_unresolved_turbulence": 0.08722801519510076,
-     "error_from_the_model": -0.18438970876386163
+     "all_unknown": 0.07535244357791322,
+     "error_from_unresolved_turbulence": 0.08744310455325939,
+     "error_from_the_model": -0.19216875847085618
     },
     "pitch of blade 1 against the others deg": {
      "alone": 0.05300058029306109,
@@ -364,21 +364,21 @@
    "18 m/s": {
     "mean wind m/s": {
      "alone": 0.00581291462998753,
-     "all_unknown": 0.11955286255332719,
-     "error_from_unresolved_turbulence": -0.07287628580644498,
-     "error_from_the_model": 0.09409611166535248
+     "all_unknown": 0.045335181095666546,
+     "error_from_unresolved_turbulence": -0.05470393800203576,
+     "error_from_the_model": 0.09184200421648665
     },
     "vertical shear m/s": {
      "alone": 0.06349511274059243,
-     "all_unknown": 0.5961132340610813,
-     "error_from_unresolved_turbulence": -0.3302376625509651,
-     "error_from_the_model": 0.0920374719524393
+     "all_unknown": 0.5775741746453237,
+     "error_from_unresolved_turbulence": -0.3409405267653416,
+     "error_from_the_model": 0.0947612740216915
     },
     "common pitch deg": {
      "alone": 0.0075251947145286305,
-     "all_unknown": 0.09009621651231664,
-     "error_from_unresolved_turbulence": 0.0408930030933595,
-     "error_from_the_model": -0.07979363935851179
+     "all_unknown": 0.07363177454317887,
+     "error_from_unresolved_turbulence": 0.03754186467260129,
+     "error_from_the_model": -0.08787918116050705
     },
     "pitch of blade 1 against the others deg": {
      "alone": 0.06543129492807115,
@@ -404,21 +404,21 @@
    "5 m/s": {
     "mean wind m/s": {
      "alone": 0.00936104193472283,
-     "all_unknown": 0.04089760977927459,
-     "error_from_unresolved_turbulence": -0.00687720192398001,
-     "error_from_the_model": -0.010465165220109086
+     "all_unknown": 0.0328451770114268,
+     "error_from_unresolved_turbulence": -0.01127498262858689,
+     "error_from_the_model": -0.010320936377912298
     },
     "vertical shear m/s": {
      "alone": 0.021685499984539745,
-     "all_unknown": 0.17138920090305157,
-     "error_from_unresolved_turbulence": -0.25510316606868244,
-     "error_from_the_model": -0.04566239315737653
+     "all_unknown": 0.16787162387132656,
+     "error_from_unresolved_turbulence": -0.2597121286816051,
+     "error_from_the_model": -0.045556600843709306
     },
     "common pitch deg": {
      "alone": 0.04104961716887506,
-     "all_unknown": 0.13320319777744982,
-     "error_from_unresolved_turbulence": 0.13173139928967942,
-     "error_from_the_model": 0.13247852338625224
+     "all_unknown": 0.07830182066243786,
+     "error_from_unresolved_turbulence": 0.10704743743252035,
+     "error_from_the_model": 0.12427581313338816
     },
     "pitch of blade 1 against the others deg": {
      "alone": 0.08226185967504056,
@@ -442,21 +442,21 @@
    "8 m/s": {
     "mean wind m/s": {
      "alone": 0.004891851865055814,
-     "all_unknown": 0.04817452271618798,
-     "error_from_unresolved_turbulence": -0.004109034679390876,
-     "error_from_the_model": 0.009514524132155238
+     "all_unknown": 0.026388675213870127,
+     "error_from_unresolved_turbulence": -0.011969602813691254,
+     "error_from_the_model": 0.010013975328437617
     },
     "vertical shear m/s": {
      "alone": 0.023369772910674984,
-     "all_unknown": 0.08865268272959517,
-     "error_from_unresolved_turbulence": -0.06595762289067841,
-     "error_from_the_model": -0.052999174453945426
+     "all_unknown": 0.06645272408957319,
+     "error_from_unresolved_turbulence": -0.06047038811088122,
+     "error_from_the_model": -0.0530286953506238
     },
     "common pitch deg": {
      "alone": 0.031661774350835704,
-     "all_unknown": 0.10399517946963717,
-     "error_from_unresolved_turbulence": 0.09863581942461211,
-     "error_from_the_model": 0.23234647260923588
+     "all_unknown": 0.0728350778064148,
+     "error_from_unresolved_turbulence": 0.09445972421747545,
+     "error_from_the_model": 0.21718498698163854
     },
     "pitch of blade 1 against the others deg": {
      "alone": 0.06392048107545201,
@@ -480,21 +480,21 @@
    "11 m/s": {
     "mean wind m/s": {
      "alone": 0.003742844895800511,
-     "all_unknown": 0.06460054450401546,
-     "error_from_unresolved_turbulence": -0.01636427671817312,
-     "error_from_the_model": 0.023300937856879055
+     "all_unknown": 0.014716876935691037,
+     "error_from_unresolved_turbulence": -0.018435641700301205,
+     "error_from_the_model": 0.0227928578323804
     },
     "vertical shear m/s": {
      "alone": 0.039559057505485176,
-     "all_unknown": 0.1001226509495109,
-     "error_from_unresolved_turbulence": -0.021127693947585895,
-     "error_from_the_model": -0.07374936093622216
+     "all_unknown": 0.05878145359762301,
+     "error_from_unresolved_turbulence": -0.00918428956282296,
+     "error_from_the_model": -0.07169994420181075
     },
     "common pitch deg": {
      "alone": 0.02623240642046439,
-     "all_unknown": 0.07791308448976757,
-     "error_from_unresolved_turbulence": 0.07161220252350443,
-     "error_from_the_model": 0.2324643666052455
+     "all_unknown": 0.04929596410893093,
+     "error_from_unresolved_turbulence": 0.07204831349323361,
+     "error_from_the_model": 0.19370069664698153
     },
     "pitch of blade 1 against the others deg": {
      "alone": 0.05526352942817694,
@@ -518,21 +518,21 @@
    "14 m/s": {
     "mean wind m/s": {
      "alone": 0.005504813316917374,
-     "all_unknown": 0.09113431913037955,
-     "error_from_unresolved_turbulence": -0.017106862996648944,
-     "error_from_the_model": 0.0722425921461819
+     "all_unknown": 0.038183088212825136,
+     "error_from_unresolved_turbulence": 0.0044006879795949645,
+     "error_from_the_model": 0.07135102471831048
     },
     "vertical shear m/s": {
      "alone": 0.03526987929472873,
-     "all_unknown": 0.1399005300086936,
-     "error_from_unresolved_turbulence": -0.020484831611583636,
-     "error_from_the_model": -0.08993332196857691
+     "all_unknown": 0.09472342322611874,
+     "error_from_unresolved_turbulence": -0.022833219671477556,
+     "error_from_the_model": -0.0921216986613565
     },
     "common pitch deg": {
      "alone": 0.009903445901759334,
-     "all_unknown": 0.07182993012440621,
-     "error_from_unresolved_turbulence": 0.11057295779654336,
-     "error_from_the_model": 0.06959931602960688
+     "all_unknown": 0.05593277108439938,
+     "error_from_unresolved_turbulence": 0.12422649491055338,
+     "error_from_the_model": 0.04592543970167879
     },
     "pitch of blade 1 against the others deg": {
      "alone": 0.05272573335766708,
@@ -556,21 +556,21 @@
    "18 m/s": {
     "mean wind m/s": {
      "alone": 0.005787648136421488,
-     "all_unknown": 0.11634498329235579,
-     "error_from_unresolved_turbulence": -0.0694428608512516,
-     "error_from_the_model": 0.11624001824836375
+     "all_unknown": 0.044734426791695564,
+     "error_from_unresolved_turbulence": -0.03931213533189613,
+     "error_from_the_model": 0.11488975473761986
     },
     "vertical shear m/s": {
      "alone": 0.05355726627241532,
-     "all_unknown": 0.31676809116511007,
-     "error_from_unresolved_turbulence": 0.051512611379157816,
-     "error_from_the_model": -0.7643621277032978
+     "all_unknown": 0.2854064030644425,
+     "error_from_unresolved_turbulence": 0.027389455689635495,
+     "error_from_the_model": -0.7596219450840368
     },
     "common pitch deg": {
      "alone": 0.0074435157426167055,
-     "all_unknown": 0.08074999001596814,
-     "error_from_unresolved_turbulence": 0.1086409483821208,
-     "error_from_the_model": -0.053460952499606196
+     "all_unknown": 0.06310280435635594,
+     "error_from_unresolved_turbulence": 0.10326772559694739,
+     "error_from_the_model": -0.05464560911386919
     },
     "pitch of blade 1 against the others deg": {
      "alone": 0.06492512973832829,
@@ -596,21 +596,21 @@
    "5 m/s": {
     "mean wind m/s": {
      "alone": 0.009218906776191802,
-     "all_unknown": 0.03933437150254128,
-     "error_from_unresolved_turbulence": 0.007443519769116131,
-     "error_from_the_model": -0.01896821694409267
+     "all_unknown": 0.03118618912395455,
+     "error_from_unresolved_turbulence": -0.0006610315900874063,
+     "error_from_the_model": -0.018347579135247122
     },
     "vertical shear m/s": {
      "alone": 0.019521708794941906,
-     "all_unknown": 0.15067842370598378,
-     "error_from_unresolved_turbulence": -0.15726466471953388,
-     "error_from_the_model": -0.12493483160146991
+     "all_unknown": 0.14665707425216906,
+     "error_from_unresolved_turbulence": -0.1633868535884397,
+     "error_from_the_model": -0.12489767878669579
     },
     "common pitch deg": {
      "alone": 0.03894766519234221,
-     "all_unknown": 0.11926196744710413,
-     "error_from_unresolved_turbulence": 0.187768956399254,
-     "error_from_the_model": 0.10585955186899747
+     "all_unknown": 0.0752751550534809,
+     "error_from_unresolved_turbulence": 0.11188920808838809,
+     "error_from_the_model": 0.10853964037819433
     },
     "pitch of blade 1 against the others deg": {
      "alone": 0.08059863126930153,
@@ -634,21 +634,21 @@
    "8 m/s": {
     "mean wind m/s": {
      "alone": 0.0048779677819500555,
-     "all_unknown": 0.04679626808488451,
-     "error_from_unresolved_turbulence": -0.00880364363279318,
-     "error_from_the_model": 0.030576185933031068
+     "all_unknown": 0.024649509842570427,
+     "error_from_unresolved_turbulence": -0.014768112916774647,
+     "error_from_the_model": 0.029686593425060474
     },
     "vertical shear m/s": {
      "alone": 0.021636720642691128,
-     "all_unknown": 0.08385257112039834,
-     "error_from_unresolved_turbulence": -0.06532260475133146,
-     "error_from_the_model": -0.11952381356605102
+     "all_unknown": 0.0600488829513291,
+     "error_from_unresolved_turbulence": -0.06184935442991589,
+     "error_from_the_model": -0.12089834691759276
     },
     "common pitch deg": {
      "alone": 0.03064505785984393,
-     "all_unknown": 0.08818418453497241,
-     "error_from_unresolved_turbulence": 0.0833507607595005,
-     "error_from_the_model": 0.19676916625238497
+     "all_unknown": 0.06760614560272113,
+     "error_from_unresolved_turbulence": 0.08135266166147023,
+     "error_from_the_model": 0.2206647146225081
     },
     "pitch of blade 1 against the others deg": {
      "alone": 0.06499542112668409,
@@ -672,21 +672,21 @@
    "11 m/s": {
     "mean wind m/s": {
      "alone": 0.0037330575089768716,
-     "all_unknown": 0.0640726212336623,
-     "error_from_unresolved_turbulence": -0.008108691639149332,
-     "error_from_the_model": 0.029531774786582737
+     "all_unknown": 0.014353371477266797,
+     "error_from_unresolved_turbulence": -0.015721134032075243,
+     "error_from_the_model": 0.02773461219014444
     },
     "vertical shear m/s": {
      "alone": 0.035813456456188275,
-     "all_unknown": 0.09526144872345906,
-     "error_from_unresolved_turbulence": -0.028202469674361137,
-     "error_from_the_model": -0.1228357710119438
+     "all_unknown": 0.05251023416500799,
+     "error_from_unresolved_turbulence": -0.02222489869562471,
+     "error_from_the_model": -0.1224836194632958
     },
     "common pitch deg": {
      "alone": 0.02462803335540341,
-     "all_unknown": 0.05867653319944957,
-     "error_from_unresolved_turbulence": 0.12763057258945118,
-     "error_from_the_model": 0.1418195797811049
+     "all_unknown": 0.042479527552412646,
+     "error_from_unresolved_turbulence": 0.09579468690958949,
+     "error_from_the_model": 0.13441991616125595
     },
     "pitch of blade 1 against the others deg": {
      "alone": 0.055186994431174925,
@@ -710,21 +710,21 @@
    "14 m/s": {
     "mean wind m/s": {
      "alone": 0.005497387393875246,
-     "all_unknown": 0.09017890894373837,
-     "error_from_unresolved_turbulence": 0.0021850004575132906,
-     "error_from_the_model": 0.10731945072939823
+     "all_unknown": 0.03695702930086185,
+     "error_from_unresolved_turbulence": 0.01916123670019123,
+     "error_from_the_model": 0.10959844981465124
     },
     "vertical shear m/s": {
      "alone": 0.03174191243960433,
-     "all_unknown": 0.13421151829008213,
-     "error_from_unresolved_turbulence": -0.09049268045553147,
-     "error_from_the_model": -0.055321353173227415
+     "all_unknown": 0.08808692825544688,
+     "error_from_unresolved_turbulence": -0.08508339740496375,
+     "error_from_the_model": -0.057523030841183376
     },
     "common pitch deg": {
      "alone": 0.009867715085371678,
-     "all_unknown": 0.06866340335565545,
-     "error_from_unresolved_turbulence": 0.15174748811523833,
-     "error_from_the_model": 0.092951832815131
+     "all_unknown": 0.054321581891366634,
+     "error_from_unresolved_turbulence": 0.1480012452646349,
+     "error_from_the_model": 0.0743496778421184
     },
     "pitch of blade 1 against the others deg": {
      "alone": 0.05403858691309318,
@@ -748,21 +748,21 @@
    "18 m/s": {
     "mean wind m/s": {
      "alone": 0.005785988446303821,
-     "all_unknown": 0.1160094251764939,
-     "error_from_unresolved_turbulence": -0.051714879558518036,
-     "error_from_the_model": 0.12188417456743189
+     "all_unknown": 0.04385832610510423,
+     "error_from_unresolved_turbulence": -0.017931541755674615,
+     "error_from_the_model": 0.12113518512937045
     },
     "vertical shear m/s": {
      "alone": 0.04757394092732808,
-     "all_unknown": 0.2831605447535741,
-     "error_from_unresolved_turbulence": -0.18125614774137666,
-     "error_from_the_model": -0.21442702579840162
+     "all_unknown": 0.2487498211429812,
+     "error_from_unresolved_turbulence": -0.2093204369103615,
+     "error_from_the_model": -0.21660790668581092
     },
     "common pitch deg": {
      "alone": 0.007439954071798808,
-     "all_unknown": 0.08160180624334216,
-     "error_from_unresolved_turbulence": 0.17506412546458622,
-     "error_from_the_model": -0.006407939906860941
+     "all_unknown": 0.06151671881424899,
+     "error_from_unresolved_turbulence": 0.13927777151589502,
+     "error_from_the_model": -0.026826281722668315
     },
     "pitch of blade 1 against the others deg": {
      "alone": 0.06721092740979198,
@@ -788,21 +788,21 @@
    "5 m/s": {
     "mean wind m/s": {
      "alone": 0.01709991210097327,
-     "all_unknown": 0.5352204792228589,
-     "error_from_unresolved_turbulence": 2.147498325632845,
-     "error_from_the_model": -0.05990973702471604
+     "all_unknown": 0.5343679560175925,
+     "error_from_unresolved_turbulence": 2.1455491180197948,
+     "error_from_the_model": -0.05987022629477285
     },
     "vertical shear m/s": {
      "alone": 0.021839632026355523,
-     "all_unknown": 0.49702046271252753,
-     "error_from_unresolved_turbulence": -1.10336194999268,
-     "error_from_the_model": 0.005754048019360974
+     "all_unknown": 0.4960142590950263,
+     "error_from_unresolved_turbulence": -1.1054172672320364,
+     "error_from_the_model": 0.0058677264445178975
     },
     "common pitch deg": {
      "alone": 0.041983999047105085,
-     "all_unknown": 1.2808731560248325,
-     "error_from_unresolved_turbulence": 5.496082749768705,
-     "error_from_the_model": -0.02235446882016974
+     "all_unknown": 1.2079495006109358,
+     "error_from_unresolved_turbulence": 5.904978085669904,
+     "error_from_the_model": -0.01751591011460521
     },
     "pitch of blade 1 against the others deg": {
      "alone": 0.08344316085781335,
@@ -826,21 +826,21 @@
    "8 m/s": {
     "mean wind m/s": {
      "alone": 0.017042982222170412,
-     "all_unknown": 0.550051117711284,
-     "error_from_unresolved_turbulence": -4.165009451824119,
-     "error_from_the_model": -0.07099578828422023
+     "all_unknown": 0.5477249413169674,
+     "error_from_unresolved_turbulence": -4.17856642085567,
+     "error_from_the_model": -0.07092107959568517
     },
     "vertical shear m/s": {
      "alone": 0.02404577752883983,
-     "all_unknown": 0.45646844088619776,
-     "error_from_unresolved_turbulence": -0.8533033028321227,
-     "error_from_the_model": 0.0052217411144631996
+     "all_unknown": 0.4523049560680343,
+     "error_from_unresolved_turbulence": -0.8464959374718805,
+     "error_from_the_model": 0.0051854488553574225
     },
     "common pitch deg": {
      "alone": 0.03226163172241563,
-     "all_unknown": 1.060190174639196,
-     "error_from_unresolved_turbulence": -7.657431015142054,
-     "error_from_the_model": -0.019270801747850376
+     "all_unknown": 0.9868675657112166,
+     "error_from_unresolved_turbulence": -7.258061504441466,
+     "error_from_the_model": -0.0010434650329215547
     },
     "pitch of blade 1 against the others deg": {
      "alone": 0.06641623738122407,
@@ -864,21 +864,21 @@
    "11 m/s": {
     "mean wind m/s": {
      "alone": 0.023324216861548595,
-     "all_unknown": 0.6329537936510081,
-     "error_from_unresolved_turbulence": -5.800353477853182,
-     "error_from_the_model": -0.23862251831756323
+     "all_unknown": 0.6270121342345059,
+     "error_from_unresolved_turbulence": -5.803260051012193,
+     "error_from_the_model": -0.23878393448070057
     },
     "vertical shear m/s": {
      "alone": 0.04348158018509791,
-     "all_unknown": 0.44215767045487997,
-     "error_from_unresolved_turbulence": -0.1416164186131087,
-     "error_from_the_model": 0.035121617525656734
+     "all_unknown": 0.4325574098993425,
+     "error_from_unresolved_turbulence": -0.1362122556003459,
+     "error_from_the_model": 0.034759410679408874
     },
     "common pitch deg": {
      "alone": 0.02974604875732573,
-     "all_unknown": 0.8251366790059083,
-     "error_from_unresolved_turbulence": -6.496311436851306,
-     "error_from_the_model": -0.3687932782978196
+     "all_unknown": 0.8030456343637027,
+     "error_from_unresolved_turbulence": -6.46410469610055,
+     "error_from_the_model": -0.3516705571052473
     },
     "pitch of blade 1 against the others deg": {
      "alone": 0.05966390822977038,
@@ -902,21 +902,21 @@
    "14 m/s": {
     "mean wind m/s": {
      "alone": 0.031072628588095334,
-     "all_unknown": 1.5749027632182682,
-     "error_from_unresolved_turbulence": 4.737912975309809,
-     "error_from_the_model": -0.3467360511075746
+     "all_unknown": 1.5705844817868226,
+     "error_from_unresolved_turbulence": 4.7368936938358335,
+     "error_from_the_model": -0.34650710121450234
     },
     "vertical shear m/s": {
      "alone": 0.035634880278777224,
-     "all_unknown": 0.3064762014347466,
-     "error_from_unresolved_turbulence": 0.062200870424649786,
-     "error_from_the_model": -0.0022406948204737186
+     "all_unknown": 0.28761486818541576,
+     "error_from_unresolved_turbulence": 0.05464811895411813,
+     "error_from_the_model": -0.00191672695155085
     },
     "common pitch deg": {
      "alone": 0.02695027252785562,
-     "all_unknown": 1.3666655611203784,
-     "error_from_unresolved_turbulence": 4.335811195815922,
-     "error_from_the_model": -0.31129004575982566
+     "all_unknown": 1.362836545302788,
+     "error_from_unresolved_turbulence": 4.376006555461901,
+     "error_from_the_model": -0.30381814809310154
     },
     "pitch of blade 1 against the others deg": {
      "alone": 0.05651910421527363,
@@ -940,21 +940,21 @@
    "18 m/s": {
     "mean wind m/s": {
      "alone": 0.03973938821798714,
-     "all_unknown": 1.7509365008129294,
-     "error_from_unresolved_turbulence": 8.548464514736482,
-     "error_from_the_model": 0.1348192764837614
+     "all_unknown": 1.74619308531642,
+     "error_from_unresolved_turbulence": 8.563150652010057,
+     "error_from_the_model": 0.13455593345024805
     },
     "vertical shear m/s": {
      "alone": 0.05764088259839246,
-     "all_unknown": 0.5516554139141381,
-     "error_from_unresolved_turbulence": -0.0717143690826016,
-     "error_from_the_model": -0.016952475382241372
+     "all_unknown": 0.5320988305249984,
+     "error_from_unresolved_turbulence": -0.09041063983750447,
+     "error_from_the_model": -0.016994560121963848
     },
     "common pitch deg": {
      "alone": 0.03337682092920762,
-     "all_unknown": 1.4745659250238718,
-     "error_from_unresolved_turbulence": 7.308526182046637,
-     "error_from_the_model": 0.06855358488021386
+     "all_unknown": 1.4718461470936768,
+     "error_from_unresolved_turbulence": 7.306881752185156,
+     "error_from_the_model": 0.070502235037629
     },
     "pitch of blade 1 against the others deg": {
      "alone": 0.07240000891875764,
@@ -980,21 +980,21 @@
    "5 m/s": {
     "mean wind m/s": {
      "alone": 0.042419472357178974,
-     "all_unknown": 0.6627254928963864,
-     "error_from_unresolved_turbulence": 3.048968544947348,
-     "error_from_the_model": -0.040847229460648254
+     "all_unknown": 0.662006120564601,
+     "error_from_unresolved_turbulence": 3.0482964291076557,
+     "error_from_the_model": -0.04082198307896666
     },
     "vertical shear m/s": {
      "alone": 0.03713356337197948,
-     "all_unknown": 0.7315178749954685,
-     "error_from_unresolved_turbulence": -1.319808569558953,
-     "error_from_the_model": 0.07859752882136911
+     "all_unknown": 0.7304389962358389,
+     "error_from_unresolved_turbulence": -1.32090544865355,
+     "error_from_the_model": 0.07868675022719694
     },
     "common pitch deg": {
      "alone": 0.10992938889490335,
-     "all_unknown": 1.6516325722893612,
-     "error_from_unresolved_turbulence": 8.14637205911377,
-     "error_from_the_model": -0.21464693289827605
+     "all_unknown": 1.6409694308749792,
+     "error_from_unresolved_turbulence": 8.104338491071122,
+     "error_from_the_model": -0.2295127081248866
     },
     "pitch of blade 1 against the others deg": {
      "alone": 0.11269189434766146,
@@ -1018,21 +1018,21 @@
    "8 m/s": {
     "mean wind m/s": {
      "alone": 0.030769629922636196,
-     "all_unknown": 0.9220809971993118,
-     "error_from_unresolved_turbulence": -2.029626944726097,
-     "error_from_the_model": 0.2191027010248901
+     "all_unknown": 0.9214429568942512,
+     "error_from_unresolved_turbulence": -2.036820645091497,
+     "error_from_the_model": 0.21998798310465018
     },
     "vertical shear m/s": {
      "alone": 0.029780807714510086,
-     "all_unknown": 0.6303627778983949,
-     "error_from_unresolved_turbulence": -0.0003659547160514559,
-     "error_from_the_model": 0.1892806055014378
+     "all_unknown": 0.6277041533244141,
+     "error_from_unresolved_turbulence": 0.0029005272660678483,
+     "error_from_the_model": 0.18926539262905626
     },
     "common pitch deg": {
      "alone": 0.060608460764159745,
-     "all_unknown": 1.84268720482576,
-     "error_from_unresolved_turbulence": -4.111393699388545,
-     "error_from_the_model": 0.3720301084914761
+     "all_unknown": 1.839751329570353,
+     "error_from_unresolved_turbulence": -4.132041391927112,
+     "error_from_the_model": 0.3692551841444011
     },
     "pitch of blade 1 against the others deg": {
      "alone": 0.07421791689966266,
@@ -1056,21 +1056,21 @@
    "11 m/s": {
     "mean wind m/s": {
      "alone": 0.028097377388021514,
-     "all_unknown": 0.8531905585900504,
-     "error_from_unresolved_turbulence": -2.2587273870575593,
-     "error_from_the_model": 0.5583386424518738
+     "all_unknown": 0.8498571457076747,
+     "error_from_unresolved_turbulence": -2.269958902669341,
+     "error_from_the_model": 0.5611658847958729
     },
     "vertical shear m/s": {
      "alone": 0.046270001713269324,
-     "all_unknown": 0.5984793570319167,
-     "error_from_unresolved_turbulence": 0.4841152928131446,
-     "error_from_the_model": 0.4354382914104379
+     "all_unknown": 0.5915612857736176,
+     "error_from_unresolved_turbulence": 0.4903719624027293,
+     "error_from_the_model": 0.4346659001483498
     },
     "common pitch deg": {
      "alone": 0.039766204951574666,
-     "all_unknown": 1.189167715630388,
-     "error_from_unresolved_turbulence": -3.282384112796918,
-     "error_from_the_model": 0.5853533736945727
+     "all_unknown": 1.1934861484796524,
+     "error_from_unresolved_turbulence": -3.3016100685385474,
+     "error_from_the_model": 0.5672287454496018
     },
     "pitch of blade 1 against the others deg": {
      "alone": 0.05229783363792495,
@@ -1094,21 +1094,21 @@
    "14 m/s": {
     "mean wind m/s": {
      "alone": 0.03915327673286321,
-     "all_unknown": 1.3685597495544968,
-     "error_from_unresolved_turbulence": 9.550363595391774,
-     "error_from_the_model": 1.2606652425989875
+     "all_unknown": 1.3641899751482958,
+     "error_from_unresolved_turbulence": 9.54462780881087,
+     "error_from_the_model": 1.2610506723457104
     },
     "vertical shear m/s": {
      "alone": 0.04339847615573651,
-     "all_unknown": 0.38386348458699027,
-     "error_from_unresolved_turbulence": -0.20949242748140287,
-     "error_from_the_model": 0.13850753739652505
+     "all_unknown": 0.368139715708835,
+     "error_from_unresolved_turbulence": -0.21398388731202866,
+     "error_from_the_model": 0.13752140102554358
     },
     "common pitch deg": {
      "alone": 0.0375560772901548,
-     "all_unknown": 1.3045973657154375,
-     "error_from_unresolved_turbulence": 9.142754595246998,
-     "error_from_the_model": 0.9790610515671836
+     "all_unknown": 1.3051979770250401,
+     "error_from_unresolved_turbulence": 9.154232791137126,
+     "error_from_the_model": 0.9760068547501239
     },
     "pitch of blade 1 against the others deg": {
      "alone": 0.05302088012166424,
@@ -1132,21 +1132,21 @@
    "18 m/s": {
     "mean wind m/s": {
      "alone": 0.04718621250569224,
-     "all_unknown": 1.6471290790416202,
-     "error_from_unresolved_turbulence": 13.170675963060237,
-     "error_from_the_model": 0.6809794441083571
+     "all_unknown": 1.6404721294979048,
+     "error_from_unresolved_turbulence": 13.170619708727145,
+     "error_from_the_model": 0.6808884067704554
     },
     "vertical shear m/s": {
      "alone": 0.06835321035098617,
-     "all_unknown": 0.6340930784576301,
-     "error_from_unresolved_turbulence": -0.21743474451021355,
-     "error_from_the_model": 0.17559916980445603
+     "all_unknown": 0.6166456624766603,
+     "error_from_unresolved_turbulence": -0.21804921309935782,
+     "error_from_the_model": 0.1763840479559556
     },
     "common pitch deg": {
      "alone": 0.04093201586756418,
-     "all_unknown": 1.426434927178731,
-     "error_from_unresolved_turbulence": 11.512482850752392,
-     "error_from_the_model": 0.4284574095619873
+     "all_unknown": 1.4254988869648308,
+     "error_from_unresolved_turbulence": 11.509425204631867,
+     "error_from_the_model": 0.4245376108314816
     },
     "pitch of blade 1 against the others deg": {
      "alone": 0.06549855086850968,
@@ -1172,21 +1172,21 @@
    "5 m/s": {
     "mean wind m/s": {
      "alone": 0.01697453974710745,
-     "all_unknown": 0.36921501735570045,
-     "error_from_unresolved_turbulence": 2.0049698082160057,
-     "error_from_the_model": -0.0660365584597908
+     "all_unknown": 0.3677282661578857,
+     "error_from_unresolved_turbulence": 2.0036546355355163,
+     "error_from_the_model": -0.06608468210714609
     },
     "vertical shear m/s": {
      "alone": 0.02177241197458175,
-     "all_unknown": 0.37287941633808624,
-     "error_from_unresolved_turbulence": -0.953060724156184,
-     "error_from_the_model": -0.25495189789382894
+     "all_unknown": 0.37139736620865166,
+     "error_from_unresolved_turbulence": -0.9560937258216924,
+     "error_from_the_model": -0.2549985161469433
     },
     "common pitch deg": {
      "alone": 0.04175264906632961,
-     "all_unknown": 0.9164628856432103,
-     "error_from_unresolved_turbulence": 5.290781755153301,
-     "error_from_the_model": 0.05862298661278419
+     "all_unknown": 0.9104069295073373,
+     "error_from_unresolved_turbulence": 5.27518433498705,
+     "error_from_the_model": 0.049502373512848856
     },
     "pitch of blade 1 against the others deg": {
      "alone": 0.08235525158658279,
@@ -1210,21 +1210,21 @@
    "8 m/s": {
     "mean wind m/s": {
      "alone": 0.016710155820414414,
-     "all_unknown": 0.3368096922005226,
-     "error_from_unresolved_turbulence": -1.3112116366947486,
-     "error_from_the_model": 0.14524558141795724
+     "all_unknown": 0.33236253935688564,
+     "error_from_unresolved_turbulence": -1.3205466966125097,
+     "error_from_the_model": 0.14621767817932843
     },
     "vertical shear m/s": {
      "alone": 0.023614633765697765,
-     "all_unknown": 0.20378001065724358,
-     "error_from_unresolved_turbulence": -0.11785999670417396,
-     "error_from_the_model": -0.30896751404627687
+     "all_unknown": 0.19488307456500276,
+     "error_from_unresolved_turbulence": -0.11361649960913445,
+     "error_from_the_model": -0.30899141439151273
     },
     "common pitch deg": {
      "alone": 0.03173303156825467,
-     "all_unknown": 0.6624923574177386,
-     "error_from_unresolved_turbulence": -2.516340835312347,
-     "error_from_the_model": 0.5355561480550737
+     "all_unknown": 0.6612052347675007,
+     "error_from_unresolved_turbulence": -2.5245396787546315,
+     "error_from_the_model": 0.525667482170996
     },
     "pitch of blade 1 against the others deg": {
      "alone": 0.06395653155516214,
@@ -1248,21 +1248,21 @@
    "11 m/s": {
     "mean wind m/s": {
      "alone": 0.022780982637506716,
-     "all_unknown": 0.28756505809129856,
-     "error_from_unresolved_turbulence": -0.6251010429929782,
-     "error_from_the_model": 0.24983102478025457
+     "all_unknown": 0.2782192435201235,
+     "error_from_unresolved_turbulence": -0.6358981762758086,
+     "error_from_the_model": 0.24948204553204603
     },
     "vertical shear m/s": {
      "alone": 0.03967122971654605,
-     "all_unknown": 0.1725126609768249,
-     "error_from_unresolved_turbulence": -0.049137913066794894,
-     "error_from_the_model": -0.40617601675776344
+     "all_unknown": 0.15203670764956495,
+     "error_from_unresolved_turbulence": -0.038302571119758266,
+     "error_from_the_model": -0.4067331429621534
     },
     "common pitch deg": {
      "alone": 0.029691507701959913,
-     "all_unknown": 0.3819751450219474,
-     "error_from_unresolved_turbulence": -0.7773520041847898,
-     "error_from_the_model": 0.5416615855818923
+     "all_unknown": 0.38181629300676173,
+     "error_from_unresolved_turbulence": -0.7863156244621012,
+     "error_from_the_model": 0.5192597385614193
     },
     "pitch of blade 1 against the others deg": {
      "alone": 0.05531148850340542,
@@ -1286,21 +1286,21 @@
    "14 m/s": {
     "mean wind m/s": {
      "alone": 0.029997759693832268,
-     "all_unknown": 0.35419519994396226,
-     "error_from_unresolved_turbulence": 1.3432214232643116,
-     "error_from_the_model": 1.5784657141194176
+     "all_unknown": 0.33940515059183807,
+     "error_from_unresolved_turbulence": 1.3434001164965126,
+     "error_from_the_model": 1.5796738765308582
     },
     "vertical shear m/s": {
      "alone": 0.03540911865432047,
-     "all_unknown": 0.18010957597176797,
-     "error_from_unresolved_turbulence": 0.12233720670318733,
-     "error_from_the_model": -0.2478547260840385
+     "all_unknown": 0.14704500888137062,
+     "error_from_unresolved_turbulence": 0.11895693512532413,
+     "error_from_the_model": -0.24920188039003718
     },
     "common pitch deg": {
      "alone": 0.026469252300441025,
-     "all_unknown": 0.3033097074220209,
-     "error_from_unresolved_turbulence": 1.2158844566009548,
-     "error_from_the_model": 1.526513847431626
+     "all_unknown": 0.30220874637923484,
+     "error_from_unresolved_turbulence": 1.2363835751392869,
+     "error_from_the_model": 1.5155131939136377
     },
     "pitch of blade 1 against the others deg": {
      "alone": 0.05274571889378493,
@@ -1324,21 +1324,21 @@
    "18 m/s": {
     "mean wind m/s": {
      "alone": 0.0375799885174306,
-     "all_unknown": 0.6337025132509503,
-     "error_from_unresolved_turbulence": 3.982957522699983,
-     "error_from_the_model": 1.1355029748623457
+     "all_unknown": 0.6206901127962505,
+     "error_from_unresolved_turbulence": 4.0093740011437795,
+     "error_from_the_model": 1.1362986075835806
     },
     "vertical shear m/s": {
      "alone": 0.05637729434884126,
-     "all_unknown": 0.33356606873333916,
-     "error_from_unresolved_turbulence": 0.5684703548024446,
-     "error_from_the_model": -0.57704527735806
+     "all_unknown": 0.30367994738708465,
+     "error_from_unresolved_turbulence": 0.5445468759182722,
+     "error_from_the_model": -0.5753379923398775
     },
     "common pitch deg": {
      "alone": 0.03183781769480073,
-     "all_unknown": 0.5592158738328259,
-     "error_from_unresolved_turbulence": 3.6473859173860745,
-     "error_from_the_model": 1.0359986240779775
+     "all_unknown": 0.5564868314940756,
+     "error_from_unresolved_turbulence": 3.639830897197229,
+     "error_from_the_model": 1.033901328097771
     },
     "pitch of blade 1 against the others deg": {
      "alone": 0.06499083531917935,
@@ -1364,21 +1364,21 @@
    "5 m/s": {
     "mean wind m/s": {
      "alone": 0.016168628598654776,
-     "all_unknown": 0.20959627890861646,
-     "error_from_unresolved_turbulence": 0.7629586203817836,
-     "error_from_the_model": -0.017888597019240025
+     "all_unknown": 0.20729632552513227,
+     "error_from_unresolved_turbulence": 0.7576926775493482,
+     "error_from_the_model": -0.01744581340683239
     },
     "vertical shear m/s": {
      "alone": 0.019585041715395265,
-     "all_unknown": 0.24647918248201678,
-     "error_from_unresolved_turbulence": -0.41464312882779947,
-     "error_from_the_model": -0.33468074722758573
+     "all_unknown": 0.2441838066096023,
+     "error_from_unresolved_turbulence": -0.4202690759332356,
+     "error_from_the_model": -0.33476946646645916
     },
     "common pitch deg": {
      "alone": 0.03954659243272067,
-     "all_unknown": 0.5234534076147627,
-     "error_from_unresolved_turbulence": 2.1135123508458626,
-     "error_from_the_model": 0.1749375193732645
+     "all_unknown": 0.5195173709346989,
+     "error_from_unresolved_turbulence": 2.0518907691395794,
+     "error_from_the_model": 0.17440993895809273
     },
     "pitch of blade 1 against the others deg": {
      "alone": 0.08068646616305901,
@@ -1402,21 +1402,21 @@
    "8 m/s": {
     "mean wind m/s": {
      "alone": 0.016180665131695304,
-     "all_unknown": 0.16726111751074194,
-     "error_from_unresolved_turbulence": -0.1043438171127169,
-     "error_from_the_model": -0.010908771934466788
+     "all_unknown": 0.15815079151099032,
+     "error_from_unresolved_turbulence": -0.10914108074137839,
+     "error_from_the_model": -0.009777456673588756
     },
     "vertical shear m/s": {
      "alone": 0.0218306097153808,
-     "all_unknown": 0.12120619268717188,
-     "error_from_unresolved_turbulence": 0.013022944840431547,
-     "error_from_the_model": -0.36366267514335743
+     "all_unknown": 0.10579092973489569,
+     "error_from_unresolved_turbulence": 0.01598470863915488,
+     "error_from_the_model": -0.36471723822158736
     },
     "common pitch deg": {
      "alone": 0.03070965476969451,
-     "all_unknown": 0.3045460483705437,
-     "error_from_unresolved_turbulence": -0.12183308979546191,
-     "error_from_the_model": 0.20256611209850187
+     "all_unknown": 0.31501557705636896,
+     "error_from_unresolved_turbulence": -0.12257622505439848,
+     "error_from_the_model": 0.2028403143722126
     },
     "pitch of blade 1 against the others deg": {
      "alone": 0.06503332221608811,
@@ -1440,21 +1440,21 @@
    "11 m/s": {
     "mean wind m/s": {
      "alone": 0.02084383043354175,
-     "all_unknown": 0.17131045898644634,
-     "error_from_unresolved_turbulence": 0.16142973990515835,
-     "error_from_the_model": 0.2156347530319592
+     "all_unknown": 0.1554897816916411,
+     "error_from_unresolved_turbulence": 0.14296137047612745,
+     "error_from_the_model": 0.21063215925209006
     },
     "vertical shear m/s": {
      "alone": 0.03589662379166558,
-     "all_unknown": 0.12137699792885677,
-     "error_from_unresolved_turbulence": 0.04875542541296486,
-     "error_from_the_model": -0.3807268464611054
+     "all_unknown": 0.09101661225271034,
+     "error_from_unresolved_turbulence": 0.0582059039696411,
+     "error_from_the_model": -0.38188555173918515
     },
     "common pitch deg": {
      "alone": 0.027422269198392694,
-     "all_unknown": 0.20656436017790378,
-     "error_from_unresolved_turbulence": 0.2850406710129948,
-     "error_from_the_model": 0.4578751352135622
+     "all_unknown": 0.21449424231063377,
+     "error_from_unresolved_turbulence": 0.28234291493371255,
+     "error_from_the_model": 0.4322694294103078
     },
     "pitch of blade 1 against the others deg": {
      "alone": 0.05523475435313338,
@@ -1478,21 +1478,21 @@
    "14 m/s": {
     "mean wind m/s": {
      "alone": 0.02886161068987829,
-     "all_unknown": 0.24330244965954384,
-     "error_from_unresolved_turbulence": 1.1418024046359667,
-     "error_from_the_model": 1.559861602847982
+     "all_unknown": 0.2231862014843626,
+     "error_from_unresolved_turbulence": 1.140251408929509,
+     "error_from_the_model": 1.5686308045766075
     },
     "vertical shear m/s": {
      "alone": 0.03184329430835701,
-     "all_unknown": 0.15431215191363784,
-     "error_from_unresolved_turbulence": 0.04823479066032539,
-     "error_from_the_model": -0.1555362011177545
+     "all_unknown": 0.11569121421875264,
+     "error_from_unresolved_turbulence": 0.04894967809203678,
+     "error_from_the_model": -0.15737975305819896
     },
     "common pitch deg": {
      "alone": 0.02580890636320894,
-     "all_unknown": 0.1949982873009387,
-     "error_from_unresolved_turbulence": 1.0398406910240614,
-     "error_from_the_model": 1.4541452657810154
+     "all_unknown": 0.1959922016017115,
+     "error_from_unresolved_turbulence": 1.0700533413117308,
+     "error_from_the_model": 1.4710834829937125
     },
     "pitch of blade 1 against the others deg": {
      "alone": 0.05406010344733976,
@@ -1516,21 +1516,21 @@
    "18 m/s": {
     "mean wind m/s": {
      "alone": 0.03713352702976178,
-     "all_unknown": 0.46277724802077996,
-     "error_from_unresolved_turbulence": 3.1371418051994397,
-     "error_from_the_model": 0.8954925504080157
+     "all_unknown": 0.4440711057614881,
+     "error_from_unresolved_turbulence": 3.169142938072773,
+     "error_from_the_model": 0.8939483006151647
     },
     "vertical shear m/s": {
      "alone": 0.049517592227472124,
-     "all_unknown": 0.2880036285292219,
-     "error_from_unresolved_turbulence": 0.07088428418333412,
-     "error_from_the_model": -0.14062002894037287
+     "all_unknown": 0.2541770451079291,
+     "error_from_unresolved_turbulence": 0.04810889872915078,
+     "error_from_the_model": -0.14240497086554152
     },
     "common pitch deg": {
      "alone": 0.031562521867097224,
-     "all_unknown": 0.37496455822326796,
-     "error_from_unresolved_turbulence": 2.9575360696878037,
-     "error_from_the_model": 0.730664181942966
+     "all_unknown": 0.37545020136890384,
+     "error_from_unresolved_turbulence": 2.954385075435909,
+     "error_from_the_model": 0.7222601337998663
     },
     "pitch of blade 1 against the others deg": {
      "alone": 0.06728382794260276,
@@ -1555,49 +1555,49 @@
  },
  "five_windows_together": {
   "flap, rotor speed": {
-   "common pitch deg": 0.06500735278253758,
+   "common pitch deg": 0.04938611013741143,
    "pitch of blade 1 against the others deg": 0.054485248232385236,
    "target stiffness %": 2.107343872248871,
    "uniform stiffness %": 0.5733666428549764
   },
   "edge, rotor speed": {
-   "common pitch deg": 0.04870630108819909,
+   "common pitch deg": 0.03863009483165194,
    "pitch of blade 1 against the others deg": 0.03721470502122049,
    "target stiffness %": 1.1899135434548966,
    "uniform stiffness %": 0.38462139824374875
   },
   "flap and edge, rotor speed": {
-   "common pitch deg": 0.036814008622759006,
+   "common pitch deg": 0.026407287190356968,
    "pitch of blade 1 against the others deg": 0.03469296589834238,
    "target stiffness %": 0.8518074683298836,
    "uniform stiffness %": 0.16190178228367005
   },
   "flap, edge and moment, rotor speed": {
-   "common pitch deg": 0.03350065630961026,
+   "common pitch deg": 0.02487861659207871,
    "pitch of blade 1 against the others deg": 0.03213973558420071,
    "target stiffness %": 0.562704010403925,
    "uniform stiffness %": 0.14853629650249253
   },
   "flap": {
-   "common pitch deg": 0.48190087145102967,
+   "common pitch deg": 0.47992596917103697,
    "pitch of blade 1 against the others deg": 0.05531737287381424,
    "target stiffness %": 2.14841677045224,
    "uniform stiffness %": 1.0977124185351594
   },
   "edge": {
-   "common pitch deg": 0.6364813064164904,
+   "common pitch deg": 0.636343946020052,
    "pitch of blade 1 against the others deg": 0.03837157398392848,
    "target stiffness %": 1.254278354947393,
    "uniform stiffness %": 0.4172653752219933
   },
   "flap and edge": {
-   "common pitch deg": 0.198672989146384,
+   "common pitch deg": 0.19812822447112163,
    "pitch of blade 1 against the others deg": 0.03493447844568152,
    "target stiffness %": 0.8556417130812652,
    "uniform stiffness %": 0.2550606461833031
   },
   "flap, edge and moment": {
-   "common pitch deg": 0.11689434196991873,
+   "common pitch deg": 0.11822395660637566,
    "pitch of blade 1 against the others deg": 0.03311700356428038,
    "target stiffness %": 0.5977664560014939,
    "uniform stiffness %": 0.17824857710450748
@@ -1703,45 +1703,45 @@
    },
    "camera_noise": {
     "5 mm": {
-     "mean wind m/s": 0.04049748958405962,
-     "vertical shear m/s": 0.15580455047310915,
-     "common pitch deg": 0.20946907003373727,
+     "mean wind m/s": 0.03261508576512477,
+     "vertical shear m/s": 0.15198536615017075,
+     "common pitch deg": 0.18604292050698942,
      "pitch of blade 1 against the others deg": 0.144610677985257,
      "target stiffness %": 1.031128260088357,
      "uniform stiffness %": 0.8539445814226143,
      "target stiffness %, neighbouring segments unknown": 6.334852467957923
     },
     "10 mm": {
-     "mean wind m/s": 0.04181645218337884,
-     "vertical shear m/s": 0.1733252824186223,
-     "common pitch deg": 0.22578101804726702,
+     "mean wind m/s": 0.033945773533278975,
+     "vertical shear m/s": 0.16983960197916467,
+     "common pitch deg": 0.1988333030491296,
      "pitch of blade 1 against the others deg": 0.15669851968837106,
      "target stiffness %": 1.9191925700314811,
      "uniform stiffness %": 0.8729684475391456,
      "target stiffness %, neighbouring segments unknown": 11.654444383972221
     },
     "20 mm": {
-     "mean wind m/s": 0.04274087576588054,
-     "vertical shear m/s": 0.18768886620124864,
-     "common pitch deg": 0.25017403771164465,
+     "mean wind m/s": 0.03470803214475282,
+     "vertical shear m/s": 0.18438172238445974,
+     "common pitch deg": 0.21230631379482745,
      "pitch of blade 1 against the others deg": 0.18766984997618302,
      "target stiffness %": 3.5575132208690836,
      "uniform stiffness %": 1.076409627984833,
      "target stiffness %, neighbouring segments unknown": 20.957646306504635
     },
     "50 mm": {
-     "mean wind m/s": 0.04417135973755322,
-     "vertical shear m/s": 0.21026469346397633,
-     "common pitch deg": 0.3367156243773335,
+     "mean wind m/s": 0.035620650575028515,
+     "vertical shear m/s": 0.20716777441218637,
+     "common pitch deg": 0.25148284807462984,
      "pitch of blade 1 against the others deg": 0.3067758180570475,
      "target stiffness %": 7.89811612985712,
      "uniform stiffness %": 1.8063218402525063,
      "target stiffness %, neighbouring segments unknown": 45.56099780527467
     },
     "100 mm": {
-     "mean wind m/s": 0.045903495155894605,
-     "vertical shear m/s": 0.22686581035392267,
-     "common pitch deg": 0.490391377630603,
+     "mean wind m/s": 0.03674967669020183,
+     "vertical shear m/s": 0.22381543148695635,
+     "common pitch deg": 0.3237299475608218,
      "pitch of blade 1 against the others deg": 0.5016655785631349,
      "target stiffness %": 14.103897787069778,
      "uniform stiffness %": 2.8735160114241114,
@@ -1929,45 +1929,45 @@
    },
    "camera_noise": {
     "5 mm": {
-     "mean wind m/s": 0.04739671008993792,
-     "vertical shear m/s": 0.0871234848526136,
-     "common pitch deg": 0.20302520545858133,
+     "mean wind m/s": 0.025972061900733697,
+     "vertical shear m/s": 0.06408843618041722,
+     "common pitch deg": 0.19408920187094414,
      "pitch of blade 1 against the others deg": 0.08111202600677075,
      "target stiffness %": 1.1327542753869453,
      "uniform stiffness %": 0.6941477677171094,
      "target stiffness %, neighbouring segments unknown": 5.921383909118887
     },
     "10 mm": {
-     "mean wind m/s": 0.048282750783906744,
-     "vertical shear m/s": 0.08988928364647711,
-     "common pitch deg": 0.24336637136348174,
+     "mean wind m/s": 0.026590779987620633,
+     "vertical shear m/s": 0.06809026193401287,
+     "common pitch deg": 0.23143616470376685,
      "pitch of blade 1 against the others deg": 0.10260242627255242,
      "target stiffness %": 1.923871597881405,
      "uniform stiffness %": 0.8207564652331626,
      "target stiffness %, neighbouring segments unknown": 10.601116797938333
     },
     "20 mm": {
-     "mean wind m/s": 0.04912621225309223,
-     "vertical shear m/s": 0.09698245278815468,
-     "common pitch deg": 0.283401997229174,
+     "mean wind m/s": 0.026999841103846116,
+     "vertical shear m/s": 0.07731430014360965,
+     "common pitch deg": 0.2617531976307035,
      "pitch of blade 1 against the others deg": 0.14784279217419688,
      "target stiffness %": 3.378785836630807,
      "uniform stiffness %": 0.9737428589881606,
      "target stiffness %, neighbouring segments unknown": 18.33206524844306
     },
     "50 mm": {
-     "mean wind m/s": 0.050676361897007964,
-     "vertical shear m/s": 0.1254503076023011,
-     "common pitch deg": 0.3517280754162627,
+     "mean wind m/s": 0.02762503446665918,
+     "vertical shear m/s": 0.11072424015211692,
+     "common pitch deg": 0.2951369152442109,
      "pitch of blade 1 against the others deg": 0.2636908200689755,
      "target stiffness %": 6.6677163340399055,
      "uniform stiffness %": 1.4136967033158434,
      "target stiffness %, neighbouring segments unknown": 36.12717995422691
     },
     "100 mm": {
-     "mean wind m/s": 0.052420963510396545,
-     "vertical shear m/s": 0.16268746725609595,
-     "common pitch deg": 0.46627578003945347,
+     "mean wind m/s": 0.02848721720977219,
+     "vertical shear m/s": 0.1512632100418925,
+     "common pitch deg": 0.3486304014002347,
      "pitch of blade 1 against the others deg": 0.4305973229884751,
      "target stiffness %": 11.148120314585976,
      "uniform stiffness %": 2.2193001342352887,
@@ -2155,45 +2155,45 @@
    },
    "camera_noise": {
     "5 mm": {
-     "mean wind m/s": 0.06404021456435575,
-     "vertical shear m/s": 0.09907391632246518,
-     "common pitch deg": 0.11445496215581162,
+     "mean wind m/s": 0.014930719656703693,
+     "vertical shear m/s": 0.06020868655951505,
+     "common pitch deg": 0.10787088861009149,
      "pitch of blade 1 against the others deg": 0.06353837076153299,
      "target stiffness %": 1.3716762261012416,
      "uniform stiffness %": 0.5981244293316262,
      "target stiffness %, neighbouring segments unknown": 5.480948379780202
     },
     "10 mm": {
-     "mean wind m/s": 0.06480402505755004,
-     "vertical shear m/s": 0.10197485005883525,
-     "common pitch deg": 0.1515820993321762,
+     "mean wind m/s": 0.015579738234539894,
+     "vertical shear m/s": 0.06164779494823594,
+     "common pitch deg": 0.14140814650550634,
      "pitch of blade 1 against the others deg": 0.08076342521005489,
      "target stiffness %": 2.017760432461632,
      "uniform stiffness %": 0.7604629842779287,
      "target stiffness %, neighbouring segments unknown": 9.239357246271643
     },
     "20 mm": {
-     "mean wind m/s": 0.06550544480987083,
-     "vertical shear m/s": 0.106821722828372,
-     "common pitch deg": 0.1958501393519589,
+     "mean wind m/s": 0.01632538645673183,
+     "vertical shear m/s": 0.06656184194723265,
+     "common pitch deg": 0.1781061266371246,
      "pitch of blade 1 against the others deg": 0.11390706224478597,
      "target stiffness %": 3.235918262400085,
      "uniform stiffness %": 0.9691750374566829,
      "target stiffness %, neighbouring segments unknown": 15.08882736032445
     },
     "50 mm": {
-     "mean wind m/s": 0.06629590351771772,
-     "vertical shear m/s": 0.12115681844781151,
-     "common pitch deg": 0.24839495526203847,
+     "mean wind m/s": 0.017048885076431736,
+     "vertical shear m/s": 0.08589381342274093,
+     "common pitch deg": 0.21134591633626865,
      "pitch of blade 1 against the others deg": 0.17815422131260475,
      "target stiffness %": 5.433964686795208,
      "uniform stiffness %": 1.3013894233067547,
      "target stiffness %, neighbouring segments unknown": 27.037288681226364
     },
     "100 mm": {
-     "mean wind m/s": 0.06702184988186648,
-     "vertical shear m/s": 0.1424363063110131,
-     "common pitch deg": 0.2939540931940104,
+     "mean wind m/s": 0.01774504686013804,
+     "vertical shear m/s": 0.11341285336069357,
+     "common pitch deg": 0.23780099150783499,
      "pitch of blade 1 against the others deg": 0.2355994271945386,
      "target stiffness %": 7.291769043985076,
      "uniform stiffness %": 1.7730994313800545,
@@ -2381,45 +2381,45 @@
    },
    "camera_noise": {
     "5 mm": {
-     "mean wind m/s": 0.09067530099250388,
-     "vertical shear m/s": 0.13289526706979893,
-     "common pitch deg": 0.08846665364377626,
+     "mean wind m/s": 0.03834258620560867,
+     "vertical shear m/s": 0.08549473411661421,
+     "common pitch deg": 0.08055023124985372,
      "pitch of blade 1 against the others deg": 0.05449813516283378,
      "target stiffness %": 1.4939617541551056,
      "uniform stiffness %": 0.6026628065074138,
      "target stiffness %, neighbouring segments unknown": 5.675530918006618
     },
     "10 mm": {
-     "mean wind m/s": 0.09140334266274541,
-     "vertical shear m/s": 0.14428665829743947,
-     "common pitch deg": 0.09826114813843703,
+     "mean wind m/s": 0.0389174501385898,
+     "vertical shear m/s": 0.10124959440092138,
+     "common pitch deg": 0.088149400125,
      "pitch of blade 1 against the others deg": 0.06052636955613658,
      "target stiffness %": 2.175489589622499,
      "uniform stiffness %": 0.7561097999195938,
      "target stiffness %, neighbouring segments unknown": 9.405349937089616
     },
     "20 mm": {
-     "mean wind m/s": 0.09212188996402655,
-     "vertical shear m/s": 0.16760169537250336,
-     "common pitch deg": 0.10773451423444877,
+     "mean wind m/s": 0.03941939033294176,
+     "vertical shear m/s": 0.13151137617058242,
+     "common pitch deg": 0.09480846582768443,
      "pitch of blade 1 against the others deg": 0.06952061612769711,
      "target stiffness %": 3.5145757447402866,
      "uniform stiffness %": 0.9337988316207567,
      "target stiffness %, neighbouring segments unknown": 15.270004474064875
     },
     "50 mm": {
-     "mean wind m/s": 0.09302635603302516,
-     "vertical shear m/s": 0.2155522506712617,
-     "common pitch deg": 0.12192792286379697,
+     "mean wind m/s": 0.03980918438947418,
+     "vertical shear m/s": 0.18818583461025776,
+     "common pitch deg": 0.10104457909045828,
      "pitch of blade 1 against the others deg": 0.09074786255293446,
      "target stiffness %": 6.196230419519718,
      "uniform stiffness %": 1.1152728163316428,
      "target stiffness %, neighbouring segments unknown": 26.872126133101613
     },
     "100 mm": {
-     "mean wind m/s": 0.09390294743034165,
-     "vertical shear m/s": 0.24423801582647567,
-     "common pitch deg": 0.13606227042780591,
+     "mean wind m/s": 0.040123902592207925,
+     "vertical shear m/s": 0.21981839614846044,
+     "common pitch deg": 0.10649072609846999,
      "pitch of blade 1 against the others deg": 0.11181484370953448,
      "target stiffness %": 8.287680775212207,
      "uniform stiffness %": 1.2830440894622774,
@@ -2607,45 +2607,45 @@
    },
    "camera_noise": {
     "5 mm": {
-     "mean wind m/s": 0.11591144656219612,
-     "vertical shear m/s": 0.29929286184390946,
-     "common pitch deg": 0.0826419542427591,
+     "mean wind m/s": 0.044794205618309935,
+     "vertical shear m/s": 0.26693351542252397,
+     "common pitch deg": 0.06893422146853088,
      "pitch of blade 1 against the others deg": 0.06339991390599689,
      "target stiffness %": 1.6913004753347767,
      "uniform stiffness %": 0.5100781729328588,
      "target stiffness %, neighbouring segments unknown": 5.52619015796365
     },
     "10 mm": {
-     "mean wind m/s": 0.11643411062319509,
-     "vertical shear m/s": 0.3601292073596336,
-     "common pitch deg": 0.08665718302605958,
+     "mean wind m/s": 0.04498726587733043,
+     "vertical shear m/s": 0.332645397802916,
+     "common pitch deg": 0.07093982383469645,
      "pitch of blade 1 against the others deg": 0.06770541891611945,
      "target stiffness %": 2.2289077988137445,
      "uniform stiffness %": 0.5946030654478056,
      "target stiffness %, neighbouring segments unknown": 8.483702213441145
     },
     "20 mm": {
-     "mean wind m/s": 0.11702097062638615,
-     "vertical shear m/s": 0.4406151850633127,
-     "common pitch deg": 0.09087984316410597,
+     "mean wind m/s": 0.04520524600538403,
+     "vertical shear m/s": 0.41742234534055267,
+     "common pitch deg": 0.07349280958444573,
      "pitch of blade 1 against the others deg": 0.07166396686515933,
      "target stiffness %": 3.241669349313023,
      "uniform stiffness %": 0.7208350503896285,
      "target stiffness %, neighbouring segments unknown": 13.198144305903167
     },
     "50 mm": {
-     "mean wind m/s": 0.11784669796951454,
-     "vertical shear m/s": 0.5309324699410154,
-     "common pitch deg": 0.09536564937609815,
+     "mean wind m/s": 0.0454934179240888,
+     "vertical shear m/s": 0.5109977913601598,
+     "common pitch deg": 0.07715344713384173,
      "pitch of blade 1 against the others deg": 0.07450083530451829,
      "target stiffness %": 4.999090922658697,
      "uniform stiffness %": 0.9430513288691403,
      "target stiffness %, neighbouring segments unknown": 22.7405529120286
     },
     "100 mm": {
-     "mean wind m/s": 0.11857637220561526,
-     "vertical shear m/s": 0.5667967353547598,
-     "common pitch deg": 0.09994431556808368,
+     "mean wind m/s": 0.04572234075944789,
+     "vertical shear m/s": 0.5478275364425,
+     "common pitch deg": 0.08114988395186858,
      "pitch of blade 1 against the others deg": 0.07777278958559286,
      "target stiffness %": 5.652276238023105,
      "uniform stiffness %": 1.0171471520387578,

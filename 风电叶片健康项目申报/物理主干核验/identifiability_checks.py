@@ -14,9 +14,9 @@ from pathlib import Path
 import numpy as np
 from scipy.linalg import solve_triangular
 
-from identifiability_runs import BLADE, BLADE_STATES, PAIR_SIGNALS, SHEARS, SHIFTS, WIND_STEP
+from identifiability_runs import BLADE, BLADE_STATES, KNOT, PAIR_SIGNALS, SHEARS, SHIFTS, START, WIND_STEP, hat
 from moment_checks import DT, rms
-from multispeed_native import CONDITIONS
+from multispeed_native import CONDITIONS, DURATION
 
 CAMERA, CORRELATION = 0.010, 0.20  # m and s, the scenario of the camera error budget
 MOMENT, SPEED = 10e3, 0.01  # N m and rpm, assumed here
@@ -32,7 +32,16 @@ TARGET, UNIFORM = "stiffness target", "uniform stiffness"
 INFLOW, PITCH = ("U", "SZ", "SY", "V", "W"), ("pitch", "pitch blade 2", "pitch blade 3")
 PARAMETERS = ("mean wind m/s", "vertical shear m/s", "common pitch deg", "pitch of blade 1 against the others deg",
               "target stiffness %", "uniform stiffness %")
+COMMON_PITCH = (1, 1 / 3, 1 / 3)  # pitch of blade 1, then the two offsets relative to blade 1
 NOISE_DRAWS = 40
+
+
+def knot_weight(knot):
+    """Mean of one piecewise linear hat over the observation window."""
+    start = START * DT
+    times = np.clip([knot - KNOT, knot, knot + KNOT], start, DURATION)
+    values = hat(times, knot)
+    return float(np.diff(times) @ (values[:-1] + values[1:])) / (2 * (DURATION - start))
 
 
 class Window:
@@ -145,12 +154,15 @@ class Fit:
         if parameter in ("mean wind m/s", "vertical shear m/s"):
             name = "U" if parameter.startswith("mean") else "SZ"
             out[self.names.index(name)] = 1
-            knots = [i for i, x in enumerate(self.names) if x.startswith(name + "@")]
-            out[knots] = 1 / max(1, len(knots))
+            for i, x in enumerate(self.names):
+                if x.startswith(name + "@"):
+                    out[i] = knot_weight(float(x.split("@")[1]))
+        elif parameter == "common pitch deg":
+            out[[self.names.index(x) for x in PITCH]] = COMMON_PITCH
         elif parameter.startswith("pitch of blade 1"):
             out[[self.names.index(x) for x in PITCH[1:]]] = -0.5
         else:
-            names = {"common pitch deg": "pitch", "target stiffness %": TARGET, "uniform stiffness %": UNIFORM}
+            names = {"target stiffness %": TARGET, "uniform stiffness %": UNIFORM}
             out[self.names.index(names.get(parameter, parameter))] = 1
         return out
 
@@ -311,6 +323,8 @@ def held_out(window):
 
 def together(windows):
     """Limits when the five windows share pitch and stiffness but not the inflow."""
+    if len(windows) != len(CONDITIONS):
+        raise ValueError("joint limits require all five wind speeds")
     shared, total = [*PITCH, TARGET, UNIFORM], 0
     for window in windows:
         names = window.unknowns()
@@ -321,8 +335,9 @@ def together(windows):
         coupling = information[np.ix_(i, j)]
         total = total + information[np.ix_(i, i)] - coupling @ np.linalg.solve(information[np.ix_(j, j)], coupling.T)
     c = np.linalg.inv(total)
-    pitch = np.array([0, -0.5, -0.5, 0, 0])
-    sizes = [c[0, 0], pitch @ c @ pitch, c[3, 3], c[4, 4]]
+    common = np.array([*COMMON_PITCH, 0, 0])
+    difference = np.array([0, -0.5, -0.5, 0, 0])
+    sizes = [common @ c @ common, difference @ c @ difference, c[3, 3], c[4, 4]]
     return {x: 2 * float(v) ** 0.5 for x, v in zip(PARAMETERS[2:], sizes)}
 
 
@@ -374,7 +389,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path, help="output folder of identifiability_runs.py")
     args = parser.parse_args()
-    speeds = [u for u in CONDITIONS if (args.folder / f"blades_u{u}.npz").exists()]
+    missing = [f"{kind}_u{u}.npz" for u in CONDITIONS for kind in ("blades", "rotor", "turbulence")
+               if not (args.folder / f"{kind}_u{u}.npz").is_file()]
+    if missing:
+        parser.error("missing derivative files: " + ", ".join(missing))
     result = dict(
         assumptions=dict(
             window_s=[20, 120], camera_noise_m=CAMERA, camera_correlation_s=CORRELATION, moment_noise_nm=MOMENT,
@@ -387,10 +405,10 @@ def main():
     for rotor in (True, False):
         for name, channels in SETS.items():
             label = name + (", rotor speed" if rotor else "")
-            windows = {u: Window(args.folder, u, channels, rotor) for u in speeds}
+            windows = {u: Window(args.folder, u, channels, rotor) for u in CONDITIONS}
             result["limits"][label] = {f"{u} m/s": limits(w) for u, w in windows.items()}
             result["five_windows_together"][label] = together(windows.values())
-    for u in speeds:
+    for u in CONDITIONS:
         full, blades = (Window(args.folder, u, SETS[MAIN], x) for x in (True, False))
         result["conditions"][f"{u} m/s"] = dict(
             target_stiffness_limit_with_known=known(full), false_target_stiffness_percent=false_readings(full),

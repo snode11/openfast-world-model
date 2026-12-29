@@ -377,7 +377,7 @@ def condition_checks(executable, archive, runs, speed, substeps, keep):
             result[OFFSET_RESULT] = drift_checks(turned[FREE], turned, data)
         result["free_minus_prescribed_rotor_rms_over_native_std"] = {
             w: {
-                k: rms((series[FREE, SUBSTEPS][k] - series[PRESCRIBED, SUBSTEPS][k])[span]) / native[k][span].std()
+                k: rms(series[FREE, SUBSTEPS][k][span] - series[PRESCRIBED, SUBSTEPS][k][span]) / native[k][span].std()
                 for k in SIGNALS
             }
             for w, span in SPANS.items()
