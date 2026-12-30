@@ -28,6 +28,7 @@ module FAST_Farm_WorldModel_Physics
    implicit none
    private
    integer, parameter :: most = 80  ! iterations of the load balance and of its derivatives
+   integer, parameter :: extra_iterations = 3  ! after convergence for sample tangents and load adjoints
    ! Blade modes in order: flap 1, edge 1, flap 2, flap 3, edge 2.
    public :: nmode, nblade, nstation, AirModel, AirLoads
    integer, parameter, public :: out_displacement = 1, out_velocity = 2, out_azimuth = 3, out_speed = 4, out_power = 5
@@ -467,7 +468,8 @@ contains
       character(*), intent(out) :: message
       type(AirLoads) :: last
       real(wp) :: dfirst(nmode,nblade), rhs(ny), y(ny), r(nr), z(nmode,nmode)
-      integer :: b, i, trial
+      real(wp) :: torque_scale, rotor_scale, left(ny,ny)
+      integer :: b, i, trial, stop_at
       message = ''
       z = modal(m,skew(zhat))
       do b=1,nblade
@@ -486,19 +488,35 @@ contains
          dair%modal = du%force
          dair%torque = du%torque
       end if
+      ! Scale the rotor equation like the mass-normalized modes so its large entries do not
+      ! dominate pivot selection when solving for small load directions.
+      left = e%left
+      rotor_scale = 1
+      if (allocated(e%lin) .and. .not.m%prescribed) then
+         rotor_scale = sqrt(m%rotor_inertia)
+         left(ny,:) = left(ny,:)/rotor_scale
+      end if
+      stop_at = 0
       do trial=1,most
          y = rhs-[reshape(dair%modal,[ny-1]),sum(dair%torque)]
-         if (m%prescribed) y(ny) = 0
-         y = -solve(e%left, y)
+         y(ny) = merge(0._wp, y(ny)/rotor_scale, m%prescribed)
+         y = -solve(left, y)
          ds = moved(m, dh, half, du, dx, dfirst, reshape(y(:ny-1),[nmode,nblade]), y(ny))
          if (.not.allocated(e%lin)) return
          last = dair
          call air_jvp(m%air, e%lin, ds, last%angle, dair, message)
          if (message/='') return
-         if (.not.m%prescribed) then
-            if (maxval(abs(dair%torque-last%torque))>1.e-12_wp*maxval(abs(dair%torque))) cycle
+         if (stop_at==0) then
+            if (.not.m%prescribed) then
+               torque_scale = max(maxval(abs(dair%torque)), rotor_scale*maxval(abs(dair%modal)))
+               if (maxval(abs(dair%torque-last%torque))>1.e-12_wp*torque_scale) cycle
+            end if
+            if (.not.(near(dair%modal,last%modal) .and. near(dair%angle,last%angle))) cycle
+            if (half>0) return
+            ! Sample outputs use the section moments directly, outside the load convergence test.
+            stop_at = trial+extra_iterations
          end if
-         if (near(dair%modal,last%modal) .and. near(dair%angle,last%angle)) return
+         if (trial==stop_at) return
       end do
       message = 'tangent of the loads not converged'
    end subroutine
@@ -526,12 +544,13 @@ contains
       type(AirLoads) :: airbar
       real(wp) :: mu(ny), last(ny), g(ncol), z(nmode,nmode), part(4), anglebar(nstation,nblade)
       real(wp) :: weights(ny,ny), windbar(3,naero,nblade)
-      integer :: b, i, trial
+      integer :: b, i, trial, stop_at
       message = ''
       z = modal(m,skew(zhat))
       weights = transpose(e%left)
       airbar%moment = momentbar
       mu = 0
+      stop_at = 0
       do trial=1,most
          s = sbar
          if (allocated(e%lin)) then
@@ -546,7 +565,12 @@ contains
          mu(ny) = merge(0._wp, s%accel+half*s%omega+half**2*s%psi, m%prescribed)
          mu = -solve(weights, mu)
          if (.not.allocated(e%lin)) exit
-         if (maxval(abs(mu-last))<=1.e-12_wp*maxval(abs(mu)) .and. near(anglebar,airbar%angle)) exit
+         if (stop_at==0) then
+            if (maxval(abs(mu-last))<=1.e-12_wp*maxval(abs(mu)) .and. near(anglebar,airbar%angle)) then
+               stop_at = trial+extra_iterations
+            end if
+         end if
+         if (trial==stop_at) exit
          airbar%angle = anglebar
       end do
       if (trial>most) then

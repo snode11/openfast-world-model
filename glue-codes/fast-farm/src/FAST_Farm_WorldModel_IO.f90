@@ -145,12 +145,16 @@ contains
       if (ios/=0) call fail('cannot open '//path)
    end subroutine
 
-   subroutine open_new(path,unit)
+   subroutine open_new(path,unit,discard_on_failure)
       character(*), intent(in) :: path
       integer, intent(out) :: unit
+      integer, optional, intent(in) :: discard_on_failure
       integer :: ios
       open(newunit=unit,file=path,status='new',action='write',iostat=ios)
-      if (ios/=0) call fail('output exists or cannot be created: '//path)
+      if (ios/=0) then
+         if (present(discard_on_failure)) close(discard_on_failure,status='delete')
+         call fail('output exists or cannot be created: '//path)
+      endif
    end subroutine
 
    subroutine finish_file(unit)
@@ -894,19 +898,19 @@ contains
    end subroutine
 
    ! One reverse sweep covers stiffness, every driver sample and the initial state.
-   subroutine physics_adjoint(p,h,cot,path,gradient)
+   subroutine physics_adjoint(p,h,cot,path,gradient_path,gradient)
       type(WindSection), optional, intent(inout) :: gradient
       type(PhysicsResponse), intent(in) :: p
       real(wp), intent(in) :: h
       type(Table), intent(in) :: cot
-      character(*), intent(in) :: path
+      character(*), intent(in) :: path,gradient_path
       type(RotorState), allocatable :: x(:)
       type(RotorState) :: last,lambda
       type(RotorInput) :: here,before,bar,earlier,later,sample
       real(wp), allocatable :: y(:,:),dy(:,:),gu(:,:)
       real(wp) :: seed(p%m%ny),gh,momentbar(2,nblade)
       character(200) :: message
-      integer :: ids(size(cot%name)-1),i,j,k,n,cols,out
+      integer :: ids(size(cot%name)-1),i,j,k,n,cols,out,wind_out
       call same_times(p%u,cot,p%dt)
       call channel_indices(p%output_name,cot,ids)
       call simulate_physics(p,h,0._wp,x,y,dy,last)
@@ -952,7 +956,14 @@ contains
       if (.not.ieee_is_finite(gh) .or. .not.all(ieee_is_finite(gu))) call fail('nonfinite adjoint')
       if (.not.all(ieee_is_finite([lambda%psi,lambda%omega,lambda%twist,lambda%gen_speed, &
                                   lambda%q,lambda%v]))) call fail('nonfinite state adjoint')
-      call open_new(path,out)
+      if (present(gradient)) then
+         call open_new(gradient_path,wind_out)
+         call open_new(path,out,wind_out)
+         call write_wind_gradient(wind_out,gradient)
+         close(wind_out)
+      else
+         call open_new(path,out)
+      endif
       write(out,'(a)') 'FASTFARM_PHYSICS_ADJOINT_3'
       write(out,'(a,1x,es24.16e3)') 'd_stiffness',gh
       write(out,'(i0)') n
@@ -1040,12 +1051,7 @@ contains
       select case(mode)
       case('adjoint')
          call load_table(arg(7),.false.,obs)
-         call physics_adjoint(p,h,obs,outfile,gradient)
-         if (allocated(gradient)) then
-            call open_new(wind_derivative,unit)
-            call write_wind_gradient(unit,gradient)
-            close(unit)
-         endif
+         call physics_adjoint(p,h,obs,outfile,wind_derivative,gradient)
       case('infer','infer-delta')
          call load_table(arg(7),.true.,obs)
          call estimate(p,h,obs,mode=='infer-delta',outfile)
@@ -1069,12 +1075,12 @@ contains
       character(:), allocatable :: mode,outfile,wind,wind_derivative
       real(wp) :: h,dh
       real(wp), allocatable :: y(:,:),dy(:,:)
-      integer :: n,required,b
+      integer :: n,required,b,i
       n=command_argument_count()
       if (n<2) call fail('use --world-model help for usage')
       mode=arg(2)
       wind_derivative=''
-      if (n>3) then
+      if (n>3 .and. index(arg(n),'--')/=1) then
          if ((arg(n-1)=='--wind-direction'.and.mode=='tangent').or. &
              (arg(n-1)=='--wind-gradient'.and.mode=='adjoint')) then
             wind_derivative=arg(n)
@@ -1082,12 +1088,15 @@ contains
          endif
       endif
       wind=''
-      if (n>3) then
+      if (n>3 .and. index(arg(n),'--')/=1) then
          if (arg(n-1)=='--wind') then
             wind=arg(n)
             n=n-2
          endif
       endif
+      do i=n,3,-1
+         if (index(arg(i),'--')==1) call fail('unexpected option: '//arg(i))
+      end do
       if (wind_derivative/=''.and.wind=='') call fail('wind derivatives need --wind SECTION')
       if (mode=='help' .or. mode=='-h' .or. mode=='--help') then
          write(*,'(a)') 'FAST.Farm --world-model MODE MODEL H DRIVERS OUTPUT [arguments]'

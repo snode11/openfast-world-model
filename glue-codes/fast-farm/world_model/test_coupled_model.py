@@ -186,6 +186,44 @@ def check_derivatives(commands, pool, rng):
         np.testing.assert_allclose(forward, backward, rtol=3e-12, atol=3e-12)
 
 
+def check_torque_directions(commands, pool):
+    """A generator torque direction can give nearly cancelling aerodynamic torques."""
+    inputs = commands.table(np.tile([0., 0., 0., 20.], (2, 1)))
+
+    def tangent(value):
+        du = np.zeros((2, 4))
+        du[1, 3] = value
+        return commands.command("tangent", 0., inputs, 0., commands.table(du))
+
+    values = np.arange(1, 101) / 10
+    wrong = []
+    for value, (output, done) in zip(values, pool.map(tangent, values)):
+        if done.returncode or not output.is_file():
+            wrong.append((value, done.returncode, (done.stderr + done.stdout)[:160]))
+    assert not wrong, "\n".join(map(str, wrong))
+    print(f"{len(values)} generator torque directions passed")
+
+
+def check_moment_products(commands):
+    """Pair the last torque input with one section moment at the same sample."""
+    drivers = np.tile([0., 0., 0., 20.], (9, 1))
+    inputs = commands.table(drivers)
+    du = np.zeros_like(drivers)
+    du[-1, 3] = 1
+    tangent = commands.run("tangent", 0., inputs, 0., commands.table(du))[:, len(commands.outputs):]
+    seed = np.zeros((len(drivers), 1))
+    seed[-1] = 1
+    errors = {}
+    for name in MOMENTS:
+        _, gu, _ = commands.adjoint(0., inputs, commands.table(seed, columns=[name]), GIVEN)
+        forward = seed[:, 0] @ tangent[:, commands.outputs.index(name)]
+        backward = np.sum(du * gu)
+        assert forward != 0
+        errors[name] = abs(backward / forward - 1)
+        print(f"{name} single-sample adjoint inner product relative error {errors[name]:.3g}")
+    assert all(error <= 1e-11 for error in errors.values()), errors
+
+
 def check_wind_derivatives(commands, section):
     """Perturb all three wind components on the frozen grid, including the clock jump."""
     rng = np.random.default_rng(79)
@@ -459,6 +497,32 @@ def check_errors(commands, t, matrices, pool):
     print(f"{len(cases)} invalid inputs rejected")
 
 
+def check_wind_options(commands):
+    inputs = commands.table(np.tile([0., 0., 0., 20.], (2, 1)))
+    seed = commands.table(np.ones((2, 1)), columns=[next(iter(MOMENTS))])
+    section = commands.section
+    existing = commands.path("existing")
+    existing.write_text("reserved")
+    missing = commands.path("missing") / "gradient"
+    gradient = commands.path("gradient")
+    cases = [
+        (f"output exists or cannot be created: {path}", ["--wind", section, "--wind-gradient", path])
+        for path in (existing, missing)
+    ] + [
+        ("unexpected option: --wind-gradient", ["--wind-gradient", gradient, "--wind", section]),
+        ("unexpected option: --wind", ["--wind", section, "--wind", section]),
+        ("unexpected option: --wind-direction", ["--wind", section, "--wind-direction", section]),
+    ]
+    wrong = []
+    for expected, options in cases:
+        output, done = commands.command("adjoint", 0., inputs, seed, *options, wind=False)
+        if done.returncode != 2 or output.exists() or expected not in done.stderr + done.stdout:
+            wrong.append((expected, done.returncode, output.exists(), (done.stderr + done.stdout)[:160]))
+    assert existing.read_text() == "reserved" and not missing.exists() and not gradient.exists()
+    assert not wrong, "\n".join(map(str, wrong))
+    print(f"{len(cases)} invalid wind options and output paths rejected")
+
+
 def check_convergence(folder):
     """Exercise the internal stop test directly, with converged blades and independent rotor corrections."""
     physics = Path(__file__).resolve().parents[1] / "src/FAST_Farm_WorldModel_Physics.f90"
@@ -527,6 +591,9 @@ def main():
         write_wind_section(section, grid)
         commands = Commands(args.fastfarm, d, model, section, [c[0] for c in channels])
         check_errors(commands, t, matrices, pool)
+        check_wind_options(commands)
+        check_torque_directions(commands, pool)
+        check_moment_products(commands)
         check_derivatives(commands, pool, rng)
         check_wind_derivatives(commands, grid)
         check_restart(commands, pool, rng)
