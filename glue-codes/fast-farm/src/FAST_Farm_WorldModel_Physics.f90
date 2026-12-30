@@ -2,7 +2,7 @@
 ! Coupled rotor and modal blade equations of the physics world model.
 !
 ! Blade equations are written in root axes: x downwind (flap), y edgewise, z to the tip. With the
-! shaft direction a(beta) in these axes, the root axes turn at w = Omega*a - beta'*z. All inertia
+! shaft direction a(beta) in these axes, locked yaw gives w = Omega*a - beta'*z. All inertia
 ! terms follow from one kinetic energy, so the rotor and the blades act on each other in pairs:
 !
 !   blade  q'' + (C + 2 S:[w]) q' + (K + S:X + Omega**2 cos(cone)**2 Kt + gz Kw) q = F + P'g - Z'X z
@@ -13,6 +13,9 @@
 ! mode shapes. The power is P = eta Tg omega_g. Only blade 1 carries the stiffness change h. Angles
 ! are in radians and all other quantities in SI units with mass-normalized modes.
 !
+! Free yaw adds y' times the vertical direction to w and transports the hub about the tower.
+! yaw_terms adds the resulting inertia forces to both equations and gives the vertical reaction.
+! The vertical angular momentum changes by aerodynamic torque minus spring and damper torque.
 ! With computed loads, bending shortening also contributes Omega*A(q,beta).q' to the kinetic
 ! energy. Its paired inertial residuals and Jacobian enter blade_terms through shortening_terms.
 ! The modal forces F and the torque Q are inputs or, with an allocated air model, follow from the wind,
@@ -22,7 +25,7 @@ module FAST_Farm_WorldModel_Physics
    use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
    use FAST_Farm_WorldModel, only: wp
    use FAST_Farm_WorldModel_Aero, only: naero
-   use FAST_Farm_WorldModel_Blade, only: shortening_terms
+   use FAST_Farm_WorldModel_Blade, only: shortening_terms, vertical_shortening, yaw_geometry
    use FAST_Farm_WorldModel_Wind, only: WindSection
    use FAST_Farm_WorldModel_Loads
    implicit none
@@ -33,7 +36,7 @@ module FAST_Farm_WorldModel_Physics
    public :: nmode, nblade, nstation, AirModel, AirLoads
    integer, parameter, public :: out_displacement = 1, out_velocity = 2, out_azimuth = 3, out_speed = 4, out_power = 5
    integer, parameter, public :: out_twist = 6, out_gen_speed = 7, out_moment = 8
-   integer, parameter, public :: out_physical_moment = 9
+   integer, parameter, public :: out_physical_moment = 9, out_yaw = 10, out_yaw_rate = 11
    public :: RotorModel, RotorState, RotorInput, between, scatter, advance_interval, reverse_interval
    public :: static_start, reverse_start, observe_rotor, reverse_observe, sample_loads, reverse_sample
    real(wp), parameter :: pi = acos(-1._wp), rpm = pi/30, degree = pi/180
@@ -43,7 +46,12 @@ module FAST_Farm_WorldModel_Physics
    integer, parameter :: jpsi = 3*nmode+1, jomega = jpsi+1, jaccel = jpsi+2, jpitch = jpsi+3, jrate = jpsi+4, jh = jpsi+5
    integer, parameter :: nr = nmode+1, ncol = jh, ny = nmode*nblade+1
 
+   integer, parameter :: jr = jh+1, jdr = jr+1, nz = ny+1
+
    type RotorModel
+      logical :: yaw_free = .false.
+      real(wp) :: nacelle=0, hub_mass=0, overhang=0, yaw_spring=0, yaw_damping=0, yaw_gain=0, yaw_start=0
+      real(wp) :: mass_moments(3)=0
       real(wp) :: dt, hmin, hmax, gear, efficiency, rotor_inertia, tilt, cone, gravity, psi0, omega0
       real(wp) :: generator_inertia, shaft_stiffness, shaft_damping
       integer :: substeps = 1
@@ -68,6 +76,7 @@ module FAST_Farm_WorldModel_Physics
    ! with the rotor but not with the pitch, along the root axes. It stays continuous when the pitch
    ! rate jumps, unlike q'.
    type RotorState
+      real(wp) :: yaw=0, rate_y=0, cmd=0
       real(wp) :: psi = 0, omega = 0, twist = 0, gen_speed = 0, q(nmode,nblade) = 0, v(nmode,nblade) = 0
    end type
 
@@ -84,7 +93,9 @@ module FAST_Farm_WorldModel_Physics
    type Solved
       type(RotorMotion) :: at
       real(wp) :: first(nmode,nblade) = 0  ! q' at the start of the step
-      real(wp) :: shaft(3,4) = 0, jac(nr,ncol,nblade) = 0, left(ny,ny) = 0
+      real(wp) :: shaft(3,4) = 0, jac(nr+1,jdr,nblade) = 0, left(nz,nz) = 0
+      ! Bearing is the derivative of the resisting torque in yaw after eliminating the command.
+      real(wp) :: gain=0, inertia=0, coupling=0, bearing=0
       type(AirLoads) :: air
       type(AirLinearization), allocatable :: lin  ! of the computed loads
    end type
@@ -92,6 +103,7 @@ module FAST_Farm_WorldModel_Physics
    ! Start of the iteration, taken from the step before in the same interval. An interval starts from
    ! zero, so its result depends on its start state and inputs only.
    type Guess
+      real(wp) :: acc_y=0
       real(wp) :: a(nmode,nblade) = 0, accel = 0, angle(nstation,nblade) = 0
    end type
 contains
@@ -300,6 +312,195 @@ contains
       end subroutine
    end subroutine
 
+   ! Per blade, extra modal and shaft residuals and the full vertical moment of inertia forces.
+   ! The mass blocks alone precondition the nonlinear iteration. At the solution, differentiate
+   ! the entire residual, including the varying frame and shortening, for both linear solves.
+   subroutine yaw_terms(m,s,k,res,jac,linearize)
+      type(RotorModel), intent(in) :: m
+      type(RotorMotion), intent(in) :: s
+      integer, intent(in) :: k
+      real(wp), intent(inout) :: res(nr+1),jac(nr+1,jdr)
+      logical, intent(in) :: linearize
+      real(wp) :: a(3),t(3),b(3),tp(3),bp(3),w(3),hub(3),pos(3),vel(3),asum(3)
+      real(wp) :: ax(3,3),tx(3,3),wx(3,3),xx(3,3),delta(3,3),rr(3,3),ru(3,3),ra(3,3)
+      real(wp) :: b0,d0,bpsi,dpsi,qt,qw,atp,btp,ct,cp,dt,dp
+      real(wp) :: kt(nmode),kw(nmode),a0(nmode),ap(nmode),ab(nmode),j(nmode,nmode),tmp(nmode,nmode)
+      real(wp) :: bq(nmode),dq0(nmode),adot(nmode),seed(jdr)
+      integer :: i,l
+      associate(q=>s%q(:,k),u=>s%p(:,k),du=>s%a(:,k),om=>s%omega,r=>s%rate_y,dr=>s%acc_y, &
+                rate=>s%pitch_rate(k),beta=>s%pitch(k),mass=>m%mass_moments)
+         call yaw_geometry(m%air%blade,s%psi+2*pi*(k-1)/nblade,beta,t,b)
+         a = pitched(beta,[cos(m%cone),0._wp,sin(m%cone)])
+         ax = skew(a)
+         tx = skew(t)
+         tp = -matmul(ax,t)
+         bp = -matmul(ax,b)
+         w = om*a-rate*zhat
+         wx = skew(w+r*t)
+         delta = skew(dr*t+r*matmul(tx,w))+r*(matmul(tx,skew(w))+matmul(wx,tx))
+         xx = skew(s%accel*a+om*rate*quarter(a))+matmul(skew(w),skew(w))+delta
+         hub = dr*b+r*r*matmul(tx,b)
+         pos = mass(2)*zhat+matmul(m%part,q)
+         vel = matmul(m%part,u)
+         asum = mass(1)*hub+matmul(xx,pos)+2*matmul(wx,vel)+matmul(m%part,du)
+         ! Mass integrals of position times position, relative velocity and relative acceleration.
+         rr = 0
+         ru = 0
+         ra = 0
+         do i=1,nmode
+            do l=1,nmode
+               rr = rr+m%pair(:,:,i,l)*(q(i)*q(l))
+               ru = ru+m%pair(:,:,i,l)*(q(i)*u(l))
+               ra = ra+m%pair(:,:,i,l)*(q(i)*du(l))
+            end do
+         end do
+         rr(3,3) = rr(3,3)+mass(3)
+         rr(3,:) = rr(3,:)+matmul(m%arm,q)
+         rr(:,3) = rr(:,3)+matmul(m%arm,q)
+         ru(3,:) = ru(3,:)+matmul(m%arm,u)
+         ra(3,:) = ra(3,:)+matmul(m%arm,du)
+
+         ! Shortening energy r*(Omega*B0 + A0.u) + r**2*D0/2, with psi and q partials.
+         kt = matmul(m%kt,q)
+         kw = matmul(m%kw,q)
+         qt = dot_product(q,kt)
+         qw = dot_product(q,kw)
+         atp = dot_product(a(:2),t(:2))
+         btp = dot_product(a(:2),tp(:2))
+         ct = dot_product(b,ax(:,3))
+         cp = dot_product(bp,ax(:,3))
+         dt = dot_product(b,tx(:,3))
+         dp = dot_product(bp,tx(:,3))-dot_product(b,quarter(tp))
+         b0 = -atp*qt-ct*qw/2
+         d0 = -sum(t(:2)**2)*qt-dt*qw
+         bpsi = -btp*qt-cp*qw/2
+         dpsi = -2*dot_product(t(:2),tp(:2))*qt-dp*qw
+         bq = -2*atp*kt-ct*kw
+         dq0 = -2*(sum(t(:2)**2)*kt+dt*kw)
+         call vertical_shortening(m%air%blade,q,t,a0,j)
+         call vertical_shortening(m%air%blade,q,tp,ap,tmp)
+         call vertical_shortening(m%air%blade,q,quarter(t),ab,tmp)
+         a0 = a0-b(3)*kw
+         ap = ap-bp(3)*kw
+         j = j-b(3)*m%kw
+         adot = matmul(j,u)+om*ap+rate*ab
+         res(:nmode) = res(:nmode)+matmul(delta(:,3),m%arm)+matmul(hub,m%part)+matmul(modal(m,delta),q) &
+                     +2*r*matmul(modal(m,tx),u)+dr*a0+r*(adot-matmul(transpose(j),u)-om*bq)-r*r*dq0/2
+         res(nr) = res(nr)+dot_product(matmul(ax,pos),hub)+sum(matmul(transpose(ax),delta)*rr) &
+                 +2*r*sum(matmul(transpose(ax),tx)*ru)+dr*b0+r*dot_product(bq-ap,u)-r*r*dpsi/2
+         res(nr+1) = dot_product(b,asum)+dot_product(matmul(tx,pos),hub)+sum(matmul(transpose(tx),xx)*rr) &
+                    +2*sum(matmul(transpose(tx),wx)*ru)+sum(transpose(tx)*ra) &
+                    +s%accel*b0+om*(dot_product(bq,u)+om*bpsi)+dot_product(a0,du)+dot_product(adot,u) &
+                    +dr*d0+r*(dot_product(dq0,u)+om*dpsi)
+         jac(:nmode,jdr) = matmul(b,m%part)+matmul(tx(:,3),m%arm)+matmul(modal(m,tx),q)+a0
+         jac(nr,jdr) = dot_product(matmul(ax,pos),b)+sum(matmul(transpose(ax),tx)*rr)+b0
+         jac(nr+1,ja+1:ja+nmode) = jac(:nmode,jdr)
+         jac(nr+1,jaccel) = jac(nr,jdr)
+         jac(nr+1,jdr) = mass(1)*sum(b*b)+2*dot_product(matmul(tx,pos),b)+sum(matmul(transpose(tx),tx)*rr)+d0
+         if (.not.linearize) return
+         do i=1,jr
+            if ((i>ja.and.i<jpsi).or.i==jaccel.or.i==jh) cycle
+            seed = 0
+            seed(i) = 1
+            call along(q,u,du,om,rate,r,dr,seed,jac(:,i))
+         end do
+      end associate
+   contains
+      ! The acceleration columns are the symmetric mass blocks above.
+      subroutine along(q,u,du,om,rate,r,dr,v,col)
+         real(wp), intent(in) :: q(nmode),u(nmode),du(nmode),om,rate,r,dr,v(jdr)
+         real(wp), intent(inout) :: col(nr+1)
+         real(wp) :: da(3),dtv(3),db(3),dtp(3),dbp(3),dw(3),dhub(3),dpos(3),dvel(3),dasum(3)
+         real(wp) :: dax(3,3),dtx(3,3),dwx(3,3),dxx(3,3),ddelta(3,3),drr(3,3),dru(3,3),dra(3,3)
+         real(wp) :: dkt(nmode),dkw(nmode),da0(nmode),dap(nmode),dab(nmode),dadot(nmode),dbq(nmode),ddq(nmode)
+         real(wp) :: dj(nmode,nmode),work(nmode,nmode),unused(nmode),db0,dd0,dbpsi,ddpsi,dqt,dqw
+         real(wp) :: datp,dbtp,dct,dcp,ddt,ddp,tt,dt2
+         integer :: h,l
+         associate(dq=>v(1:nmode),dv=>v(jp+1:jp+nmode),dom=>v(jomega),dbeta=>v(jpitch), &
+                   dpsi0=>v(jpsi),dpitch=>v(jrate),dy=>v(jr))
+            da = dbeta*quarter(a)
+            dtv = dbeta*quarter(t)+dpsi0*tp
+            db = dbeta*quarter(b)+dpsi0*bp
+            dax = skew(da)
+            dtx = skew(dtv)
+            dtp = -matmul(dax,t)-matmul(ax,dtv)
+            dbp = -matmul(dax,b)-matmul(ax,db)
+            dw = dom*a+om*da-dpitch*zhat
+            dwx = skew(dw+dy*t+r*dtv)
+            ddelta = skew(dr*dtv+dy*matmul(tx,w)+r*(matmul(dtx,w)+matmul(tx,dw))) &
+                   +dy*(matmul(tx,skew(w))+matmul(wx,tx)) &
+                   +r*(matmul(dtx,skew(w))+matmul(tx,skew(dw))+matmul(dwx,tx)+matmul(wx,dtx))
+            dxx = skew(s%accel*da+(dom*rate+om*dpitch)*quarter(a)+om*rate*quarter(da)) &
+                +matmul(skew(dw),skew(w))+matmul(skew(w),skew(dw))+ddelta
+            dhub = dr*db+2*r*dy*matmul(tx,b)+r*r*(matmul(dtx,b)+matmul(tx,db))
+            dpos = matmul(m%part,dq)
+            dvel = matmul(m%part,dv)
+            dasum = m%mass_moments(1)*dhub+matmul(dxx,pos)+matmul(xx,dpos)+2*(matmul(dwx,vel)+matmul(wx,dvel))
+            drr = 0
+            dru = 0
+            dra = 0
+            do h=1,nmode
+               do l=1,nmode
+                  drr = drr+m%pair(:,:,h,l)*(dq(h)*q(l)+q(h)*dq(l))
+                  dru = dru+m%pair(:,:,h,l)*(dq(h)*u(l)+q(h)*dv(l))
+                  dra = dra+m%pair(:,:,h,l)*dq(h)*du(l)
+               end do
+            end do
+            drr(3,:) = drr(3,:)+matmul(m%arm,dq)
+            drr(:,3) = drr(:,3)+matmul(m%arm,dq)
+            dru(3,:) = dru(3,:)+matmul(m%arm,dv)
+            dkt = matmul(m%kt,dq)
+            dkw = matmul(m%kw,dq)
+            dqt = 2*dot_product(kt,dq)
+            dqw = 2*dot_product(kw,dq)
+            datp = sum(da(:2)*t(:2)+a(:2)*dtv(:2))
+            dbtp = sum(da(:2)*tp(:2)+a(:2)*dtp(:2))
+            dct = sum(db*ax(:,3)+b*dax(:,3))
+            dcp = sum(dbp*ax(:,3)+bp*dax(:,3))
+            ddt = sum(db*tx(:,3)+b*dtx(:,3))
+            ddp = sum(dbp*tx(:,3)+bp*dtx(:,3)-db*quarter(tp)-b*quarter(dtp))
+            tt = sum(t(:2)**2)
+            dt2 = 2*sum(t(:2)*dtv(:2))
+            db0 = -datp*qt-atp*dqt-(dct*qw+ct*dqw)/2
+            dd0 = -dt2*qt-tt*dqt-ddt*qw-dt*dqw
+            dbpsi = -dbtp*qt-btp*dqt-(dcp*qw+cp*dqw)/2
+            ddpsi = -2*sum(dtv(:2)*tp(:2)+t(:2)*dtp(:2))*qt-2*sum(t(:2)*tp(:2))*dqt-ddp*qw-dp*dqw
+            dbq = -2*(datp*kt+atp*dkt)-dct*kw-ct*dkw
+            ddq = -2*(dt2*kt+tt*dkt+ddt*kw+dt*dkw)
+            call vertical_shortening(m%air%blade,q,dtv,da0,dj)
+            call vertical_shortening(m%air%blade,dq,t,unused,work)
+            dj = dj+work-db(3)*m%kw
+            da0 = da0+matmul(j,dq)-db(3)*kw
+            call vertical_shortening(m%air%blade,q,dtp,dap,work)
+            call vertical_shortening(m%air%blade,q,tp,unused,work)
+            dap = dap+matmul(work,dq)-dbp(3)*kw-bp(3)*dkw
+            call vertical_shortening(m%air%blade,q,quarter(dtv),dab,work)
+            call vertical_shortening(m%air%blade,q,quarter(t),unused,work)
+            dab = dab+matmul(work,dq)
+            dadot = matmul(dj,u)+matmul(j,dv)+dom*ap+om*dap+dpitch*ab+rate*dab
+            col(:nmode) = col(:nmode)+matmul(ddelta(:,3),m%arm)+matmul(dhub,m%part) &
+               +matmul(modal(m,ddelta),q)+matmul(modal(m,delta),dq) &
+               +2*(matmul(modal(m,dy*tx+r*dtx),u)+r*matmul(modal(m,tx),dv)) &
+               +dr*da0+dy*(adot-matmul(transpose(j),u)-om*bq) &
+               +r*(dadot-matmul(transpose(dj),u)-matmul(transpose(j),dv)-dom*bq-om*dbq)-r*dy*dq0-r*r*ddq/2
+            col(nr) = col(nr)+sum((matmul(dax,pos)+matmul(ax,dpos))*hub+matmul(ax,pos)*dhub) &
+               +contract(ax,delta,rr,dax,ddelta,drr)+2*dy*sum(matmul(transpose(ax),tx)*ru) &
+               +2*r*contract(ax,tx,ru,dax,dtx,dru)+dr*db0+dy*sum((bq-ap)*u) &
+               +r*sum((dbq-dap)*u+(bq-ap)*dv)-r*dy*dpsi-r*r*ddpsi/2
+            col(nr+1) = sum(db*asum+b*dasum)+sum((matmul(dtx,pos)+matmul(tx,dpos))*hub+matmul(tx,pos)*dhub) &
+               +contract(tx,xx,rr,dtx,dxx,drr)+2*contract(tx,wx,ru,dtx,dwx,dru)+sum(transpose(dtx)*ra+transpose(tx)*dra) &
+               +s%accel*db0+dom*(sum(bq*u)+2*om*bpsi)+om*(sum(dbq*u+bq*dv)+om*dbpsi) &
+               +sum(da0*du+dadot*u+adot*dv)+dr*dd0+dy*(sum(dq0*u)+om*dpsi) &
+               +r*(sum(ddq*u+dq0*dv)+dom*dpsi+om*ddpsi)
+         end associate
+      end subroutine
+
+      pure real(wp) function contract(x,y,z,dx,dy,dz)
+         real(wp), dimension(3,3), intent(in) :: x,y,z,dx,dy,dz
+         contract = sum((matmul(transpose(dx),y)+matmul(transpose(x),dy))*z+matmul(transpose(x),y)*dz)
+      end function
+   end subroutine
+
    ! Eliminate the linear shaft equations at the same midpoint as the blades. The columns are
    ! initial twist, initial generator speed, midpoint rotor speed and midpoint generator torque.
    ! Rows give shaft torque, twist rate and generator acceleration. For B = Cs + half*Ks,
@@ -331,12 +532,18 @@ contains
    end function
 
    ! Motion half a step after x for given accelerations. With half = 0 it is the motion at x itself.
-   ! Linear in all arguments but m and half, so it also maps directions.
-   type(RotorMotion) function moved(m, h, half, u, x, first, a, accel) result(s)
+   ! For fixed model, step and active controller gain this map also applies to directions.
+   type(RotorMotion) function moved(m, h, half, u, x, first, a, accel, acc_y, gain) result(s)
       type(RotorModel), intent(in) :: m
-      real(wp), intent(in) :: h, half, first(nmode,nblade), a(nmode,nblade), accel
+      real(wp), intent(in) :: h, half, first(nmode,nblade), a(nmode,nblade), accel, acc_y, gain
       type(RotorInput), intent(in) :: u
       type(RotorState), intent(in) :: x
+      if (m%yaw_free) then
+         s%acc_y = acc_y
+         s%rate_y = x%rate_y+half*acc_y
+         s%yaw = x%yaw+half*s%rate_y
+         s%cmd_rate = -gain*s%yaw
+      end if
       s%h = h
       s%pitch = u%pitch
       s%pitch_rate = u%pitch_rate
@@ -354,37 +561,52 @@ contains
       end if
    end function
 
-   ! Residual of the equations of motion and, on request, the blade Jacobians and the matrix for the
-   ! accelerations. Rows and unknowns are the modal accelerations of the blades, then Omega'. A
-   ! prescribed rotor has a trivial last row.
-   subroutine equations(m, half, u, x, e, res)
+   ! Each blade contributes to both angular equations. For a prescribed rotor or locked yaw
+   ! the corresponding acceleration has a unit row and column and zero right hand side.
+   subroutine equations(m,half,u,x,e,res,linearize)
       type(RotorModel), intent(in) :: m
       real(wp), intent(in) :: half
       type(RotorInput), intent(in) :: u
       type(RotorState), intent(in) :: x
       type(Solved), intent(inout) :: e
-      real(wp), intent(out) :: res(ny)
-      real(wp) :: r(nr), chain(nr,nmode), turn(nr)
-      integer :: b, i
+      real(wp), intent(out) :: res(nz)
+      logical, intent(in) :: linearize
+      real(wp) :: r(nr+1),chain(nr+1,nmode),turn(nr+1),yaw(nr+1)
+      integer :: b,i,j,rows(nr+1)
       e%left = 0
-      res(ny) = m%rotor_inertia*e%at%accel-sum(u%torque) &
-                +dot_product(e%shaft(1,:),[x%twist,x%gen_speed,e%at%omega,u%generator])
-      e%left(ny,ny) = m%rotor_inertia+half*e%shaft(1,3)
-      do b=1,nblade
-         associate (s => e%at, jac => e%jac(:,:,b))
-            call blade_terms(m, b, s%h, s%psi, s%omega, s%accel, s%pitch(b), s%pitch_rate(b), &
-                             s%q(:,b), s%p(:,b), s%a(:,b), r, jac)
-            chain = half**2*jac(:,jq+1:jq+nmode)+half*jac(:,jp+1:jp+nmode)+jac(:,ja+1:ja+nmode)
-            turn = jac(:,jaccel)+half*jac(:,jomega)+half**2*jac(:,jpsi)
-         end associate
-         i = nmode*(b-1)
-         res(i+1:i+nmode) = r(:nmode)-u%force(:,b)
-         res(ny) = res(ny)+r(nr)
-         e%left(i+1:i+nmode,i+1:i+nmode) = chain(:nmode,:)
-         e%left(ny,i+1:i+nmode) = chain(nr,:)
-         e%left(i+1:i+nmode,ny) = turn(:nmode)
-         e%left(ny,ny) = e%left(ny,ny)+turn(nr)
-      end do
+      e%jac = 0
+      associate(s=>e%at)
+         res(ny) = m%rotor_inertia*s%accel-sum(u%torque) &
+                  +dot_product(e%shaft(1,:),[x%twist,x%gen_speed,s%omega,u%generator])+e%coupling*s%acc_y
+         e%left(ny,ny) = m%rotor_inertia+half*e%shaft(1,3)
+         res(nz) = 0
+         e%left(nz,nz) = 1
+         if (m%yaw_free) then
+            res(nz) = e%inertia*s%acc_y+e%coupling*s%accel+m%yaw_spring*(s%yaw-(x%cmd+half*s%cmd_rate)) &
+                     +m%yaw_damping*(s%rate_y-s%cmd_rate)-sum(e%air%vertical)
+            e%left(ny,nz) = e%coupling
+            e%left(nz,ny) = e%coupling
+            e%left(nz,nz) = e%inertia+half*(m%yaw_damping+half*e%bearing)
+         end if
+         do b=1,nblade
+            i = nmode*(b-1)
+            rows = [(i+j,j=1,nmode),ny,nz]
+            associate(jac=>e%jac(:,:,b))
+               r(nr+1) = 0
+               call blade_terms(m,b,s%h,s%psi,s%omega,s%accel,s%pitch(b),s%pitch_rate(b), &
+                                s%q(:,b),s%p(:,b),s%a(:,b),r(:nr),jac(:nr,:ncol))
+               if (m%yaw_free) call yaw_terms(m,s,b,r,jac,linearize)
+               chain = half**2*jac(:,jq+1:jq+nmode)+half*jac(:,jp+1:jp+nmode)+jac(:,ja+1:ja+nmode)
+               turn = jac(:,jaccel)+half*jac(:,jomega)+half**2*jac(:,jpsi)
+               yaw = jac(:,jdr)+half*jac(:,jr)
+            end associate
+            res(i+1:i+nmode) = r(:nmode)-u%force(:,b)
+            res(ny:nz) = res(ny:nz)+r(nr:)
+            e%left(rows,i+1:i+nmode) = chain
+            e%left(rows,ny) = e%left(rows,ny)+turn
+            e%left(rows,nz) = e%left(rows,nz)+yaw
+         end do
+      end associate
       if (m%prescribed) then
          e%left(ny,:) = 0
          e%left(:,ny) = 0
@@ -407,19 +629,30 @@ contains
       character(*), intent(out) :: message
       integer, parameter :: hold = 10
       type(RotorInput) :: given
-      real(wp) :: res(ny), change(ny), turned
+      real(wp) :: res(nz), change(nz), turned, axial, clock
       logical :: allowed(naero,nblade), used(naero,nblade)
       integer :: trial
       message = ''
       e%shaft = shaft_map(m,half)
       e%first = relative(m,u,x)
+      ! Only wind interpolation uses the left limit. The yaw controller uses the actual time.
+      clock = u%time
+      if (half==0 .and. clock>0) clock = max(clock-1.e-5_wp,0._wp)
+      if (m%yaw_free) then
+         ! Only the part of the shaft inertia outside the translational blade integrals remains.
+         axial = m%rotor_inertia-nblade*m%mass_moments(3)*cos(m%cone)**2
+         e%inertia = m%nacelle+m%hub_mass*(m%overhang*cos(m%tilt))**2+axial*sin(m%tilt)**2
+         e%coupling = axial*sin(m%tilt)
+         e%gain = merge(m%yaw_gain,0._wp,u%time>=m%yaw_start)
+         e%bearing = m%yaw_spring+e%gain*(m%yaw_damping+half*m%yaw_spring)
+      end if
       given = u
       allowed = .true.
       turned = 0
       do trial=1,most
-         e%at = moved(m, h, half, u, x, e%first, start%a, start%accel)
+         e%at = moved(m, h, half, u, x, e%first, start%a, start%accel, start%acc_y, e%gain)
          if (allocated(m%air)) then
-            call air_loads(m%air, u%time, e%at, start%angle, e%air, used, message, allowed)
+            call air_loads(m%air, clock, e%at, start%angle, e%air, used, message, allowed)
             if (message/='') return
             if (trial>=hold) allowed = allowed .and. used
             given%force = e%air%modal
@@ -427,30 +660,34 @@ contains
             turned = maxval(abs(e%air%angle-start%angle))
             start%angle = e%air%angle
          end if
-         call equations(m, half, given, x, e, res)
+         call equations(m, half, given, x, e, res, .false.)
          change = -solve(e%left, res)
          start%a = start%a+reshape(change(:ny-1), [nmode,nblade])
          start%accel = start%accel+change(ny)
+         start%acc_y = start%acc_y+change(nz)
          if (.not.all(ieee_is_finite(change))) exit
          if (turned<=1.e-12_wp .and. small(change)) then
-            e%at = moved(m, h, half, u, x, e%first, start%a, start%accel)
+            e%at = moved(m, h, half, u, x, e%first, start%a, start%accel, start%acc_y, e%gain)
             if (.not.allocated(m%air)) return
+            if (m%yaw_free) call equations(m, half, given, x, e, res, .true.)
             allocate(e%lin)
-            call air_loads(m%air, u%time, e%at, start%angle, e%air, used, message, allowed, e%lin)
+            call air_loads(m%air, clock, e%at, start%angle, e%air, used, message, allowed, e%lin)
             return
          end if
       end do
       message = 'equations of motion not converged'
    contains
-      ! Check blade and rotor speeds separately at midpoints, accelerations at samples.
+      ! Check blade, rotor and yaw speeds separately at midpoints, accelerations at samples.
       logical function small(c)
-         real(wp), intent(in) :: c(ny)
+         real(wp), intent(in) :: c(nz)
          if (half>0) then
             small = half*maxval(abs(c(:ny-1)))<=1.e-12_wp*(1+maxval(abs(e%at%p))) .and. &
-                    half*abs(c(ny))<=1.e-12_wp*(1+abs(e%at%omega))
+                    half*abs(c(ny))<=1.e-12_wp*(1+abs(e%at%omega)) .and. &
+                    half*abs(c(nz))<=1.e-12_wp*(1+abs(e%at%rate_y))
          else
             small = maxval(abs(c(:ny-1)))<=1.e-11_wp*(1+maxval(abs(e%at%a))) .and. &
-                    abs(c(ny))<=1.e-11_wp*(1+abs(e%at%accel))
+                    abs(c(ny))<=1.e-11_wp*(1+abs(e%at%accel)) .and. &
+                    abs(c(nz))<=1.e-11_wp*(1+abs(e%at%acc_y))
          end if
       end function
    end subroutine
@@ -467,22 +704,23 @@ contains
       type(AirLoads), intent(out) :: dair
       character(*), intent(out) :: message
       type(AirLoads) :: last
-      real(wp) :: dfirst(nmode,nblade), rhs(ny), y(ny), r(nr), z(nmode,nmode)
-      real(wp) :: torque_scale, rotor_scale, left(ny,ny)
+      real(wp) :: dfirst(nmode,nblade), rhs(nz), y(nz), r(nr+1), z(nmode,nmode)
+      real(wp) :: torque_scale, rotor_scale, yaw_scale, left(nz,nz)
       integer :: b, i, trial, stop_at
       message = ''
       z = modal(m,skew(zhat))
       do b=1,nblade
          dfirst(:,b) = dx%v(:,b)+matmul(z, du%pitch_rate(b)*x%q(:,b)+u%pitch_rate(b)*dx%q(:,b))
       end do
-      ds = moved(m, dh, half, du, dx, dfirst, 0*dfirst, 0._wp)
+      ds = moved(m, dh, half, du, dx, dfirst, 0*dfirst, 0._wp, 0._wp, e%gain)
+      rhs(nz) = e%coupling*ds%accel+e%bearing*ds%yaw+m%yaw_damping*ds%rate_y-m%yaw_spring*dx%cmd
       rhs(ny) = m%rotor_inertia*ds%accel+dot_product(e%shaft(1,:),[dx%twist,dx%gen_speed,ds%omega,du%generator])
       do b=1,nblade
          r = matmul(e%jac(:,:,b), [ds%q(:,b),ds%p(:,b),ds%a(:,b),ds%psi,ds%omega,ds%accel, &
-                                   ds%pitch(b),ds%pitch_rate(b),ds%h])
+                                   ds%pitch(b),ds%pitch_rate(b),ds%h,ds%rate_y,ds%acc_y])
          i = nmode*(b-1)
          rhs(i+1:i+nmode) = r(:nmode)
-         rhs(ny) = rhs(ny)+r(nr)
+         rhs(ny:nz) = rhs(ny:nz)+r(nr:)
       end do
       if (.not.allocated(e%lin)) then
          dair%modal = du%force
@@ -491,6 +729,11 @@ contains
       ! Scale the rotor equation like the mass-normalized modes so its large entries do not
       ! dominate pivot selection when solving for small load directions.
       left = e%left
+      yaw_scale = 1
+      if (m%yaw_free) then
+         yaw_scale = sqrt(m%nacelle)
+         left(nz,:) = left(nz,:)/yaw_scale
+      end if
       rotor_scale = 1
       if (allocated(e%lin) .and. .not.m%prescribed) then
          rotor_scale = sqrt(m%rotor_inertia)
@@ -498,10 +741,11 @@ contains
       end if
       stop_at = 0
       do trial=1,most
-         y = rhs-[reshape(dair%modal,[ny-1]),sum(dair%torque)]
+         y = rhs-[reshape(dair%modal,[ny-1]),sum(dair%torque),sum(dair%vertical)]
+         y(nz) = merge(y(nz)/yaw_scale,0._wp,m%yaw_free)
          y(ny) = merge(0._wp, y(ny)/rotor_scale, m%prescribed)
          y = -solve(left, y)
-         ds = moved(m, dh, half, du, dx, dfirst, reshape(y(:ny-1),[nmode,nblade]), y(ny))
+         ds = moved(m, dh, half, du, dx, dfirst, reshape(y(:ny-1),[nmode,nblade]), y(ny), y(nz), e%gain)
          if (.not.allocated(e%lin)) return
          last = dair
          call air_jvp(m%air, e%lin, ds, last%angle, dair, message)
@@ -510,6 +754,10 @@ contains
             if (.not.m%prescribed) then
                torque_scale = max(maxval(abs(dair%torque)), rotor_scale*maxval(abs(dair%modal)))
                if (maxval(abs(dair%torque-last%torque))>1.e-12_wp*torque_scale) cycle
+            end if
+            if (m%yaw_free) then
+               torque_scale = max(maxval(abs(dair%vertical)), yaw_scale*maxval(abs(dair%modal)))
+               if (maxval(abs(dair%vertical-last%vertical))>1.e-12_wp*torque_scale) cycle
             end if
             if (.not.(near(dair%modal,last%modal) .and. near(dair%angle,last%angle))) cycle
             if (half>0) return
@@ -542,8 +790,8 @@ contains
       character(*), intent(out) :: message
       type(RotorMotion) :: s
       type(AirLoads) :: airbar
-      real(wp) :: mu(ny), last(ny), g(ncol), z(nmode,nmode), part(4), anglebar(nstation,nblade)
-      real(wp) :: weights(ny,ny), windbar(3,naero,nblade)
+      real(wp) :: mu(nz), last(nz), g(jdr), z(nmode,nmode), part(4), anglebar(nstation,nblade)
+      real(wp) :: weights(nz,nz), windbar(3,naero,nblade), yaw_scale
       integer :: b, i, trial, stop_at
       message = ''
       z = modal(m,skew(zhat))
@@ -556,6 +804,7 @@ contains
          if (allocated(e%lin)) then
             airbar%modal = -reshape(mu(:ny-1), [nmode,nblade])
             airbar%torque = -mu(ny)
+            airbar%vertical = -mu(nz)
             call air_vjp(m%air, e%lin, airbar, s, anglebar, message, windbar)
             if (message/='') return
             s = sum_motion(s, sbar)
@@ -563,9 +812,17 @@ contains
          last = mu
          mu(:ny-1) = reshape(s%a+half*s%p+half**2*s%q, [ny-1])
          mu(ny) = merge(0._wp, s%accel+half*s%omega+half**2*s%psi, m%prescribed)
+         mu(nz) = merge(s%acc_y+half*s%rate_y+half**2*(s%yaw-e%gain*s%cmd_rate),0._wp,m%yaw_free)
          mu = -solve(weights, mu)
          if (.not.allocated(e%lin)) exit
          if (stop_at==0) then
+            if (m%yaw_free) then
+               yaw_scale = max(abs(mu(nz)), maxval(abs(mu(:ny-1)))/sqrt(m%nacelle))
+               if (abs(mu(nz)-last(nz))>1.e-12_wp*yaw_scale) then
+                  airbar%angle = anglebar
+                  cycle
+               end if
+            end if
             if (maxval(abs(mu-last))<=1.e-12_wp*maxval(abs(mu)) .and. near(anglebar,airbar%angle)) then
                stop_at = trial+extra_iterations
             end if
@@ -580,7 +837,7 @@ contains
       if (present(gradient)) call accumulate_wind(e%lin,windbar,gradient)
       do b=1,nblade
          i = nmode*(b-1)
-         g = matmul([mu(i+1:i+nmode),mu(ny)], e%jac(:,:,b))
+         g = matmul([mu(i+1:i+nmode),mu(ny),mu(nz)], e%jac(:,:,b))
          s%q(:,b) = s%q(:,b)+g(jq+1:jq+nmode)
          s%p(:,b) = s%p(:,b)+g(jp+1:jp+nmode)
          s%psi = s%psi+g(jpsi)
@@ -589,6 +846,7 @@ contains
          s%pitch(b) = s%pitch(b)+g(jpitch)
          s%pitch_rate(b) = s%pitch_rate(b)+g(jrate)
          s%h = s%h+g(jh)
+         s%rate_y = s%rate_y+g(jr)
          if (.not.allocated(e%lin)) ubar%force(:,b) = ubar%force(:,b)-mu(i+1:i+nmode)
       end do
       if (.not.allocated(e%lin)) ubar%torque = ubar%torque-mu(ny)
@@ -598,6 +856,13 @@ contains
       xbar%gen_speed = xbar%gen_speed+part(2)
       ubar%generator = ubar%generator+part(4)
 
+      if (m%yaw_free) then
+         s%accel = s%accel+e%coupling*mu(nz)
+         s%yaw = s%yaw-e%gain*s%cmd_rate+e%bearing*mu(nz)
+         xbar%yaw = xbar%yaw+s%yaw
+         xbar%rate_y = xbar%rate_y+s%rate_y+half*s%yaw+m%yaw_damping*mu(nz)
+         xbar%cmd = xbar%cmd-m%yaw_spring*mu(nz)
+      end if
       hbar = hbar+s%h
       ubar%pitch = ubar%pitch+s%pitch
       ubar%pitch_rate = ubar%pitch_rate+s%pitch_rate
@@ -621,7 +886,8 @@ contains
    pure type(RotorMotion) function sum_motion(a, b) result(c)
       type(RotorMotion), intent(in) :: a, b
       c = RotorMotion(a%psi+b%psi, a%omega+b%omega, a%accel+b%accel, a%h+b%h, a%q+b%q, a%p+b%p, a%a+b%a, &
-                 a%pitch+b%pitch, a%pitch_rate+b%pitch_rate)
+                 a%pitch+b%pitch, a%pitch_rate+b%pitch_rate, a%yaw+b%yaw, a%rate_y+b%rate_y, &
+                 a%acc_y+b%acc_y, a%cmd_rate+b%cmd_rate)
    end function
 
    ! End of the structural step whose midpoint is s, for a state and its solved midpoint or, with the
@@ -637,6 +903,9 @@ contains
       x%twist = x%twist+2*half*rates(1)
       x%gen_speed = x%gen_speed+2*half*rates(2)
       x%q = x%q+2*half*s%p
+      x%yaw = x%yaw+2*half*s%rate_y
+      x%rate_y = x%rate_y+2*half*s%acc_y
+      x%cmd = x%cmd+2*half*s%cmd_rate
       if (.not.m%prescribed) then
          x%psi = x%psi+2*half*s%omega
          x%omega = x%omega+2*half*s%accel
@@ -713,6 +982,9 @@ contains
       sbar%a = half*lambda%v
       lambda%v = 0
       part = 2*half*matmul([lambda%twist,lambda%gen_speed],e%shaft(2:3,:))
+      sbar%rate_y = 2*half*lambda%yaw
+      sbar%acc_y = 2*half*lambda%rate_y
+      sbar%cmd_rate = 2*half*lambda%cmd
       sbar%omega = part(3)
       ubar%generator = ubar%generator+part(4)
       lambda%twist = lambda%twist+part(1)
@@ -813,7 +1085,7 @@ contains
       type(Solved) :: e
       type(RotorMotion) :: ds
       type(Guess) :: start
-      call balance_motion(m, h, 0._wp, just_before(u), x, start, e, message)
+      call balance_motion(m, h, 0._wp, u, x, start, e, message)
       if (message/='') return
       air = e%air
       call motion_direction(m, 0._wp, u, x, e, dh, du, dx, ds, dair, message)
@@ -832,16 +1104,10 @@ contains
       character(*), intent(out) :: message
       type(Solved) :: e
       type(Guess) :: start
-      call balance_motion(m, h, 0._wp, just_before(u), x, start, e, message)
+      call balance_motion(m, h, 0._wp, u, x, start, e, message)
       if (message/='') return
       call reverse_motion(m, 0._wp, u, x, e, RotorMotion(), momentbar, xbar, hbar, ubar, message, gradient)
    end subroutine
-
-   pure type(RotorInput) function just_before(u) result(v)
-      type(RotorInput), intent(in) :: u
-      v = u
-      if (u%time>0) v%time = max(u%time-1.e-5_wp, 0._wp)
-   end function
 
    ! Blades at rest in the turning axes, in equilibrium with weight and centrifugal force at constant
    ! speed and pitch. Aerodynamic loads act from the first step on and do not enter. psi and Omega are
@@ -901,6 +1167,9 @@ contains
          ubar%pitch(b) = ubar%pitch(b)+g(jpitch)
          hbar = hbar+g(jh)
       end do
+      lambda%yaw = 0
+      lambda%rate_y = 0
+      lambda%cmd = 0
       lambda%omega = lambda%omega+m%gear*lambda%gen_speed
       lambda%twist = 0
       lambda%gen_speed = 0
@@ -931,6 +1200,12 @@ contains
          case (out_speed)
             y(i) = x%omega/rpm
             dy(i) = dx%omega/rpm
+         case (out_yaw)
+            y(i) = x%yaw/degree
+            dy(i) = dx%yaw/degree
+         case (out_yaw_rate)
+            y(i) = x%rate_y/degree
+            dy(i) = dx%rate_y/degree
          case (out_twist)
             y(i) = x%twist
             dy(i) = dx%twist
@@ -972,6 +1247,10 @@ contains
             lambda%psi = lambda%psi+seed(i)/degree
          case (out_speed)
             lambda%omega = lambda%omega+seed(i)/rpm
+         case (out_yaw)
+            if (m%yaw_free) lambda%yaw = lambda%yaw+seed(i)/degree
+         case (out_yaw_rate)
+            if (m%yaw_free) lambda%rate_y = lambda%rate_y+seed(i)/degree
          case (out_twist)
             lambda%twist = lambda%twist+seed(i)
          case (out_gen_speed)

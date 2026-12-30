@@ -21,16 +21,16 @@ STATIONS = (3, 49)
 NODES = (3, 19)
 BENT = (3, 3, 49)
 INPUT = {
-    "motion": dict(q=5, v=5, dv=5, omega=(), accel=(), pitch=(), pitch_rate=()),
+    "motion": dict(q=5, v=5, dv=5, omega=(), accel=(), pitch=(), pitch_rate=(), azimuth=(), rate_y=(), acc_y=()),
     "nodes": dict(position=STATIONS, velocity=STATIONS, bent=BENT, angle=49, pitch=(), azimuth=(), omega=(),
-                  pitch_rate=(), wind=NODES),
+                  pitch_rate=(), wind=NODES, yaw=(), rate_y=()),
     "loads": dict(position=STATIONS, acceleration=STATIONS, bent=BENT, angle=49, pitch=(), azimuth=(), h=(), load=NODES,
-                  q=5, omega=(), accel=(), pitch_rate=()),
+                  q=5, omega=(), accel=(), pitch_rate=(), rate_y=(), acc_y=()),
 }
 OUTPUT = {
     "motion": dict(position=STATIONS, velocity=STATIONS, acceleration=STATIONS, bent=BENT),
     "nodes": dict(position=NODES, velocity=NODES, relative=NODES, vx=19, vy=19, theta=19),
-    "loads": dict(modal=5, torque=(), rigid_torque=(), moments=STATIONS, angle=49, myl=(), physical=()),
+    "loads": dict(modal=5, torque=(), rigid_torque=(), moments=STATIONS, angle=49, myl=(), physical=(), vertical=()),
 }
 
 
@@ -141,8 +141,9 @@ def zeros(fields):
 def inputs(motion, x, azimuth, angle, wind, load, h):
     """Inputs of `nodes` and `loads` for the output of `motion` at x."""
     common = dict(position=motion["position"], bent=motion["bent"], angle=angle, pitch=x["pitch"], azimuth=azimuth)
-    return (dict(common, velocity=motion["velocity"], omega=x["omega"], pitch_rate=x["pitch_rate"], wind=wind),
-            dict(common, acceleration=motion["acceleration"], h=h, load=load,
+    return (dict(common, velocity=motion["velocity"], omega=x["omega"], pitch_rate=x["pitch_rate"], wind=wind,
+                 yaw=0., rate_y=x["rate_y"]),
+            dict(common, acceleration=motion["acceleration"], h=h, load=load, rate_y=x["rate_y"], acc_y=x["acc_y"],
                  **{k: x[k] for k in ("q", "omega", "accel", "pitch_rate")}))
 
 
@@ -190,7 +191,7 @@ def reference(probe, fst, rng):
         for b in range(3):
             azimuth = state.psi[0]+2*np.pi*b/3
             x = dict(q=state.q[0, b], v=state.v[0, b], dv=state.rate[0, b], omega=state.omega[0],
-                     accel=state.accel[0], pitch=0., pitch_rate=0.)
+                     accel=state.accel[0], pitch=0., pitch_rate=0., azimuth=azimuth, rate_y=0., acc_y=0.)
             motion = probe("motion", x)
             for key, value in zip(motion, (pos[b].T, vel[b].T, acc[b].T, bent[b].transpose(1, 2, 0))):
                 compare(errors, key, motion[key], value)
@@ -510,7 +511,7 @@ def pitched(probe, data, cases):
     return dict(motion=x, nodes=node, loads=loads)
 
 
-def shortening_energy(data, q, v, omega, pitch):
+def shortening_energy(data, q, v, omega, pitch, yaw_spin=None):
     """Direct kinetic integral in pitching axes. Also accepts complex perturbations."""
     def integral(x):
         return np.r_[0, np.cumsum((x[:-1] + x[1:]) * np.diff(data["s"]) / 2)]
@@ -519,6 +520,8 @@ def shortening_energy(data, q, v, omega, pitch):
     sigma = integral((slope**2).sum(0) / 2)
     rate = integral((slope * speed).sum(0))
     wx, wy = omega * np.cos(data["cone"]) * np.array([np.cos(pitch), np.sin(pitch)])
+    if yaw_spin is not None:
+        wx, wy = np.array([wx, wy]) + yaw_spin[:2]
     (x, y), (dx, dy) = (np.einsum("ais,i->as", data["shape"][:2], u) for u in (q, v))
     return (data["mass"] * data["weight"]) @ (sigma * (wx * dy - wy * dx) - rate * (wx * y - wy * x))
 
@@ -579,7 +582,7 @@ def derivatives(probe, cases, rng):
                 direction = dict(zeros(INPUT[op]), angle=direction["angle"])
             seed = {k: rng.normal(size=shape) for k, shape in fields.items()}
             if op == "loads":
-                for k in ("moments", "myl", "physical", "torque", "rigid_torque"):
+                for k in ("moments", "myl", "physical", "torque", "rigid_torque", "vertical"):
                     seed[k] *= 1e-6
                 seed["modal"] *= .001
             _, tangent, bar = probe.run(op, x, direction, seed)

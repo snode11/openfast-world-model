@@ -549,8 +549,12 @@ contains
          call unsupported(line,'missing shaft parameters, rebuild the model')
       case ('FASTFARM_PHYSICS_2')
          call unsupported(line,'missing edge mode 2, rebuild the model')
+      case ('FASTFARM_PHYSICS_3')
+         call unsupported(line,'missing yaw parameters, rebuild the model with build_physics.py')
+      case ('FASTFARM_PHYSICS_ADJOINT_3')
+         call unsupported(line,'missing yaw gradients, rerun adjoint with a version 4 model')
       end select
-      is_physics=trim(line)=='FASTFARM_PHYSICS_3'
+      is_physics=trim(line)=='FASTFARM_PHYSICS_4'
    end function
 
    ! Record holding a keyword and values.
@@ -583,7 +587,7 @@ contains
       real(wp), parameter :: degree=acos(-1._wp)/180
       character(48) :: parts(4+nmode)
       character(line_size) :: line
-      real(wp) :: v(3),count(1),values(sum(blade_sizes))
+      real(wp) :: v(3),yaw(7),count(1),values(sum(blade_sizes))
       logical :: computed,moment
       integer :: unit,i,j,last
       call open_read(path,unit)
@@ -604,8 +608,22 @@ contains
       if (any(v<=0)) call fail('invalid rotor constants')
       m%gear=v(1); m%efficiency=v(2); m%rotor_inertia=v(3)
       call keyed(unit,'shaft',v)
-      if (v(1)<=0 .or. v(2)<=0 .or. v(3)<0) call fail('invalid shaft constants')
+      if (v(1)<=0 .or. v(2)<0 .or. v(3)<0) call fail('invalid shaft constants')
       m%generator_inertia=v(1); m%shaft_stiffness=v(2); m%shaft_damping=v(3)
+      call record(unit,line)
+      if (index(line,'yaw free ')==1) then
+         if (.not.computed) call fail('free yaw requires blade_element loads')
+         call numbers(line(10:),yaw,.false.)
+         if (yaw(1)<=0 .or. any(yaw([2,4,5])<0)) call fail('invalid yaw parameters')
+         m%yaw_free=.true.
+         m%nacelle=yaw(1); m%hub_mass=yaw(2); m%overhang=yaw(3)
+         m%yaw_spring=yaw(4); m%yaw_damping=yaw(5)
+         m%yaw_gain=yaw(6); m%yaw_start=yaw(7)
+      else if (line/='yaw locked') then
+         call fail('expected physics record: yaw locked or yaw free with seven parameters')
+      endif
+      ! An uncoupled shaft has neither stiffness nor damping.
+      if (m%shaft_stiffness==0 .and. (.not.m%yaw_free .or. m%shaft_damping/=0)) call fail('invalid shaft constants')
       call keyed(unit,'attitude',v)
       m%tilt=v(1)*degree; m%cone=v(2)*degree; m%gravity=v(3)
       call keyed(unit,'start',v(:2))
@@ -622,6 +640,8 @@ contains
          case('velocity');     m%kind(i)=out_velocity
          case('azimuth');      m%kind(i)=out_azimuth
          case('speed');        m%kind(i)=out_speed
+         case('yaw');          m%kind(i)=out_yaw
+         case('yaw_rate');     m%kind(i)=out_yaw_rate
          case('twist');        m%kind(i)=out_twist
          case('gen_speed');    m%kind(i)=out_gen_speed
          case('power');        m%kind(i)=out_power
@@ -670,7 +690,7 @@ contains
                call vector(unit,values(j:min(j+9,last)))
             end do
          end do
-         call make_blade(values,m%tilt,m%cone,m%gravity,m%air%spin,m%air%blade,line)
+         call make_blade(values,m%tilt,m%cone,m%gravity,m%air%spin,m%air%blade,line,m%overhang,m%mass_moments)
          if (line/='') call fail(line)
       endif
       call finish_file(unit)
@@ -814,8 +834,8 @@ contains
       integer, intent(in) :: u
       type(RotorState), intent(in) :: x
       integer :: b
-      write(u,'(a)') 'FASTFARM_PHYSICS_STATE_3'
-      write(u,'(*(es24.16e3,1x))') x%psi,x%omega,x%twist,x%gen_speed
+      write(u,'(a)') 'FASTFARM_PHYSICS_STATE_4'
+      write(u,'(*(es24.16e3,1x))') x%psi,x%omega,x%twist,x%gen_speed,x%yaw,x%rate_y,x%cmd
       do b=1,nblade
          write(u,'(*(es24.16e3,1x))') x%q(:,b)
          write(u,'(*(es24.16e3,1x))') x%v(:,b)
@@ -826,7 +846,7 @@ contains
       character(*), intent(in) :: path
       type(RotorState), intent(out) :: x
       character(100) :: header
-      real(wp) :: rotor(4)
+      real(wp) :: rotor(7)
       integer :: u,b
       call open_read(path,u)
       call record(u,header)
@@ -836,12 +856,17 @@ contains
       case ('FASTFARM_PHYSICS_STATE_2')
          call unsupported(header,'missing edge mode 2, regenerate the state')
       case ('FASTFARM_PHYSICS_STATE_3')
+         call unsupported(header,'missing yaw states, regenerate the state with version 4 state mode')
+      case ('FASTFARM_PHYSICS_ADJOINT_3')
+         call unsupported(header,'missing yaw gradients, rerun adjoint with a version 4 model')
+      case ('FASTFARM_PHYSICS_STATE_4')
          continue
       case default
          call fail('invalid initial state')
       end select
       call vector(u,rotor)
       x%psi=rotor(1); x%omega=rotor(2); x%twist=rotor(3); x%gen_speed=rotor(4)
+      x%yaw=rotor(5); x%rate_y=rotor(6); x%cmd=rotor(7)
       do b=1,nblade
          call vector(u,x%q(:,b))
          call vector(u,x%v(:,b))
@@ -877,6 +902,7 @@ contains
             if (p%static) call static_start(p%m,h,dh,b,db,last,dx)
          endif
          if (.not.all(ieee_is_finite([last%twist,last%gen_speed,dx%twist,dx%gen_speed]))) call fail('nonfinite shaft state')
+         if (.not.all(ieee_is_finite([last%yaw,last%rate_y,last%cmd,dx%yaw,dx%rate_y,dx%cmd]))) call fail('nonfinite yaw state')
          if (p%m%moments) then
             call sample_loads(p%m,h,dh,sampled(p%m,p%u,i),sampled(p%m,p%du,i),last,dx,air,dair,message)
             call check_step(b%time,message)
@@ -955,7 +981,7 @@ contains
       end do
       if (.not.ieee_is_finite(gh) .or. .not.all(ieee_is_finite(gu))) call fail('nonfinite adjoint')
       if (.not.all(ieee_is_finite([lambda%psi,lambda%omega,lambda%twist,lambda%gen_speed, &
-                                  lambda%q,lambda%v]))) call fail('nonfinite state adjoint')
+                                  lambda%yaw,lambda%rate_y,lambda%cmd,lambda%q,lambda%v]))) call fail('nonfinite state adjoint')
       if (present(gradient)) then
          call open_new(gradient_path,wind_out)
          call open_new(path,out,wind_out)
@@ -964,7 +990,7 @@ contains
       else
          call open_new(path,out)
       endif
-      write(out,'(a)') 'FASTFARM_PHYSICS_ADJOINT_3'
+      write(out,'(a)') 'FASTFARM_PHYSICS_ADJOINT_4'
       write(out,'(a,1x,es24.16e3)') 'd_stiffness',gh
       write(out,'(i0)') n
       write(out,'(a)',advance='no') 'Time'
@@ -1023,6 +1049,10 @@ contains
       p%x0%psi=p%m%psi0; p%x0%omega=p%m%omega0
       if (n>=required+1) call load_physics_state(arg(required+1),p%x0)
       if (n>=required+2) call load_physics_state(arg(required+2),p%dx0)
+      if (.not.p%m%yaw_free) then
+         if (any([p%x0%yaw,p%x0%rate_y,p%x0%cmd,p%dx0%yaw,p%dx0%rate_y,p%dx0%cmd]/=0)) &
+            call fail('locked yaw requires zero yaw states and directions')
+      endif
       if (p%m%prescribed) then
          ! Azimuth may wrap at 360 deg. Interpolation needs a continuous angle, which starts on the
          ! turn of the initial state.

@@ -8,11 +8,11 @@ module FAST_Farm_WorldModel_Blade
    use, intrinsic :: ieee_arithmetic, only: finite => ieee_is_finite
    implicit none
    private
-   integer, parameter :: ns=49, nn=19, nm=5, ne=nm+1, nx=3*nm+4
+   integer, parameter :: ns=49, nn=19, nm=5, ne=nm+1, nx=3*nm+4, nmove=nx+3
    real(wp), parameter :: z(3)=[0._wp,0._wp,1._wp], eye(3,3)=reshape( &
       [1._wp,0._wp,0._wp, 0._wp,1._wp,0._wp, 0._wp,0._wp,1._wp],[3,3])
    real(wp), parameter :: quarter(2,2)=reshape([0._wp,1._wp,-1._wp,0._wp],[2,2])
-   public :: shortening_terms
+   public :: shortening_terms, vertical_shortening, yaw_geometry, rotate
    public :: BladeModel, blade_sizes, make_blade, MotionInput, MotionOutput, NodeInput, NodeOutput, LoadInput, LoadOutput
    public :: MotionLinearization, NodeLinearization, LoadLinearization
    public :: motion, motion_jvp, motion_vjp, node_positions, nodes, nodes_jvp, nodes_vjp, loads, loads_jvp, loads_vjp
@@ -25,6 +25,7 @@ module FAST_Farm_WorldModel_Blade
 
    type BladeModel
       private
+      real(wp) :: overhang=0
       real(wp) :: hub, tilt, cone, gravity, apex(3), spin(nm,nm)
       real(wp) :: s(ns), weight(ns), mass(ns), principal(ns), rigidity(3,ns)
       integer :: zone(ns)
@@ -46,6 +47,7 @@ module FAST_Farm_WorldModel_Blade
    type MotionInput
       ! Flap 1, edge 1, flap 2, flap 3, edge 2. dv is the time derivative of v.
       real(wp) :: q(nm)=0, v(nm)=0, dv(nm)=0, omega=0, accel=0, pitch=0, pitch_rate=0
+      real(wp) :: azimuth=0, rate_y=0, acc_y=0
    end type
    type MotionOutput
       real(wp) :: position(3,ns)=0, velocity(3,ns)=0, acceleration(3,ns)=0, bent(3,3,ns)=0
@@ -58,6 +60,7 @@ module FAST_Farm_WorldModel_Blade
    type NodeInput
       real(wp) :: position(3,ns)=0, velocity(3,ns)=0, bent(3,3,ns)=0, angle(ns)=0
       real(wp) :: pitch=0, azimuth=0, omega=0, pitch_rate=0, wind(3,nn)=0
+      real(wp) :: yaw=0, rate_y=0
    end type
    type NodeOutput
       real(wp) :: position(3,nn)=0, velocity(3,nn)=0, relative(3,nn)=0, vx(nn)=0, vy(nn)=0, theta(nn)=0
@@ -65,10 +68,10 @@ module FAST_Farm_WorldModel_Blade
    type NodeLinearization
       private
       real(wp) :: frame(3,3), rotation(3,3), slope(11,ns), normal(3,nn), tilt(nn)
-      real(wp) :: dposition(3,nn,2), dvelocity(3,nn,2), dflow(3,nn)
+      real(wp) :: dposition(3,nn,3), dvelocity(3,nn,3), dflow(3,nn), yaw_flow(3,nn)
       ! Offsets of the aerodynamic centers with their partials in bent, angle and pitch, and the angular
-      ! velocity of the root axes with its partials in omega, pitch and pitch_rate.
-      real(wp) :: center(3,ns), dcenter(3,11,ns), spin(3), dspin(3,3)
+      ! velocity of the root axes with its partials in omega, pitch, pitch rate, azimuth and yaw rate.
+      real(wp) :: center(3,ns), dcenter(3,11,ns), spin(3), dspin(3,5)
       logical :: valid=.false.
    end type
 
@@ -77,25 +80,27 @@ module FAST_Farm_WorldModel_Blade
       real(wp) :: position(3,ns)=0, acceleration(3,ns)=0, bent(3,3,ns)=0, angle(ns)=0
       real(wp) :: pitch=0, azimuth=0, h=0, load(3,nn)=0
       real(wp) :: q(nm)=0, omega=0, accel=0, pitch_rate=0
+      real(wp) :: rate_y=0, acc_y=0
    end type
    ! moments, the static torsion and `physical` come from the loads outboard of each station. `myl` is
    ! the same component of the moment that BeamDyn reports, see node_levers.
    type LoadOutput
-      real(wp) :: modal(nm)=0, torque=0, rigid_torque=0, moments(3,ns)=0, angle(ns)=0, myl=0, physical=0
+      real(wp) :: modal(nm)=0, torque=0, rigid_torque=0, moments(3,ns)=0, angle(ns)=0, myl=0, physical=0, vertical=0
    end type
    type Section
       ! Columns of the local derivatives: bent (column major), angle, pitch, three densities.
       real(wp) :: axes(3,3), da(9,11), wrench(6,14), rigid(14)
       real(wp) :: force(3), total(3), position(3), outer(3), moment(3), axis(3), dtorque
       real(wp) :: compliance(3,3), dh(3), turn(3,3), dturn(9,3), dangle(10)
-      ! Partials of the inertia couple in bent, angle, pitch, omega, accel and pitch_rate.
-      real(wp) :: gyro(3,14)
+      ! Inertia couple partials in bent, angle and the seven rigid motion inputs of root_rates.
+      real(wp) :: gyro(3,17)
       ! Turn of the section about its tangent, with its partials in bent, angle and pitch.
       real(wp) :: spin, dspin(11)
    end type
    type LoadLinearization
       private
       type(Section), allocatable :: station(:)
+      real(wp) :: up(3), arm_y(3), dvertical(2)
       real(wp) :: dg(3,2), inverse(nm,nm), drift(nm), my(3)
       real(wp) :: lever(ne,ns), carry(ns), arm(3,ne), push(3,ne), reported(3)
       ! Torsion drive per axial force of a section. Of bow_loads: the stiffness, the partial of the modal
@@ -107,7 +112,9 @@ contains
    ! Model from the values of its arrays, one after the other with the lengths blade_sizes. The
    ! attitude of the rotor, gravity and spin, the modal matrix of phi_i . (z cross phi_j), belong to
    ! the rotor equations and come from there.
-   subroutine make_blade(values,tilt,cone,gravity,spin,m,message)
+   subroutine make_blade(values,tilt,cone,gravity,spin,m,message,overhang,moments)
+      real(wp), optional, intent(in) :: overhang
+      real(wp), optional, intent(out) :: moments(3)
       real(wp), intent(in) :: values(:), tilt, cone, gravity, spin(nm,nm)
       type(BladeModel), intent(out) :: m
       character(*), intent(out) :: message
@@ -152,6 +159,12 @@ contains
       do part=1,ns
          if (.not.(nonnegative(m%rotary(:,:,part)).and.nonnegative(m%bending(:,:,part)))) return
       end do
+      if (present(overhang)) m%overhang = overhang
+      if (present(moments)) then
+         do part=0,2
+            moments(part+1) = sum(m%weight*m%mass*(m%hub+m%s)**part)
+         end do
+      end if
       m%zone = nint(zone)
       call shortening_tensor(m)
       m%ready = .true.
@@ -308,34 +321,102 @@ contains
       df = matmul(skew(a),f)
    end subroutine
 
+   ! Vertical direction and hub velocity per unit yaw rate in the pitched root frame.
+   subroutine yaw_geometry(m,psi,beta,up,arm)
+      type(BladeModel), intent(in) :: m
+      real(wp), intent(in) :: psi,beta
+      real(wp), intent(out) :: up(3),arm(3)
+      real(wp) :: f(3,3),df(3,3)
+      call frame(m,psi,f,df)
+      up = matmul(rotate(beta),f(3,:))
+      arm = m%overhang*matmul(skew(up),shaft(m,beta))
+   end subroutine
+
+   pure subroutine vertical_shortening(m,q,t,at,jt)
+      type(BladeModel), intent(in) :: m
+      real(wp), intent(in) :: q(nm),t(3)
+      real(wp), intent(out) :: at(nm),jt(nm,nm)
+      integer :: i
+      jt = 0
+      do i=1,nm
+         jt = jt+q(i)*(t(1)*m%shortening(:,:,i,1)+t(2)*m%shortening(:,:,i,2))
+      end do
+      at = matmul(jt,q)/2
+   end subroutine
+
+   ! Angular velocity and acceleration with partials in beta, Omega, Omega', beta', psi, y', y''.
+   subroutine root_rates(m,beta,omega,accel,rate,psi,r,dr,w,dw,up,arm,hub,dhub)
+      type(BladeModel), intent(in) :: m
+      real(wp), intent(in) :: beta,omega,accel,rate,psi,r,dr
+      real(wp), intent(out) :: w(3,2),dw(3,2,7),up(3),arm(3)
+      real(wp), optional, intent(out) :: hub(3,2),dhub(3,2,7)
+      real(wp) :: a(3),b(3),spin(3),du(3,7),da(3,7),cross(3,3)
+      integer :: k
+      call yaw_geometry(m,psi,beta,up,arm)
+      a = shaft(m,beta)
+      b = matmul(skew(z),a)
+      spin = omega*a-rate*z
+      cross = skew(up)
+      w(:,1) = spin+r*up
+      w(:,2) = accel*a+omega*rate*b+dr*up+r*matmul(cross,spin)
+      du = 0
+      du(:,1) = matmul(skew(z),up)
+      du(:,5) = -matmul(skew(a),up)
+      dw = 0
+      dw(:,1,1) = omega*b
+      dw(:,2,1) = accel*b+omega*rate*matmul(skew(z),b)
+      dw(:,1,2) = a
+      dw(:,2,2) = rate*b
+      dw(:,2,3) = a
+      dw(:,1,4) = -z
+      dw(:,2,4) = omega*b
+      do k=1,7
+         dw(:,2,k) = dw(:,2,k)+dr*du(:,k)+r*(matmul(skew(du(:,k)),spin)+matmul(cross,dw(:,1,k)))
+         dw(:,1,k) = dw(:,1,k)+r*du(:,k)
+      end do
+      dw(:,1,6) = up
+      dw(:,2,6) = matmul(cross,spin)
+      dw(:,2,7) = up
+      if (.not.present(hub)) return
+      hub(:,1) = r*arm
+      hub(:,2) = dr*arm+r*r*matmul(cross,arm)
+      da = 0
+      da(:,1) = matmul(skew(z),arm)
+      da(:,5) = -matmul(skew(a),arm)
+      dhub(:,1,:) = r*da
+      dhub(:,1,6) = arm
+      dhub(:,2,:) = dr*da+r*r*(matmul(cross,da)-matmul(skew(arm),du))
+      dhub(:,2,6) = 2*r*matmul(cross,arm)
+      dhub(:,2,7) = arm
+   end subroutine
+
    ! The pitch rate is constant inside a driver interval. As in Physics,
    ! q' = v + rate*spin*q and q'' = dv + rate*spin*q'. The actual root frame
-   ! rotates at omega*a - rate*z. Combining both terms retains the modal projection.
+   ! rotates at omega*a - rate*z + yaw rate times up. Combining both terms retains the modal projection.
    subroutine motion(m,x,y,message,lin)
       type(BladeModel), intent(in) :: m
       type(MotionInput), intent(in) :: x
       type(MotionOutput), intent(out) :: y
       character(*), intent(out) :: message
       type(MotionLinearization), optional, intent(out) :: lin
-      real(wp) :: u(nm,3), a(3), b(3), w(3,3), alpha(3,3), centrifugal(3,3)
+      real(wp) :: u(nm,3), up(3), arm(3), w(3,3), centrifugal(3,3)
+      real(wp) :: rates(3,2), drates(3,2,7), hub(3,2), dhub(3,2,7), rigid(7), shifts(3,2)
       real(wp) :: r(3,3), slopes(2,3), density(3), last(3), shortening(3), t(3), k, step
-      real(wp) :: du(nm,3), da(3), dw(3,3), dalpha(3,3), dr(3,3), ds(2,3), dd(3), dt(3), db(3,3)
-      real(wp) :: previous(3,nx), integral(3,nx), seed(nx), rate, omega, accel, beta
+      real(wp) :: du(nm,3), dw(3,3), dalpha(3,3), dr(3,3), ds(2,3), dd(3), dt(3), db(3,3)
+      real(wp) :: previous(3,nmove), integral(3,nmove), seed(nmove), rate
       integer :: j, i
       message = 'invalid blade motion input'
-      if (.not.m%ready.or..not.all(finite([x%q,x%v,x%dv,x%omega,x%accel,x%pitch,x%pitch_rate]))) return
+      if (.not.m%ready.or..not.all(finite([x%q,x%v,x%dv,x%omega,x%accel,x%pitch,x%pitch_rate,x%azimuth,x%rate_y,x%acc_y]))) return
       u(:,1) = x%q
       u(:,2) = x%v+x%pitch_rate*matmul(m%spin,x%q)
       u(:,3) = x%dv+x%pitch_rate*matmul(m%spin,u(:,2))
-      a = shaft(m,x%pitch)
-      b = matmul(skew(z),a)
-      w = skew(x%omega*a-x%pitch_rate*z)
-      alpha = skew(x%accel*a+x%omega*x%pitch_rate*b)
-      centrifugal = alpha+matmul(w,w)
+      call root_rates(m,x%pitch,x%omega,x%accel,x%pitch_rate,x%azimuth,x%rate_y,x%acc_y,rates,drates,up,arm,hub,dhub)
+      w = skew(rates(:,1))
+      centrifugal = skew(rates(:,2))+matmul(w,w)
       last = 0
       shortening = 0
       if (present(lin)) then
-         allocate(lin%jac(18,nx,ns))
+         allocate(lin%jac(18,nmove,ns))
          previous = 0
          integral = 0
       end if
@@ -350,8 +431,8 @@ contains
          r(3,:) = r(3,:)-shortening
          r(3,1) = r(3,1)+m%hub+m%s(j)
          y%position(:,j) = r(:,1)
-         y%velocity(:,j) = r(:,2)+matmul(w,r(:,1))
-         y%acceleration(:,j) = r(:,3)+2*matmul(w,r(:,2))+matmul(centrifugal,r(:,1))
+         y%velocity(:,j) = r(:,2)+matmul(w,r(:,1))+hub(:,1)
+         y%acceleration(:,j) = r(:,3)+2*matmul(w,r(:,2))+matmul(centrifugal,r(:,1))+hub(:,2)
          t = -matmul(skew(z),matmul(m%rotation(:,:,j),x%q))
          if (sum(t(:2)**2)>=1) then
             message = 'blade tangent outside bending domain'
@@ -365,21 +446,18 @@ contains
          y%bent(:,3,j) = t
          y%bent(3,:2,j) = -t(:2)
          if (.not.present(lin)) cycle
-         ! Only 19 independent coordinates drive the entire span.
-         do i=1,nx
+         do i=1,nmove
             seed = 0
             seed(i) = 1
-            omega = seed(nx-3)
-            accel = seed(nx-2)
-            beta = seed(nx-1)
+            rigid = seed([nx-1,nx-3,nx-2,nx,nx+1,nx+2,nx+3])
             rate = seed(nx)
             du(:,1) = seed(:nm)
             du(:,2) = seed(nm+1:2*nm)+matmul(m%spin,rate*x%q+x%pitch_rate*du(:,1))
             du(:,3) = seed(2*nm+1:3*nm)+matmul(m%spin,rate*u(:,2)+x%pitch_rate*du(:,2))
-            da = beta*b
-            dw = skew(omega*a+x%omega*da-rate*z)
-            dalpha = skew(accel*a+x%accel*da+(omega*x%pitch_rate+x%omega*rate)*b &
-                     +x%omega*x%pitch_rate*matmul(skew(z),da))
+            dw = skew(matmul(drates(:,1,:),rigid))
+            dalpha = skew(matmul(drates(:,2,:),rigid))
+            shifts(:,1) = matmul(dhub(:,1,:),rigid)
+            shifts(:,2) = matmul(dhub(:,2,:),rigid)
             ds = matmul(m%slope(:,:,j),du)
             dd = [sum(slopes(:,1)*ds(:,1)),sum(slopes(:,1)*ds(:,2)+slopes(:,2)*ds(:,1)), &
                   sum(2*slopes(:,2)*ds(:,2)+slopes(:,1)*ds(:,3)+slopes(:,3)*ds(:,1))]
@@ -393,9 +471,9 @@ contains
                          +k*dt(3)*(eye(:2,:2)-y%bent(:2,:2,j))
             db(:,3) = dt
             db(3,:2) = -dt(:2)
-            lin%jac(:,i,j) = [dr(:,1), dr(:,2)+matmul(w,dr(:,1))+matmul(dw,r(:,1)), &
+            lin%jac(:,i,j) = [dr(:,1), dr(:,2)+matmul(w,dr(:,1))+matmul(dw,r(:,1))+shifts(:,1), &
                dr(:,3)+2*(matmul(w,dr(:,2))+matmul(dw,r(:,2)))+matmul(centrifugal,dr(:,1)) &
-               +matmul(dalpha+matmul(dw,w)+matmul(w,dw),r(:,1)),flat(db)]
+               +matmul(dalpha+matmul(dw,w)+matmul(w,dw),r(:,1))+shifts(:,2),flat(db)]
          end do
       end do
       message = ''
@@ -406,10 +484,10 @@ contains
       type(MotionInput), intent(in) :: x
       type(MotionOutput), intent(out) :: y
       character(*), intent(out) :: message
-      real(wp) :: d(nx), out(18)
+      real(wp) :: d(nmove), out(18)
       integer :: j
       message = 'invalid motion tangent'
-      d = [x%q,x%v,x%dv,x%omega,x%accel,x%pitch,x%pitch_rate]
+      d = [x%q,x%v,x%dv,x%omega,x%accel,x%pitch,x%pitch_rate,x%azimuth,x%rate_y,x%acc_y]
       if (.not.allocated(lin%jac).or..not.all(finite(d))) return
       do j=1,ns
          out = matmul(lin%jac(:,:,j),d)
@@ -426,7 +504,7 @@ contains
       type(MotionOutput), intent(in) :: y
       type(MotionInput), intent(out) :: x
       character(*), intent(out) :: message
-      real(wp) :: d(nx)
+      real(wp) :: d(nmove)
       integer :: j
       message = 'invalid motion adjoint'
       if (.not.allocated(lin%jac)) return
@@ -435,7 +513,8 @@ contains
          d = d+matmul([y%position(:,j),y%velocity(:,j),y%acceleration(:,j),flat(y%bent(:,:,j))],lin%jac(:,:,j))
       end do
       if (.not.all(finite(d))) return
-      x = MotionInput(d(:nm),d(nm+1:2*nm),d(2*nm+1:3*nm),d(nx-3),d(nx-2),d(nx-1),d(nx))
+      x = MotionInput(d(:nm),d(nm+1:2*nm),d(2*nm+1:3*nm),d(nx-3),d(nx-2),d(nx-1),d(nx), &
+                      d(nx+1),d(nx+2),d(nx+3))
       message = ''
    end subroutine
 
@@ -527,9 +606,11 @@ contains
       character(*), intent(out) :: message
       type(NodeLinearization), optional, intent(inout) :: lin
       real(wp) :: axes(3,3), da(9,11), spin(3), center(3), axis(3), turn, dturn(11)
+      real(wp) :: up(3),arm(3)
       integer :: j, k
+      call yaw_geometry(m,x%azimuth,x%pitch,up,arm)
       axis = shaft(m,x%pitch)
-      spin = x%omega*axis-x%pitch_rate*z
+      spin = x%omega*axis-x%pitch_rate*z+x%rate_y*up
       do j=1,ns
          if (present(lin)) then
             call geometry(x%bent(:,:,j),x%angle(j),x%pitch,axes,slope(j),turn,message,da,lin%slope(:,j),dturn)
@@ -549,7 +630,9 @@ contains
       if (.not.present(lin)) return
       lin%spin = spin
       lin%dspin(:,1) = axis
-      lin%dspin(:,2) = x%omega*matmul(skew(z),axis)
+      lin%dspin(:,2) = matmul(skew(z),spin)
+      lin%dspin(:,4) = -x%rate_y*matmul(skew(axis),up)
+      lin%dspin(:,5) = up
       lin%dspin(:,3) = -z
    end subroutine
 
@@ -564,9 +647,10 @@ contains
       call centers(m,x,position,velocity,slope,message)
       if (message/='') return
       call frame(m,x%azimuth,f,df)
+      f = matmul(rotate(x%yaw),f)
       place = matmul(matmul(f,rotate(-x%pitch)),matmul(position,transpose(m%inward)))
       do j=1,nn
-         place(:,j) = place(:,j)+m%apex
+         place(:,j) = place(:,j)+matmul(rotate(x%yaw),m%apex)
       end do
    end subroutine
 
@@ -581,17 +665,18 @@ contains
       real(wp) :: position(3,ns), velocity(3,ns), pos(3,nn), vel(3,nn), flow(3,nn), dir(3,3)
       integer :: j
       message = 'invalid node input'
-      if (.not.m%ready.or..not.all(finite([x%angle,x%pitch,x%azimuth,x%omega,x%pitch_rate]))) return
+      if (.not.m%ready.or..not.all(finite([x%angle,x%pitch,x%azimuth,x%omega,x%pitch_rate,x%yaw,x%rate_y]))) return
       if (.not.(all(finite(x%position)).and.all(finite(x%velocity)).and.all(finite(x%bent)).and.all(finite(x%wind)))) return
       call centers(m,x,position,velocity,slope,message,lin)
       if (message/='') return
       call frame(m,x%azimuth,f,df)
+      f = matmul(rotate(x%yaw),f)
       rotation = matmul(f,rotate(-x%pitch))
       pos = matmul(position,transpose(m%inward))
       vel = matmul(velocity,transpose(m%inward))
       y%position = matmul(rotation,pos)
       do j=1,nn
-         y%position(:,j) = y%position(:,j)+m%apex
+         y%position(:,j) = y%position(:,j)+matmul(rotate(x%yaw),m%apex)
       end do
       y%velocity = matmul(rotation,vel)
       y%relative = x%wind-y%velocity
@@ -606,6 +691,10 @@ contains
       dir = -matmul(rotation,skew(z))
       lin%dposition(:,:,1) = matmul(dir,pos)
       lin%dvelocity(:,:,1) = matmul(dir,vel)
+      lin%dposition(:,:,3) = matmul(skew(z),y%position)
+      lin%dvelocity(:,:,3) = matmul(skew(z),y%velocity)
+      lin%yaw_flow = matmul(transpose(matmul(skew(z),f)),y%relative)
+      df = matmul(rotate(x%yaw),df)
       dir = matmul(df,rotate(-x%pitch))
       lin%dposition(:,:,2) = matmul(dir,pos)
       lin%dvelocity(:,:,2) = matmul(dir,vel)
@@ -630,7 +719,7 @@ contains
       integer :: j
       message = 'invalid node tangent'
       if (.not.lin%valid.or..not.m%ready) return
-      turn = skew(matmul(lin%dspin,[x%omega,x%pitch,x%pitch_rate]))
+      turn = skew(matmul(lin%dspin,[x%omega,x%pitch,x%pitch_rate,x%azimuth,x%rate_y]))
       do j=1,ns
          d = [flat(x%bent(:,:,j)),x%angle(j),x%pitch]
          slope(j) = dot_product(lin%slope(:,j),d)
@@ -639,16 +728,16 @@ contains
          velocity(:,j) = x%velocity(:,j)+matmul(skew(lin%spin),center)+matmul(turn,lin%center(:,j))
       end do
       y%position = matmul(lin%rotation,matmul(position,transpose(m%inward))) &
-                  +x%pitch*lin%dposition(:,:,1)+x%azimuth*lin%dposition(:,:,2)
+                  +x%pitch*lin%dposition(:,:,1)+x%azimuth*lin%dposition(:,:,2)+x%yaw*lin%dposition(:,:,3)
       y%velocity = matmul(lin%rotation,matmul(velocity,transpose(m%inward))) &
-                  +x%pitch*lin%dvelocity(:,:,1)+x%azimuth*lin%dvelocity(:,:,2)
+                  +x%pitch*lin%dvelocity(:,:,1)+x%azimuth*lin%dvelocity(:,:,2)+x%yaw*lin%dvelocity(:,:,3)
       y%relative = x%wind-y%velocity
       if (present(gradient)) then
          do j=1,nn
             y%relative(:,j) = y%relative(:,j)+matmul(gradient(:,:,j),y%position(:,j))
          end do
       end if
-      flow = matmul(transpose(lin%frame),y%relative)+x%azimuth*lin%dflow
+      flow = matmul(transpose(lin%frame),y%relative)+x%azimuth*lin%dflow+x%yaw*lin%yaw_flow
       y%vx = sum(lin%normal*flow,1)+lin%tilt*matmul(m%inward,slope)
       y%vy = flow(2,:)
       y%theta = x%pitch-matmul(m%inward,x%angle)
@@ -662,7 +751,7 @@ contains
       type(NodeInput), intent(out) :: x
       character(*), intent(out) :: message
       real(wp), optional, intent(in) :: gradient(3,3,nn)
-      real(wp) :: flow(3,nn), vel(3,nn), place(3,nn), slope(ns), d(2), local(11), turn(3), drive(3)
+      real(wp) :: flow(3,nn), vel(3,nn), place(3,nn), slope(ns), d(3), local(11), turn(3), drive(5)
       integer :: j
       message = 'invalid node adjoint'
       if (.not.lin%valid.or..not.m%ready) return
@@ -680,7 +769,7 @@ contains
       end if
       x%position = matmul(transpose(lin%rotation),matmul(place,m%inward))
       x%velocity = matmul(transpose(lin%rotation),matmul(vel,m%inward))
-      do j=1,2
+      do j=1,3
          d(j) = sum(place*lin%dposition(:,:,j))+sum(vel*lin%dvelocity(:,:,j))
       end do
       slope = matmul(y%vx*lin%tilt,m%inward)
@@ -699,8 +788,10 @@ contains
       x%omega = drive(1)
       x%pitch = x%pitch+drive(2)
       x%pitch_rate = drive(3)
-      x%azimuth = d(2)+sum(flow*lin%dflow)
-      if (all(finite([x%pitch,x%azimuth,x%omega,x%pitch_rate]))) message = ''
+      x%azimuth = d(2)+sum(flow*lin%dflow)+drive(4)
+      x%rate_y = drive(5)
+      x%yaw = d(3)+sum(flow*lin%yaw_flow)
+      if (all(finite([x%pitch,x%azimuth,x%omega,x%pitch_rate,x%yaw,x%rate_y]))) message = ''
    end subroutine
 
    subroutine wrench(m,j,x,density,full,p,force,couple,rigid,message)
@@ -762,10 +853,10 @@ contains
    end subroutine
 
    ! Inertia couple per length of a section that turns with the root axes, -(J*a + w x J*w). rates holds
-   ! w and a, drates their partials in pitch, omega, accel and pitch_rate. The rates of the elastic
+   ! w and a, drates their partials from root_rates. The rates of the elastic
    ! rotations are left out, because the torsion is static.
    subroutine inertia_couple(rotary,rates,drates,full,p,couple)
-      real(wp), intent(in) :: rotary(3,3), rates(3,2), drates(3,2,4)
+      real(wp), intent(in) :: rotary(3,3), rates(3,2), drates(3,2,7)
       logical, intent(in) :: full
       type(Section), intent(inout) :: p
       real(wp), intent(out) :: couple(3)
@@ -781,7 +872,7 @@ contains
          p%gyro(:,k) = -matmul(part,rates(:,2))-matmul(w,matmul(part,rates(:,1)))
       end do
       p%gyro(:,12:) = 0
-      do k=1,4
+      do k=1,7
          p%gyro(:,10+k) = p%gyro(:,10+k)-matmul(inertia,drates(:,2,k)) &
             -matmul(skew(drates(:,1,k)),matmul(inertia,rates(:,1)))-matmul(w,matmul(inertia,drates(:,1,k)))
       end do
@@ -1009,10 +1100,11 @@ contains
       type(LoadLinearization), pointer :: work
       real(wp) :: f(3,3), df(3,3), g(3), density(3,ns), force(3), couple(3), rigid
       real(wp) :: total(3,ns), first(3,ns), outboard(3,ns), couples(3,ns), aero(3)
-      real(wp) :: air(3,ns), rates(3,2), drates(3,2,4), a(3), b(3), turning(3)
+      real(wp) :: air(3,ns), rates(3,2), drates(3,2,7), turning(3), du(3,2), da(3,2)
       integer :: j
       message = 'invalid blade load input'
-      if (.not.m%ready.or..not.all(finite([x%pitch,x%azimuth,x%h,x%angle,x%q,x%omega,x%accel,x%pitch_rate]))) return
+      if (.not.m%ready.or..not.all(finite([x%pitch,x%azimuth,x%h,x%angle,x%q, &
+                                      x%omega,x%accel,x%pitch_rate,x%rate_y,x%acc_y]))) return
       if (.not.(all(finite(x%position)).and.all(finite(x%acceleration)).and.all(finite(x%bent)).and.all(finite(x%load)))) return
       if (station<1.or.station>ns.or.x%h<=-1) return
       work => own
@@ -1022,18 +1114,12 @@ contains
       g = -m%gravity*matmul(rotate(x%pitch),f(3,:))
       work%dg(:,1) = matmul(skew(z),g)
       work%dg(:,2) = -m%gravity*matmul(rotate(x%pitch),df(3,:))
-      a = shaft(m,x%pitch)
-      b = matmul(skew(z),a)
-      rates(:,1) = x%omega*a-x%pitch_rate*z
-      rates(:,2) = x%accel*a+x%omega*x%pitch_rate*b
-      drates(:,1,1) = x%omega*b
-      drates(:,2,1) = x%accel*b+x%omega*x%pitch_rate*matmul(skew(z),b)
-      drates(:,1,2) = a
-      drates(:,2,2) = x%pitch_rate*b
-      drates(:,1,3) = 0
-      drates(:,2,3) = a
-      drates(:,1,4) = -z
-      drates(:,2,4) = x%omega*b
+      call root_rates(m,x%pitch,x%omega,x%accel,x%pitch_rate,x%azimuth,x%rate_y,x%acc_y,rates,drates,work%up,work%arm_y)
+      du(:,1) = matmul(skew(z),work%up)
+      du(:,2) = -matmul(skew(shaft(m,x%pitch)),work%up)
+      da(:,1) = matmul(skew(z),work%arm_y)
+      da(:,2) = -matmul(skew(shaft(m,x%pitch)),work%arm_y)
+      work%dvertical = 0
       density = matmul(x%load,transpose(m%outward))
       do j=1,ns
          associate(p=>work%station(j))
@@ -1042,6 +1128,8 @@ contains
             y%modal = y%modal+m%weight(j)*(matmul(force,m%shape(:,:,j))+matmul(couple,m%rotation(:,:,j)))
             aero = matmul(skew(p%position),force)+couple
             y%torque = y%torque+m%weight(j)*dot_product(p%axis,aero)
+            y%vertical = y%vertical+m%weight(j)*(dot_product(work%up,aero)+dot_product(work%arm_y,force))
+            if (present(lin)) work%dvertical = work%dvertical+m%weight(j)*(matmul(aero,du)+matmul(force,da))
             y%rigid_torque = y%rigid_torque+m%weight(j)*rigid
             air(:,j) = force
             total(:,j) = force+m%mass(j)*(g-x%acceleration(:,j))
@@ -1090,6 +1178,7 @@ contains
       integer :: j
       message = 'invalid load tangent'
       if (.not.m%ready.or.lin%index==0) return
+      y%vertical = dot_product(lin%dvertical,[x%pitch,x%azimuth])
       g = matmul(lin%dg,[x%pitch,x%azimuth])
       density = matmul(x%load,transpose(m%outward))
       do j=1,ns
@@ -1103,10 +1192,11 @@ contains
                              +lin%spun(:,j)*dot_product(p%dspin,d(:11))
             aero = matmul(skew(dr),p%force)+matmul(skew(p%position),force)+couple
             y%torque = y%torque+m%weight(j)*(dot_product(p%axis,aero)+p%dtorque*x%pitch)
+            y%vertical = y%vertical+m%weight(j)*(dot_product(lin%up,aero)+dot_product(lin%arm_y,force))
             y%rigid_torque = y%rigid_torque+m%weight(j)*dot_product(p%rigid,d)
             air(:,j) = force
             total(:,j) = force+m%mass(j)*(g-x%acceleration(:,j))
-            couples(:,j) = couple+matmul(p%gyro,[d(:11),x%omega,x%accel,x%pitch_rate])
+            couples(:,j) = couple+matmul(p%gyro,[d(:11),x%omega,x%accel,x%pitch_rate,x%azimuth,x%rate_y,x%acc_y])
             first(:,j) = matmul(skew(dr),p%total)+matmul(skew(p%position),total(:,j))+couples(:,j)
          end associate
       end do
@@ -1142,7 +1232,8 @@ contains
             y%angle(j) = y%angle(j)+dot_product(p%dangle,[flat(r),x%pitch])-plain
          end associate
       end do
-      if (all(finite([y%modal,y%angle,y%torque,y%rigid_torque,y%myl,y%physical])).and.all(finite(y%moments))) message = ''
+      if (all(finite([y%modal,y%angle,y%torque,y%rigid_torque,y%myl,y%physical,y%vertical])) &
+          .and.all(finite(y%moments))) message = ''
    end subroutine
 
    subroutine loads_vjp(m,lin,y,x,message)
@@ -1153,11 +1244,12 @@ contains
       character(*), intent(out) :: message
       real(wp) :: curv(3,ns), local(3,ns), drive(nm), r(3,3), step(3), plain, axes(3,3)
       real(wp) :: moment(3,ns), outboard(3,ns), first(3,ns), total(3,ns), density(3,ns)
-      real(wp) :: aero(3), force(3), couple(3), g(3), d(14), reported(3), air(3,ns), axial(ns), turning(14)
+      real(wp) :: aero(3), force(3), couple(3), g(3), d(14), reported(3), air(3,ns), axial(ns), turning(17)
       integer :: j
       message = 'invalid load adjoint'
       if (.not.m%ready.or.lin%index==0) return
-      if (.not.all(finite([y%modal,y%angle,y%torque,y%rigid_torque,y%myl,y%physical])).or..not.all(finite(y%moments))) return
+      if (.not.all(finite([y%modal,y%angle,y%torque,y%rigid_torque,y%myl,y%physical,y%vertical])) &
+          .or..not.all(finite(y%moments))) return
       curv = 0
       r = 0
       plain = 0
@@ -1202,12 +1294,13 @@ contains
       g = 0
       do j=1,ns
          associate(p=>lin%station(j))
-            aero = m%weight(j)*y%torque*p%axis
+            aero = m%weight(j)*(y%torque*p%axis+y%vertical*lin%up)
             x%position(:,j) = x%position(:,j)+matmul(skew(p%total),first(:,j))+matmul(skew(p%force),aero)
             total(:,j) = total(:,j)-matmul(skew(p%position),first(:,j))
             x%acceleration(:,j) = -m%mass(j)*total(:,j)
             g = g-x%acceleration(:,j)
             force = air(:,j)+total(:,j)-matmul(skew(p%position),aero)+m%weight(j)*matmul(m%shape(:,:,j),y%modal)
+            force = force+m%weight(j)*y%vertical*lin%arm_y
             couple = first(:,j)+lin%carry(j)*reported
             turning = matmul(couple,p%gyro)
             couple = couple+aero+m%weight(j)*matmul(m%rotation(:,:,j),y%modal)
@@ -1216,6 +1309,9 @@ contains
             x%omega = x%omega+turning(12)
             x%accel = x%accel+turning(13)
             x%pitch_rate = x%pitch_rate+turning(14)
+            x%azimuth = x%azimuth+turning(15)
+            x%rate_y = x%rate_y+turning(16)
+            x%acc_y = x%acc_y+turning(17)
             axes = outer_product(p%moment,local(:,j))
             axes(:,3) = axes(:,3)+axial(j)*p%outer
             if (j==lin%index) axes = axes+outer_product(lin%reported,y%myl*lin%my)
@@ -1226,8 +1322,8 @@ contains
             density(:,j) = d(12:)
          end associate
       end do
-      x%pitch = x%pitch+dot_product(lin%dg(:,1),g)
-      x%azimuth = dot_product(lin%dg(:,2),g)
+      x%pitch = x%pitch+dot_product(lin%dg(:,1),g)+y%vertical*lin%dvertical(1)
+      x%azimuth = x%azimuth+dot_product(lin%dg(:,2),g)+y%vertical*lin%dvertical(2)
       x%load = matmul(density,m%outward)
       message = ''
    end subroutine

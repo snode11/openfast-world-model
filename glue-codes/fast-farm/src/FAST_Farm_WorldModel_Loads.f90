@@ -35,11 +35,13 @@ module FAST_Farm_WorldModel_Loads
       real(wp) :: psi = 0, omega = 0, accel = 0, h = 0
       real(wp), dimension(nmode,nblade) :: q = 0, p = 0, a = 0
       real(wp) :: pitch(nblade) = 0, pitch_rate(nblade) = 0
+      real(wp) :: yaw=0, rate_y=0, acc_y=0, cmd_rate=0
    end type
 
    ! The two rows of moment are the bending moment as BeamDyn reports it and the physical one, the
    ! integral of the loads outboard of the station.
    type AirLoads
+      real(wp) :: vertical(nblade) = 0
       real(wp) :: modal(nmode,nblade) = 0, torque(nblade) = 0, angle(nstation,nblade) = 0, moment(2,nblade) = 0
    end type
 
@@ -52,7 +54,7 @@ module FAST_Farm_WorldModel_Loads
       type(NodeLinearization) :: nodes(nblade)
       type(LoadLinearization) :: loads(nblade)
       type(AeroLinearization) :: aero
-      real(wp) :: wind(3,3,naero,nblade), frame(3,3), turned(3,naero,nblade)
+      real(wp) :: wind(3,3,naero,nblade), frame(3,3), turned(3,naero,nblade), yaw_flow(3,naero,nblade)
    end type
 contains
    ! Columns are the shaft axis and two axes that turn with blade 1, in ground axes. The blades keep
@@ -90,6 +92,9 @@ contains
       type(AirModel), intent(in) :: m
       type(RotorMotion), intent(in) :: s
       integer, intent(in) :: b
+      x%azimuth = s%psi+phase(b)
+      x%rate_y = s%rate_y
+      x%acc_y = s%acc_y
       x%q = s%q(:,b)
       x%v = s%p(:,b)-s%pitch_rate(b)*matmul(m%spin,s%q(:,b))
       x%dv = s%a(:,b)-s%pitch_rate(b)*matmul(m%spin,s%p(:,b))
@@ -118,7 +123,7 @@ contains
       real(wp) :: flow(3,naero,nblade), density(3,naero,nblade), frame(3,3), place(3,naero)
       integer :: b, i
       if (present(lin).and.m%wind_adjoint) allocate(lin%weights(naero,nblade))
-      frame = rotor_frame(m%tilt, s%psi)
+      frame = matmul(rotate(s%yaw),rotor_frame(m%tilt, s%psi))
       do b=1,nblade
          if (present(lin)) then
             call motion_of(lin%motion(b))
@@ -130,6 +135,8 @@ contains
          x%velocity = move(b)%velocity
          x%bent = move(b)%bent
          x%angle = angle(:,b)
+         x%yaw = s%yaw
+         x%rate_y = s%rate_y
          x%pitch = s%pitch(b)
          x%azimuth = s%psi+phase(b)
          x%omega = s%omega
@@ -170,6 +177,7 @@ contains
          do b=1,nblade
             do i=1,naero
                lin%turned(:,i,b) = -cross(axis, flow(:,i,b))
+               lin%yaw_flow(:,i,b) = -cross(frame(3,:),flow(:,i,b))
             end do
          end do
          call aero_loads(m%aero, vx, vy, theta, flow, axis, blade_directions(), density, used, message, allowed, lin%aero)
@@ -182,6 +190,8 @@ contains
          li%acceleration = move(b)%acceleration
          li%bent = move(b)%bent
          li%angle = angle(:,b)
+         li%rate_y = s%rate_y
+         li%acc_y = s%acc_y
          li%pitch = s%pitch(b)
          li%azimuth = s%psi+phase(b)
          li%h = merge(s%h, 0._wp, b==1)
@@ -198,6 +208,7 @@ contains
          if (message/='') return
          y%modal(:,b) = lo%modal
          y%torque(b) = lo%torque
+         y%vertical(b) = lo%vertical
          y%angle(:,b) = lo%angle
          y%moment(:,b) = [lo%myl,lo%physical]
       end do
@@ -227,6 +238,7 @@ contains
       do b=1,nblade
          ! The products with the pitch rate in blade_motion need the base motion as well.
          dx = blade_motion(m, ds, b)
+         dx%azimuth = ds%psi
          associate (rate => lin%at%pitch_rate(b), drate => ds%pitch_rate(b))
             dx%v = ds%p(:,b)-matmul(m%spin, rate*ds%q(:,b)+drate*lin%at%q(:,b))
             dx%dv = ds%a(:,b)-matmul(m%spin, rate*ds%p(:,b)+drate*lin%at%p(:,b))
@@ -237,6 +249,8 @@ contains
          x%velocity = move(b)%velocity
          x%bent = move(b)%bent
          x%angle = dangle(:,b)
+         x%yaw = ds%yaw
+         x%rate_y = ds%rate_y
          x%pitch = ds%pitch(b)
          x%azimuth = ds%psi
          x%omega = ds%omega
@@ -247,7 +261,7 @@ contains
          vx(:,b) = node%vx
          vy(:,b) = node%vy
          theta(:,b) = node%theta
-         flow(:,:,b) = matmul(transpose(lin%frame),node%relative)+ds%psi*lin%turned(:,:,b)
+         flow(:,:,b) = matmul(transpose(lin%frame),node%relative)+ds%psi*lin%turned(:,:,b)+ds%yaw*lin%yaw_flow(:,:,b)
       end do
       call aero_jvp(lin%aero, vx, vy, theta, flow, density, message)
       if (message/='') return
@@ -256,6 +270,8 @@ contains
          li%acceleration = move(b)%acceleration
          li%bent = move(b)%bent
          li%angle = dangle(:,b)
+         li%rate_y = ds%rate_y
+         li%acc_y = ds%acc_y
          li%pitch = ds%pitch(b)
          li%azimuth = ds%psi
          li%h = merge(ds%h, 0._wp, b==1)
@@ -268,6 +284,7 @@ contains
          if (message/='') return
          dy%modal(:,b) = lo%modal
          dy%torque(b) = lo%torque
+         dy%vertical(b) = lo%vertical
          dy%angle(:,b) = lo%angle
          dy%moment(:,b) = [lo%myl,lo%physical]
       end do
@@ -294,6 +311,7 @@ contains
          lo = LoadOutput()
          lo%modal = ybar%modal(:,b)
          lo%torque = ybar%torque(b)
+         lo%vertical = ybar%vertical(b)
          lo%angle = ybar%angle(:,b)
          lo%myl = ybar%moment(1,b)
          lo%physical = ybar%moment(2,b)
@@ -305,6 +323,8 @@ contains
          anglebar(:,b) = li%angle
          sbar%pitch(b) = li%pitch
          sbar%psi = sbar%psi+li%azimuth
+         sbar%rate_y = sbar%rate_y+li%rate_y
+         sbar%acc_y = sbar%acc_y+li%acc_y
          if (b==1) sbar%h = li%h
          sbar%q(:,b) = li%q
          sbar%omega = sbar%omega+li%omega
@@ -330,6 +350,7 @@ contains
          move(b)%bent = move(b)%bent+ni%bent
          anglebar(:,b) = anglebar(:,b)+ni%angle
          sbar%pitch(b) = sbar%pitch(b)+ni%pitch
+         sbar%yaw = sbar%yaw+ni%yaw+sum(flow(:,:,b)*lin%yaw_flow(:,:,b))
          sbar%psi = sbar%psi+ni%azimuth
          call motion_vjp(lin%motion(b), move(b), x, message)
          if (message/='') return
@@ -343,6 +364,9 @@ contains
          end associate
          sbar%omega = sbar%omega+ni%omega+x%omega
          sbar%accel = sbar%accel+x%accel
+         sbar%psi = sbar%psi+x%azimuth
+         sbar%rate_y = sbar%rate_y+x%rate_y+ni%rate_y
+         sbar%acc_y = sbar%acc_y+x%acc_y
          sbar%pitch(b) = sbar%pitch(b)+x%pitch
       end do
    end subroutine

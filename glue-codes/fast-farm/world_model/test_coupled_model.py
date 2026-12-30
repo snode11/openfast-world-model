@@ -72,10 +72,12 @@ class Commands:
         return path
 
     def state(self, values):
-        rows = [values[:4], *values[4:].reshape(6, NMODE)]
+        if values.size == 4 + 6 * NMODE:
+            values = np.insert(values, 4, [0., 0., 0.])
+        rows = [values[:7], *values[7:].reshape(6, NMODE)]
         path = self.path("state")
         text = "\n".join(" ".join(f"{x:.17g}" for x in row) for row in rows)
-        path.write_text(f"FASTFARM_PHYSICS_STATE_3\n{text}\n")
+        path.write_text(f"FASTFARM_PHYSICS_STATE_4\n{text}\n")
         return path
 
     def command(self, mode, h, inputs, *extra, model=None, wind=True, wind_derivative=None):
@@ -98,11 +100,11 @@ class Commands:
 
     def adjoint(self, h, inputs, seed, columns, *extra):
         with self.run("adjoint", h, inputs, seed, *extra).open() as stream:
-            assert stream.readline().strip() == "FASTFARM_PHYSICS_ADJOINT_3"
+            assert stream.readline().strip() == "FASTFARM_PHYSICS_ADJOINT_4"
             gh, n = float(stream.readline().split()[1]), int(stream.readline())
             assert stream.readline().split() == ["Time", *columns]
             gu = np.loadtxt([next(stream) for _ in range(n)], ndmin=2)[:, 1:]
-            assert stream.readline().strip() == "FASTFARM_PHYSICS_STATE_3"
+            assert stream.readline().strip() == "FASTFARM_PHYSICS_STATE_4"
             return gh, gu, np.array(stream.read().split(), float)
 
 
@@ -123,7 +125,8 @@ def settled_state(commands, rng, h, drivers, first):
     """
     saved = commands.run("state", h, commands.table(np.repeat(drivers[:1, :4], first + 1, 0)))
     state = np.array(saved.read_text().split()[1:], float)
-    return state + rng.normal(size=state.size) * np.r_[0, 0, 1e-4, 0.1, [2.0] * (6 * NMODE)]
+    noise = rng.normal(size=4 + 6 * NMODE) * np.r_[0, 0, 1e-4, 0.1, [2.0] * (6 * NMODE)]
+    return state + np.insert(noise, 4, [0., 0., 0.])
 
 
 def check_derivatives(commands, pool, rng):
@@ -132,7 +135,9 @@ def check_derivatives(commands, pool, rng):
     given = moving_drivers(rng, count, first, 200.0)
     directions = rng.normal(size=given.shape) * [0.3, 0.3, 0.3, 1, 2, 0.2]
     start = settled_state(commands, rng, h, given, first)
-    dstart = rng.normal(size=start.size) * np.r_[0.1, 0.05, 0.001, 1.0, [4.0] * (6 * NMODE)]
+    dstart = rng.normal(size=4 + 6 * NMODE) * np.r_[0.1, 0.05, 0.001, 1.0, [4.0] * (6 * NMODE)]
+    yaw = [.001, .01, -.001] if "YawPzn" in commands.outputs else [0.] * 3
+    dstart = np.insert(dstart, 4, yaw)
     # A common offset of the three pitch angles is the direction of a pitch calibration.
     offset = np.zeros_like(directions)
     offset[:, :3] = 0.3
@@ -184,6 +189,42 @@ def check_derivatives(commands, pool, rng):
         backward = dh * gh + np.sum(du * gu) + resumed * dstart @ gx
         print(*key, f"adjoint inner product relative error {abs(backward / forward - 1):.3g}")
         np.testing.assert_allclose(forward, backward, rtol=3e-12, atol=3e-12)
+
+
+def check_yaw_directions(commands, pool, rng):
+    """Isolate each driver and state, including the two overwritten prescribed rotor coordinates."""
+    first, count, h, eps = 118, 6, .007, 1e-5
+    given = moving_drivers(rng, count, first, 200.)
+    start = settled_state(commands, rng, h, given, first)
+    start[4:7] += [.0001, -.002, .00012]
+    scales = np.r_[.1, .05, .001, 1., .001, .01, .001, [4.] * (6 * NMODE)]
+    ny = len(commands.outputs)
+    for n in (4, 6):
+        u = given[:, :n]
+        table, initial = commands.table(u, first), commands.state(start)
+        seed = rng.normal(size=(count, ny)) / commands.size
+        gh, gu, gx = commands.adjoint(h, table, commands.table(seed, first, commands.outputs),
+                                      (GIVEN + ROTOR)[:n], initial)
+        directions = [("h", 1., 0*u, 0*start)]
+        for i, name in enumerate((GIVEN + ROTOR)[:n]):
+            du = np.zeros_like(u)
+            du[:, i] = rng.normal(size=count) * [.3, .3, .3, 1., 2., .2][i]
+            directions.append((name, 0., du, 0*start))
+        directions += [(f"state {i}", 0., 0*u, dx) for i, dx in enumerate(np.diag(scales))]
+
+        def check(item):
+            name, dh, du, dx = item
+            tangent = commands.run("tangent", h, table, dh, commands.table(du, first), initial, commands.state(dx))[:, ny:]
+            plus, minus = (commands.values(h+e*dh, commands.table(u+e*du, first), commands.state(start+e*dx))
+                           for e in (eps, -eps))
+            fd = (plus-minus)/(2*eps)
+            np.testing.assert_allclose(tangent/commands.size, fd/commands.size, rtol=2e-7, atol=2e-8, err_msg=name)
+            lhs, rhs = np.sum(tangent*seed), dh*gh+np.sum(du*gu)+dx@gx
+            np.testing.assert_allclose(lhs, rhs, rtol=3e-12, atol=3e-12, err_msg=name)
+            return np.max(abs((tangent-fd)/commands.size)), abs(lhs-rhs)
+
+        gaps = np.array(list(pool.map(check, directions)))
+        print(f"Free yaw, {n} drivers, {len(gaps)} directions: max scaled FD and inner product errors", gaps.max(0))
 
 
 def check_torque_directions(commands, pool):
@@ -256,7 +297,7 @@ def check_wind_derivatives(commands, section):
     assert done.returncode == 2 and "wind direction grid differs" in done.stderr + done.stdout
 
 
-def check_conservation(commands, fst, values, rotor):
+def check_conservation(commands, fst, values, rotor=None):
     """Free shaft and blades with zero polar coefficients, gravity, damping and generator torque."""
     aero, blade = aero_values(fst), blade_values(fst, MATRICES)
     aero["coeff"].fill(0)
@@ -272,6 +313,12 @@ def check_conservation(commands, fst, values, rotor):
     channels = [(f"{kind}{b}_{i}", kind, b, row) for kind in ("displacement", "velocity")
                 for b in (1, 2, 3) for i, row in enumerate(np.eye(NMODE))]
     channels += [(kind, kind, 0, np.zeros(NMODE)) for kind in ("speed", "gen_speed", "twist")]
+
+    if model["yaw_free"]:
+        model.update(shaft_stiffness=0., yaw_spring=0., yaw_damping=0., yaw_gain=0.)
+        start = commands.state(np.r_[.2, 1., 0., 0., 0., .02, 0., np.tile(initial, (3, 1)).ravel()])
+        channels[-3:] = [(kind, kind, 0, np.zeros(NMODE)) for kind in ("azimuth", "speed", "yaw_rate")]
+        return check_vertical_energy(commands, model, blade, air, pitch, drivers, start, channels)
 
     def invariants(row):
         q, v = row[:-3].reshape(2, 3, NMODE)
@@ -295,6 +342,57 @@ def check_conservation(commands, fst, values, rotor):
         drift.append(abs(kept / kept[0] - 1).max(0))
     ratio = drift[0] / drift[1]
     print("Free rotor (momentum, energy) relative drift", *drift, "ratio", ratio)
+    assert np.all(drift[0] < 1e-5) and np.all((3.6 < ratio) & (ratio < 4.4))
+
+
+def check_vertical_energy(commands, model, blade, air, pitch, drivers, start, channels):
+    """World-frame nodal kinetic energy. Its yaw-rate derivative is vertical angular momentum."""
+    mesh = model["blade"]
+    mass = mesh.mass[::6, ::6]
+    radius = blade["hub"] + mesh.height
+    nodal = np.linalg.lstsq(mesh.shape, model["shapes"].reshape(len(mesh.s), -1), rcond=None)[0].reshape(-1, 3, NMODE)
+    tilt, cone = blade["tilt"], blade["cone"]
+    shaft = np.array([np.cos(tilt), 0., np.sin(tilt)])
+    up = np.array([0., 0., 1.])
+    arm = np.cross(up, model["overhang"] * shaft)
+    axial = model["rotor_inertia"] - 3 * (radius @ mass @ radius) * np.cos(cone)**2
+    inertia = model["yaw_inertia"] + model["hub_mass"] * (arm @ arm)
+
+    def invariants(row):
+        q, v = row[:-3].reshape(2, 3, NMODE)
+        psi, omega, rate = row[-3:] * [np.pi/180, RPM, np.pi/180]
+        frames = root_axes(psi + 2*np.pi*np.arange(3)/3)
+        beta = np.deg2rad(pitch)
+
+        def kinetic(r):
+            spin, hub = omega * shaft + r * up, r * arm
+            energy = .5 * (axial * (spin @ shaft)**2 + inertia * r**2)
+            for b in range(3):
+                axes = frames[b].T @ rotation(-beta[b])
+                pos = np.outer(radius, up) + nodal @ q[b]
+                vel = nodal @ v[b]
+                world = hub + np.cross(spin, pos @ axes.T) + vel @ axes.T
+                # Modal mass includes rotary inertia. Only its translational part is in the nodal sum.
+                energy += .5 * ((world * (mass @ world)).sum() + v[b] @ v[b] - (vel * (mass @ vel)).sum())
+                w, h = axes.T @ spin, axes.T @ hub
+                energy -= .5 * (w[:2] @ w[:2]) * (q[b] @ model["kt"] @ q[b])
+                energy -= .5 * (h @ np.cross(w, up)) * (q[b] @ model["kw"] @ q[b])
+                energy -= h[2] * (q[b] @ model["kw"] @ v[b])
+                energy += shortening_energy(blade, q[b], v[b], omega, beta[b], r * axes.T @ up)
+            return energy
+
+        momentum = (kinetic(rate+.1)-kinetic(rate-.1))/.2  # exact for a quadratic in rate
+        return momentum, kinetic(rate) + .5 * np.sum(q * (q @ model["k0"]))
+
+    drift = []
+    for steps in (8, 16):
+        path = commands.path("vertical")
+        write_physics(path, dict(model, substeps=steps), channels, air)
+        rows = commands.run("rollout", 0., drivers, start, model=path)[:, :len(channels)]
+        kept = np.array([invariants(row) for row in rows])
+        drift.append(abs(kept / kept[0] - 1).max(0))
+    ratio = drift[0] / drift[1]
+    print("Vertical momentum and total energy relative drift", *drift, "ratio", ratio)
     assert np.all(drift[0] < 1e-5) and np.all((3.6 < ratio) & (ratio < 4.4))
 
 
@@ -454,8 +552,17 @@ def check_errors(commands, t, matrices, pool):
         row[column] = value
         return broken([*text[:line], " ".join(row), *text[line + 1 :]])
 
+    yaw = text.index("yaw locked")
+    free = "yaw free 1 1 -1 1 1 1 3"
+    given_text = given.read_text().splitlines()
+    given_text[given_text.index("yaw locked")] = free
     swapped = [GIVEN[1], GIVEN[0], *GIVEN[2:]]
     cases = [
+        ("expected physics record: yaw", inputs, dict(model=broken(text[:yaw] + text[yaw+1:]))),
+        ("free yaw requires blade_element", loaded, dict(model=broken(given_text), wind=False)),
+        ("invalid yaw parameters", inputs, dict(model=replaced(yaw, 1, "free 0 1 -1 1 1 1 3"))),
+        ("invalid yaw parameters", inputs, dict(model=replaced(yaw, 1, "free -1 1 -1 1 1 1 3"))),
+        ("nonfinite input", inputs, dict(model=replaced(yaw, 1, "free 1 1 -1 1 1 NaN 3"))),
         ("this model computes its loads and needs --wind SECTION", inputs, dict(wind=False)),
         ("this model takes given loads, not --wind", loaded, dict(model=given)),
         ("a modal model takes no --wind", inputs, dict(model=modal)),
@@ -534,15 +641,15 @@ def check_convergence(folder):
 program check
    use iso_fortran_env, only: wp => real64
    implicit none
-   integer, parameter :: ny = 16
+   integer, parameter :: ny = 16, nz = ny+1
    type motion
-      real(wp) :: p(5,3)=0, a(5,3)=0, omega=-3, accel=-7
+      real(wp) :: p(5,3)=0, a(5,3)=0, omega=-3, accel=-7, rate_y=-3, acc_y=-7
    end type
    type solution
       type(motion) :: at
    end type
    type(solution) :: e
-   real(wp) :: half, change(ny), limit
+   real(wp) :: half, change(nz), limit
    integer :: i
    do i=0,1
       half = i*0.125_wp
@@ -553,6 +660,11 @@ program check
       change(ny) = -nearest(limit,1._wp)
       if (small(change)) error stop 'rotor outside tolerance'
       change(ny) = 0
+      change(nz) = -limit
+      if (.not.small(change)) error stop 'yaw at tolerance'
+      change(nz) = -nearest(limit,1._wp)
+      if (small(change)) error stop 'yaw outside tolerance'
+      change(nz) = 0
       change(1) = 1.e-10_wp
       if (small(change)) error stop 'blade outside tolerance'
    end do
@@ -582,7 +694,7 @@ def main():
         t = Turbine(fst)
         matrices = structure(t, MATRICES)
         channels = output_channels(matrices["shapes"], [STATION, 49], STATION)
-        model, values = d / "coupled.wm", model_values(t, matrices)
+        model, values = d / "coupled.wm", model_values(t, matrices, lock_yaw=True)
         write_physics(model, values, channels, air_records(fst, MATRICES, STATION))
         wind = d / "box.bts"
         box = smooth_box(wind, rng)
@@ -601,6 +713,18 @@ def main():
         check_reference(commands, pool, d, wind, values)
         check_conservation(commands, fst, values, Rotor(d, wind, NMODE, "nodes"))
         check_pitch_rate(commands, pool, fst, values, channels)
+        free = model_values(t, matrices)
+        assert free["yaw_free"]
+        channels = output_channels(matrices["shapes"], [STATION, 49], STATION, yaw_outputs=True)
+        model = d / "yaw.wm"
+        write_physics(model, free, channels, air_records(fst, MATRICES, STATION))
+        (d / "yaw").mkdir()  # a second set of numbered files
+        commands = Commands(args.fastfarm, d / "yaw", model, section, [c[0] for c in channels])
+        check_derivatives(commands, pool, rng)
+        check_yaw_directions(commands, pool, rng)
+        check_conservation(commands, fst, free)
+        check_wind_derivatives(commands, grid)
+        check_restart(commands, pool, rng)
     print("coupled model tests passed")
 
 

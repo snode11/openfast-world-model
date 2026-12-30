@@ -1055,9 +1055,9 @@ def check_physics(executable):
 
         def state(values):
             path = d / f"state{next(serial)}"
-            rows = [values[:4], *values[4:].reshape(6, NMODE)]
+            rows = [np.r_[values[:4], 0., 0., 0.], *values[4:].reshape(6, NMODE)]
             text = "".join(" ".join(f"{x:.17g}" for x in row) + "\n" for row in rows)
-            path.write_text("FASTFARM_PHYSICS_STATE_3\n" + text)
+            path.write_text("FASTFARM_PHYSICS_STATE_4\n" + text)
             return path
 
         def command(mode, health, inputs, *extra, using=model):
@@ -1107,12 +1107,14 @@ def check_physics(executable):
                 seed = rng.normal(size=(count, ny))
                 extra = [state(start)] if resumed else []
                 with run("adjoint", h, table(u), table(seed, outputs), *extra).open() as stream:
-                    assert stream.readline().strip() == "FASTFARM_PHYSICS_ADJOINT_3"
+                    assert stream.readline().strip() == "FASTFARM_PHYSICS_ADJOINT_4"
                     gh, n = float(stream.readline().split()[1]), int(stream.readline())
                     assert stream.readline().split() == ["Time", *(names + rotor)[:columns]]
                     gu = np.loadtxt([next(stream) for _ in range(n)])[:, 1:]
-                    assert stream.readline().strip() == "FASTFARM_PHYSICS_STATE_3"
+                    assert stream.readline().strip() == "FASTFARM_PHYSICS_STATE_4"
                     gx = np.array(stream.read().split(), float)
+                    np.testing.assert_array_equal(gx[4:7], np.zeros(3))
+                    gx = np.r_[gx[:4], gx[7:]]
                 np.testing.assert_allclose(
                     np.sum(tangent(dh, du_here, dstart) * seed),
                     dh * gh + np.sum(du_here * gu) + resumed * dstart @ gx,
@@ -1242,14 +1244,15 @@ def check_physics(executable):
         rejected("basis needs a modal model", "basis", 0.0, table(drives))
         rejected("no finite observations", "infer", 0.0, table(drives), table(np.full((count, 1), np.nan), ["B1Flap"]))
         wrong = d / "wrong-state"
-        assert text.count("FASTFARM_PHYSICS_3") == 1
+        assert text.count("FASTFARM_PHYSICS_4") == 1
         for version, model_gap, state_gap in (
             (1, "shaft parameters", "shaft states"),
             (2, "edge mode 2", "edge mode 2"),
+            (3, "yaw parameters", "yaw states"),
         ):
             header = f"FASTFARM_PHYSICS_{version}"
             broken = d / f"model-v{version}"
-            broken.write_text(text.replace("FASTFARM_PHYSICS_3", header))
+            broken.write_text(text.replace("FASTFARM_PHYSICS_4", header))
             expected = f"unsupported {header}: missing {model_gap}, rebuild the model"
             rejected(expected, "rollout", 0.0, table(drives), using=broken)
             header = f"FASTFARM_PHYSICS_STATE_{version}"
@@ -1257,7 +1260,9 @@ def check_physics(executable):
             expected = f"unsupported {header}: missing {state_gap}, regenerate the state"
             rejected(expected, "rollout", 0.0, table(drives), wrong)
             rejected(expected, "tangent", h, table(given), dh, table(du), state(start), wrong)
-        wrong.write_text("FASTFARM_PHYSICS_STATE_3\n0 1\n" + ("0 " * NMODE + "\n") * 6)
+        wrong.write_text("FASTFARM_PHYSICS_ADJOINT_3\n")
+        rejected("missing yaw gradients, rerun adjoint", "rollout", 0.0, table(drives), wrong)
+        wrong.write_text("FASTFARM_PHYSICS_STATE_4\n0 1\n" + ("0 " * NMODE + "\n") * 6)
         rejected("unexpected number of numeric fields", "rollout", 0.0, table(drives), wrong)
         wrong.write_text("FASTFARM_MODAL_STATE_2\n5 2\n")
         rejected("invalid initial state", "rollout", 0.0, table(drives), wrong)

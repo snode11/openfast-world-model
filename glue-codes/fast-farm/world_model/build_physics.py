@@ -18,7 +18,7 @@ from scipy.special import roots_jacobi
 
 from material_case import inside, lines, scalar
 
-HEADER = "FASTFARM_PHYSICS_3"
+HEADER = "FASTFARM_PHYSICS_4"
 ZONE = (0.35, 0.55)
 FLAP, EDGE = range(2)
 
@@ -52,6 +52,15 @@ class Turbine:
         self.shaft_stiffness, self.shaft_damping = (number(elastodyn, x) for x in ("DTTorSpr", "DTTorDmp"))
         if self.generator_inertia <= 0 or self.shaft_stiffness <= 0 or self.shaft_damping < 0:
             raise ValueError("invalid GenIner, DTTorSpr or DTTorDmp")
+        flag = scalar(elastodyn, "YawDOF")[1].group().lower()
+        if flag not in ("true", "false", "t", "f"):
+            raise ValueError("invalid YawDOF")
+        self.yaw_free = flag in ("true", "t")
+        self.yaw_inertia = number(elastodyn, "NacYIner")
+        self.hub_mass = number(elastodyn, "HubMass")
+        self.overhang = number(elastodyn, "OverHang")
+        self.yaw_spring = number(servodyn, "YawSpr")
+        self.yaw_damping = number(servodyn, "YawDamp")
         self.gear = number(elastodyn, "GBRatio")
         if number(elastodyn, "GBoxEff") != 100:
             raise ValueError("the power relation assumes a lossless gearbox")
@@ -262,7 +271,7 @@ def air_records(fst, archive, station):
     return [*records, "blade", *blade_lines(blade_values(fst, archive))]
 
 
-def output_channels(shapes, stations, moment_station=None):
+def output_channels(shapes, stations, moment_station=None, yaw_outputs=False):
     """Channels: name, kind, blade, modal weights. Stations are one-based BeamDyn output nodes.
 
     The flapwise section moment of blade 1 (N m) exists only in models that compute their loads. MyL is
@@ -281,6 +290,8 @@ def output_channels(shapes, stations, moment_station=None):
     if moment_station is not None:
         rows.append((f"B1N{moment_station:03d}_MyL", "moment", 1, zero))
         rows.append((f"B1N{moment_station:03d}_MyPhys", "physical_moment", 1, zero))
+    if yaw_outputs:
+        rows += [("YawPzn", "yaw", 0, zero), ("YawVzn", "yaw_rate", 0, zero)]
     rows += [("ShaftTwist_rad", "twist", 0, zero), ("GenSpeed", "gen_speed", 0, zero)]
     rows += [("Azimuth", "azimuth", 0, zero), ("RotSpeed", "speed", 0, zero), ("GenPwr", "power", 0, zero)]
     return rows
@@ -295,6 +306,14 @@ def write_physics(path, model, channels, air=()):
     def vector(values):
         return " ".join(f"{x:.17g}" for x in np.ravel(values))
 
+    yaw = "yaw locked"
+    if air and model["yaw_free"]:
+        inertia, mass, arm, spring, damping, gain, start = values = [
+            model[k] for k in ("yaw_inertia", "hub_mass", "overhang", "yaw_spring", "yaw_damping", "yaw_gain", "yaw_start")
+        ]
+        if not np.isfinite(values).all() or inertia <= 0 or min(mass, spring, damping) < 0:
+            raise ValueError("invalid yaw parameters")
+        yaw = "yaw free " + vector(values)
     text = [
         HEADER,
         "aerodynamics " + ("blade_element" if air else "given"),
@@ -303,6 +322,7 @@ def write_physics(path, model, channels, air=()):
         f"substeps {model['substeps']}",
         "rotor " + vector([model[x] for x in ("gear", "efficiency", "rotor_inertia")]),
         "shaft " + vector([model[x] for x in ("generator_inertia", "shaft_stiffness", "shaft_damping")]),
+        yaw,
         "attitude " + vector([model[x] for x in ("tilt", "cone", "gravity")]),
         "start " + vector([model["azimuth"], model["speed"]]),
     ]
@@ -318,10 +338,14 @@ def write_physics(path, model, channels, air=()):
         stream.write("\n".join(text) + "\n")
 
 
-def model_values(turbine, matrices, dt=0.025, substeps=4, stiffness_range=(-0.02, 0.02)):
+def model_values(turbine, matrices, dt=0.025, substeps=4, stiffness_range=(-0.02, 0.02),
+                 *, lock_yaw=False, yaw_gain=1., yaw_start=3.):
     keys = ("gear", "efficiency", "tilt", "cone", "gravity", "azimuth", "speed")
     keys += ("generator_inertia", "shaft_stiffness", "shaft_damping")
-    return dict(matrices, dt=dt, substeps=substeps, stiffness_range=stiffness_range, **{k: getattr(turbine, k) for k in keys})
+    keys += ("yaw_inertia", "hub_mass", "overhang", "yaw_spring", "yaw_damping")
+    return dict(matrices, dt=dt, substeps=substeps, stiffness_range=stiffness_range,
+                yaw_free=turbine.yaw_free and not lock_yaw, yaw_gain=yaw_gain, yaw_start=yaw_start,
+                **{k: getattr(turbine, k) for k in keys})
 
 
 def main():
@@ -337,7 +361,15 @@ def main():
         help="loads from the driver table, or computed from a wind section",
     )
     parser.add_argument("--moment-station", type=int, default=25, help="node of the moments with blade_element")
+    parser.add_argument("--lock-yaw", action="store_true", help="lock blade_element yaw even when YawDOF is enabled")
+    parser.add_argument("--yaw-gain", type=float, default=1.,
+                        help="project controller gain in command rate = -gain * yaw (default 1/s)")
+    parser.add_argument("--yaw-start", type=float, default=3.,
+                        help="project controller time to enable the yaw command rate (default 3 s)")
+    parser.add_argument("--yaw-outputs", action="store_true", help="include YawPzn (deg) and YawVzn (deg/s)")
     args = parser.parse_args()
+    if not np.isfinite([args.yaw_gain, args.yaw_start]).all():
+        parser.error("yaw controller parameters must be finite")
     turbine = Turbine(args.fst)
     matrices = structure(turbine, args.matrices)
     if args.dt <= 0 or args.substeps < 1:
@@ -352,8 +384,9 @@ def main():
         air = air_records(args.fst, args.matrices, station)
     write_physics(
         args.output,
-        model_values(turbine, matrices, args.dt, args.substeps),
-        output_channels(matrices["shapes"], args.stations, station),
+        model_values(turbine, matrices, args.dt, args.substeps, lock_yaw=args.lock_yaw,
+                     yaw_gain=args.yaw_gain, yaw_start=args.yaw_start),
+        output_channels(matrices["shapes"], args.stations, station, args.yaw_outputs),
         air,
     )
     shown = {k: matrices[k] for k in ("frequency_hz", "kz", "kt", "kw", "arm", "part", "rotor_inertia", "checks")}
