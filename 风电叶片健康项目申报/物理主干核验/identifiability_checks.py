@@ -14,7 +14,9 @@ from pathlib import Path
 import numpy as np
 from scipy.linalg import solve_triangular
 
-from identifiability_runs import BLADE, BLADE_STATES, KNOT, PAIR_SIGNALS, SHEARS, SHIFTS, START, WIND_STEP, hat
+from identifiability_runs import (
+    BLADE, BLADE_STATES, KNOT, PAIR_SIGNALS, ROTOR_STATES, SHEARS, SHIFTS, START, WIND_STEP, YAW_STATES, hat,
+)
 from moment_checks import DT, rms
 from multispeed_native import CONDITIONS, DURATION
 
@@ -80,11 +82,12 @@ class Window:
         self.prior = {"V": CROSS_WIND, "W": CROSS_WIND, "torque": TORQUE}
         self.prior |= {x: TURBULENCE * speed for x in self.knots}
 
-        # Removed from every fit: the initial states and one unknown offset per direction and for the moment.
+        # Removed from every fit: the initial states (yaw shared by blades and rotor speed) and the channel offsets.
         self.removed = {f"state {i} blade {b}": signal(f"d state {i} blade {b}")
                         for b in (1, 2, 3) for i in range(BLADE_STATES)}
+        self.removed |= {f"yaw state {i}": signal(f"d yaw state {i}") for i in range(YAW_STATES)}
         if rotor:
-            self.removed |= {f"rotor state {i}": signal(f"d rotor state {i}") for i in range(4)}
+            self.removed |= {f"rotor state {i}": signal(f"d rotor state {i}") for i in range(ROTOR_STATES)}
         for kind in ("xr", "yr", "MyL"):
             self.removed["offset " + kind] = np.zeros_like(self.base)
             self.removed["offset " + kind][:, self.which(kind)] = 1

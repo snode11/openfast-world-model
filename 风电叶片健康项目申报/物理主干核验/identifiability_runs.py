@@ -46,7 +46,9 @@ LOSSES = (-0.01, -0.05)  # finite stiffness changes of the target segment
 SHIFTS = (0, 100, 200)  # s, starts in the periodic box of 300 s
 SHEARS = ("U", "SZ", "SY")  # mean wind, vertical and lateral shear as the speed difference over one blade length
 BLADE = [f"B{b}N049_TD{a}r" for b in (1, 2, 3) for a in "xy"] + ["B1N025_TDxr", "B1N025_TDyr", "B1N025_MyL"]
-STATES, BLADE_STATES = 34, 10  # azimuth, speed, shaft twist and generator speed, then 5 + 5 values per blade
+ROTOR_STATES, YAW_STATES, BLADE_STATES = 4, 3, 10  # rotor and shaft, yaw and command, then 5 + 5 values per blade
+HEAD_STATES = ROTOR_STATES + YAW_STATES
+STATES = HEAD_STATES + 3 * BLADE_STATES
 PAIR_SIGNALS = ("tip_flap", "station_25_flap", "tip_edge", "station_25_edge")
 
 
@@ -174,7 +176,7 @@ class Bench:
     def state_direction(self, entries):
         values = np.zeros(STATES)
         values[entries] = 1
-        path, parts = self.path(), [values[:4], *values[4:].reshape(-1, 5)]
+        path, parts = self.path(), [values[:HEAD_STATES], *values[HEAD_STATES:].reshape(-1, 5)]
         header = self.begin.read_text().splitlines()[0]
         path.write_text("\n".join([header, *(" ".join(f"{v:.17g}" for v in x) for x in parts)]) + "\n")
         return path
@@ -249,18 +251,22 @@ def blade_runs(executable, runs, output, speed, workers):
     with tempfile.TemporaryDirectory(prefix="identifiability-") as folder, ThreadPoolExecutor(workers) as pool:
         bench = Bench(executable, runs, folder, speed, PRESCRIBED)
         models, at = bench.models, [bench.models.names.index(x) for x in BLADE]
-        blade = np.array([int(x[1]) for x in BLADE])
 
         def pick(rows):
             return rows[:, at]
 
         base = bench.rollout()
         jobs = inflow_jobs(bench, pool, base, pick)
-        # The blades do not act on each other here, so one run moves all three at once.
-        together = {"pitch": pool.submit(bench.tangent, direction=bench.driver_direction([0, 1, 2]))}
-        for i in range(BLADE_STATES):
-            moved = bench.state_direction([4 + i + BLADE_STATES * b for b in range(3)])
-            together[f"state {i}"] = pool.submit(bench.tangent, state=moved)
+        # Yaw couples the blades, so each blade's pitch and initial states have their own tangent runs.
+        for b in (1, 2, 3):
+            direction = bench.driver_direction([b - 1])
+            jobs[f"pitch blade {b}"] = pool.submit(lambda x=direction: pick(bench.tangent(direction=x)))
+            for i in range(BLADE_STATES):
+                moved = bench.state_direction([HEAD_STATES + i + BLADE_STATES * (b - 1)])
+                jobs[f"state {i} blade {b}"] = pool.submit(lambda x=moved: pick(bench.tangent(state=x)))
+        for i in range(YAW_STATES):
+            moved = bench.state_direction([ROTOR_STATES + i])
+            jobs[f"yaw state {i}"] = pool.submit(lambda x=moved: pick(bench.tangent(state=x)))
         for name, model in models.zone.items():
             jobs[f"stiffness {name}"] = pool.submit(lambda x=model: pick(bench.tangent(dh=1.0, model=x)))
         ends = {s: pool.submit(bench.rollout, model=m) for s, m in models.uniform.items()}
@@ -288,10 +294,6 @@ def blade_runs(executable, runs, output, speed, workers):
 
         columns = {k: job.result() for k, job in jobs.items()}
         columns["uniform stiffness"] = pick(ends[1].result() - ends[-1].result()) / (2 * STIFFNESS_STEP)
-        for name, job in together.items():
-            rows = pick(job.result())
-            for b in (1, 2, 3):
-                columns[f"{name} blade {b}"] = np.where(blade == b, rows, 0)
         result = dict(
             base=pick(base), low=pick(low.result()),
             native=np.column_stack([bench.data[x][START:] for x in BLADE]),
@@ -323,8 +325,11 @@ def rotor_runs(executable, runs, output, speed, workers):
         for j, name in enumerate(["pitch blade 1", "pitch blade 2", "pitch blade 3", "torque"]):
             direction = bench.driver_direction([j])
             jobs[name] = pool.submit(lambda x=direction: pick(bench.tangent(direction=x)))
-        for i in range(4):
+        for i in range(ROTOR_STATES):
             jobs[f"rotor state {i}"] = pool.submit(lambda x=bench.state_direction([i]): pick(bench.tangent(state=x)))
+        for i in range(YAW_STATES):
+            moved = bench.state_direction([ROTOR_STATES + i])
+            jobs[f"yaw state {i}"] = pool.submit(lambda x=moved: pick(bench.tangent(state=x)))
         for name, model in models.zone.items():
             jobs[f"stiffness {name}"] = pool.submit(lambda x=model: pick(bench.tangent(dh=1.0, model=x)))
         ends = {s: pool.submit(bench.rollout, model=m) for s, m in models.uniform.items()}
