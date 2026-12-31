@@ -19,6 +19,7 @@ DRIVER = """program check_wind
    character(1024) :: path, message
    real(wp) :: time, p(3), u(3), jac(3,3), ubar(3), pbar(3)
    integer :: ios
+   logical :: before
 
    call get_command_argument(1,path)
    call read_wind_section(path,section,message)
@@ -26,6 +27,7 @@ DRIVER = """program check_wind
       print '(a)', 'read: '//trim(message)
       stop
    end if
+   before = command_argument_count()==3
    do
       read(*,*,iostat=ios) time, p, ubar
       if (ios/=0) exit
@@ -34,7 +36,7 @@ DRIVER = """program check_wind
          if (message=='') call reverse_sample(section,time,p,ubar,pbar,message)
          if (message=='') print '(15(es26.17e3,1x))', u, transpose(jac), pbar
       else
-         call sample(section,time,p,u,message)
+         call sample(section,time,p,u,message,before=before)
          if (message=='') print '(3(es26.17e3,1x))', u
       end if
       if (message/='') print '(a)', 'sample: '//trim(message)
@@ -56,17 +58,17 @@ def compile_driver(directory):
     return exe
 
 
-def run(exe, path, queries, values_only=False):
+def run(exe, path, queries, values_only=False, before=False):
     stream = StringIO()
     np.savetxt(stream, queries, fmt="%.17g")
-    cmd = [exe, path] + (["values"] if values_only else [])
+    cmd = [exe, path] + (["values"] if values_only else []) + (["before"] if before else [])
     return subprocess.run(cmd, cwd=exe.parent, input=stream.getvalue(), text=True,
                           capture_output=True, check=True).stdout
 
 
-def evaluate(exe, path, t, p, ubar=None):
+def evaluate(exe, path, t, p, ubar=None, before=False):
     queries = np.column_stack((t, p, np.zeros_like(p) if ubar is None else ubar))
-    result = run(exe, path, queries, values_only=ubar is None)
+    result = run(exe, path, queries, values_only=ubar is None, before=before)
     assert "read:" not in result and "sample:" not in result, result[:300]
     rows = np.loadtxt(StringIO(result), ndmin=2)
     assert rows.shape == (len(t), 3 if ubar is None else 15)
@@ -80,7 +82,8 @@ def direct(box, time, p, offset, x0=-76.4, dx=4.8, grid_dt=0.1, farm_step=3.0):
     """Sample the full periodic box directly at both native times and both planes."""
     x, y, z = p.T
     clock = np.where(offset & (time < farm_step - 1e-6), time + farm_step, time)
-    n, wt = np.divmod(clock / grid_dt + 1e-9, 1)
+    n = np.floor(clock / grid_dt + 1e-9)
+    wt = clock / grid_dt - n
     m, wx = np.divmod((x - x0) / dx, 1)
     j = np.searchsorted(box["y"], y, side="right") - 1
     k = np.searchsorted(box["z"], z, side="right") - 1
@@ -114,6 +117,14 @@ def check_samples(directory, exe, box, rng, offset):
     wind, jac, pbar = evaluate(exe, path, time, p, bar)
     error = np.linalg.norm(wind - direct(box, time, p, offset), axis=1).max()
     assert error < 1e-12, error
+    # The limit from the left differs at the clock switch only, where the box time is still 6 s.
+    left = evaluate(exe, path, time, p, before=True)
+    switch = (time >= 3 - 1e-6) & (time < 3 + 1e-6)
+    assert switch.sum() == 3
+    np.testing.assert_array_equal(left[~switch], evaluate(exe, path, time, p)[~switch])
+    clock = time[switch] + 3 * offset
+    np.testing.assert_allclose(left[switch], direct(box, clock, p[switch], False), rtol=0, atol=1e-12)
+    assert not offset or abs(left - wind)[switch].min() > 1e-3
 
     h = 1e-4
     cells = (p - [-76.4, -70, 20]) / [4.8, 10, 10]

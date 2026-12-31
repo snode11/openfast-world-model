@@ -91,7 +91,9 @@ class Section:
 
     def read(self, time, place):
         """Rebuild the two native planes and grid times around every position from the section."""
-        n, late = np.divmod(self.clock(time) / GRID_DT + 1e-9, 1)
+        late = self.clock(time) / GRID_DT
+        n = np.floor(late + 1e-9)
+        late = late - n
         m, down = np.divmod((place[..., 0] - GRID_X0) / GRID_DX, 1)
         lateral, out = self.across(place), 0.0
         for dn, dm in product((0, 1), repeat=2):

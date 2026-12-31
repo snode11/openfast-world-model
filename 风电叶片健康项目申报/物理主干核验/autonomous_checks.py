@@ -29,7 +29,7 @@ from fortran_checks import DRIVERS, NMODE, PERTURBATIONS, Backend, drivers, gate
 from moment_budget import SPANS
 from moment_checks import DT, STATION, error, rms
 from physics_checks import RPM
-from refined_moment import EDGE as BRANCH_EDGE, TILT, Model, SkewedElement, root_axes, section_angle
+from refined_moment import EDGE as BRANCH_EDGE, FARM_STEP, TILT, Model, SkewedElement, root_axes, section_angle
 from structure_checks import (
     MATRICES, SUBSTEPS, Blade, Case, Structure, Turbine, compare, half_difference, native_seen, seen, shaft, simulate,
 )
@@ -39,7 +39,15 @@ LAST = 400  # last compared sample, 10 s
 SEEDS = {"diagnostics": 73}  # folder of the seed 73 runs; the others are named after their seed
 SPEED_TOLERANCE = 1e-7  # modal speed; about 3e-9 m/s at the tip
 HOLD = 10  # iterations after which a node that reaches the lower inflow branch stays on it
-SAMPLE_SHIFT = 1e-5  # the native inflow of a sample at a farm step still belongs to the step before
+
+
+def sample_clock(time):
+    """Times at which samples read the wind.
+
+    The native inflow of a sample at the end of the first farm step still belongs to that step. The box
+    clock jumps there only, so all other samples keep their time.
+    """
+    return np.where(abs(time - FARM_STEP) < 1e-6, time - 2e-6, time)
 
 
 class NodeElement(SkewedElement):
@@ -101,6 +109,7 @@ class NodeElement(SkewedElement):
         if not self.fixed_skew:
             chi = np.minimum(chi, np.pi / 2)
         lean = np.tan(chi / 2) * self.bem.r / self.bem.r[-1] * skew[1][:, None]
+        lean[:, 0] = 0
         lean[:, -1] *= self.fixed_skew
         axial = axial * (1 + 15 * np.pi / 32 * lean)
         ux, uy = vx * (1 - axial), vy * (1 + swirl)
@@ -110,7 +119,6 @@ class NodeElement(SkewedElement):
         load[0] = pressure * (cl * np.cos(phi) + cd * np.sin(phi))
         load[1] = pressure * (cl * np.sin(phi) - cd * np.cos(phi))
         load[2] = pressure * chord * cm
-        load[:, :, 0] = 0  # AeroDyn: no load at the root node
         return load, used
 
 
@@ -637,7 +645,7 @@ class Rotor:
         reach = self.lever + q @ self.big.T + cross
         own += extra
         state = SimpleNamespace(
-            time=np.maximum(np.repeat(DT * np.arange(times), len(runs)) - SAMPLE_SHIFT, 0), h=h, psi=psi, omega=omega,
+            time=sample_clock(np.repeat(DT * np.arange(times), len(runs))), h=h, psi=psi, omega=omega,
             q=q, v=v, rate=0 * q, accel=0 * omega, gravity=g,
         )
         brake = t.shaft_stiffness * twist + t.shaft_damping * (omega - gen)
@@ -802,7 +810,7 @@ def native_inflow_checks(rotor, case):
         return np.column_stack([case.data[f"AB1N{j:03d}{name}"][:n] for j in range(1, 20)])
 
     azimuth = (case.azimuth[:n, None] + 2 * np.pi * np.arange(3) / 3).ravel()
-    time = np.maximum(np.repeat(DT * np.arange(n), 3) - SAMPLE_SHIFT, 0)
+    time = sample_clock(np.repeat(DT * np.arange(n), 3))
     motion, frame = np.repeat(case.d.motion[:n], 3, 0), root_axes(azimuth)
     wind = rotor.static.nodal_wind(SimpleNamespace(azimuth=azimuth, time=time, motion=motion), "nodes")
     flow = np.einsum("rab,rjb->rja", frame, wind)

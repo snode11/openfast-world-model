@@ -177,7 +177,9 @@ def box_wind(box, time, place, offset=True):
         time = np.where(time < FARM_STEP - 1e-6, time + FARM_STEP, time)
     y, wy = bracket(box["y"], place[..., 1])
     z, wz = bracket(box["z"], place[..., 2])
-    n, wn = np.divmod(time[:, None] / GRID_DT + 1e-6, 1)
+    late = time[:, None] / GRID_DT
+    n = np.floor(late + 1e-6)
+    wn = late - n
     m, wm = np.divmod((place[..., 0] - GRID_X0) / GRID_DX, 1)
     out = 0.0
     for dn, bn in ((0, 1 - wn), (1, wn)):

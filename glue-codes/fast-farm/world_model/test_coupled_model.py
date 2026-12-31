@@ -227,6 +227,20 @@ def check_yaw_directions(commands, pool, rng):
         print(f"Free yaw, {n} drivers, {len(gaps)} directions: max scaled FD and inner product errors", gaps.max(0))
 
 
+def check_start_gradient(commands, rng):
+    """The yaw gradient of a start from rest against that of the same start read from a state file."""
+    given = moving_drivers(rng, 9, 0, 200.)
+    seed = rng.normal(size=(len(given), len(commands.outputs))) / commands.size
+    seed = commands.table(seed, columns=commands.outputs)
+    for n in (4, 6):
+        table = commands.table(given[:, :n])
+        rest = commands.run("state", .007, commands.table(given[:1, :n]))
+        products = [commands.adjoint(.007, table, seed, (GIVEN + ROTOR)[:n], *start)[2][4:7] for start in ((), (rest,))]
+        assert np.all(products[1] != 0)
+        np.testing.assert_allclose(*products, rtol=1e-10, atol=0)
+        print(f"Start from rest, {n} drivers: gradients of yaw, rate and command", products[0])
+
+
 def check_torque_directions(commands, pool):
     """A generator torque direction can give nearly cancelling aerodynamic torques."""
     inputs = commands.table(np.tile([0., 0., 0., 20.], (2, 1)))
@@ -722,6 +736,7 @@ def main():
         commands = Commands(args.fastfarm, d / "yaw", model, section, [c[0] for c in channels])
         check_derivatives(commands, pool, rng)
         check_yaw_directions(commands, pool, rng)
+        check_start_gradient(commands, rng)
         check_conservation(commands, fst, free)
         check_wind_derivatives(commands, grid)
         check_restart(commands, pool, rng)

@@ -629,15 +629,12 @@ contains
       character(*), intent(out) :: message
       integer, parameter :: hold = 10
       type(RotorInput) :: given
-      real(wp) :: res(nz), change(nz), turned, axial, clock
+      real(wp) :: res(nz), change(nz), turned, axial
       logical :: allowed(naero,nblade), used(naero,nblade)
       integer :: trial
       message = ''
       e%shaft = shaft_map(m,half)
       e%first = relative(m,u,x)
-      ! Only wind interpolation uses the left limit. The yaw controller uses the actual time.
-      clock = u%time
-      if (half==0 .and. clock>0) clock = max(clock-1.e-5_wp,0._wp)
       if (m%yaw_free) then
          ! Only the part of the shaft inertia outside the translational blade integrals remains.
          axial = m%rotor_inertia-nblade*m%mass_moments(3)*cos(m%cone)**2
@@ -652,7 +649,7 @@ contains
       do trial=1,most
          e%at = moved(m, h, half, u, x, e%first, start%a, start%accel, start%acc_y, e%gain)
          if (allocated(m%air)) then
-            call air_loads(m%air, clock, e%at, start%angle, e%air, used, message, allowed)
+            call air_loads(m%air, u%time, half==0, e%at, start%angle, e%air, used, message, allowed)
             if (message/='') return
             if (trial>=hold) allowed = allowed .and. used
             given%force = e%air%modal
@@ -671,7 +668,7 @@ contains
             if (.not.allocated(m%air)) return
             if (m%yaw_free) call equations(m, half, given, x, e, res, .true.)
             allocate(e%lin)
-            call air_loads(m%air, clock, e%at, start%angle, e%air, used, message, allowed, e%lin)
+            call air_loads(m%air, u%time, half==0, e%at, start%angle, e%air, used, message, allowed, e%lin)
             return
          end if
       end do
@@ -1074,7 +1071,8 @@ contains
    end subroutine
 
    ! Loads at a sample from the same equations without a step. FAST.Farm gives a sample at the start
-   ! of a low-resolution step the wind of the step before, so the wind is read just before the sample.
+   ! of a low-resolution step the wind of the step before, so the wind is the limit from the left. It
+   ! differs only where the inflow clock jumps. The yaw controller uses the time of the sample.
    subroutine sample_loads(m, h, dh, u, du, x, dx, air, dair, message)
       type(RotorModel), intent(in) :: m
       real(wp), intent(in) :: h, dh
@@ -1110,8 +1108,9 @@ contains
    end subroutine
 
    ! Blades at rest in the turning axes, in equilibrium with weight and centrifugal force at constant
-   ! speed and pitch. Aerodynamic loads act from the first step on and do not enter. psi and Omega are
-   ! given on entry, and the direction comes from the same equilibrium equation.
+   ! speed and pitch. Aerodynamic loads act from the first step on and do not enter. psi, Omega and the
+   ! three yaw states are given on entry and stay as they are. The equilibrium leaves out the yaw rate,
+   ! which is zero in a start from rest. The direction comes from the same equation.
    subroutine static_start(m, h, dh, u, du, x, dx)
       type(RotorModel), intent(in) :: m
       real(wp), intent(in) :: h, dh
@@ -1146,7 +1145,8 @@ contains
       call blade_terms(m, b, h, x%psi, x%omega, 0._wp, u%pitch(b), 0._wp, x%q(:,b), rest, rest, r, jac)
    end subroutine
 
-   ! Transpose of static_start. The blade cotangents move into h, the first pitch, psi and Omega.
+   ! Transpose of static_start. The blade cotangents move into h, the first pitch, psi and Omega, and
+   ! those of the yaw states pass through.
    subroutine reverse_start(m, h, u, x, lambda, hbar, ubar)
       type(RotorModel), intent(in) :: m
       real(wp), intent(in) :: h
@@ -1167,9 +1167,6 @@ contains
          ubar%pitch(b) = ubar%pitch(b)+g(jpitch)
          hbar = hbar+g(jh)
       end do
-      lambda%yaw = 0
-      lambda%rate_y = 0
-      lambda%cmd = 0
       lambda%omega = lambda%omega+m%gear*lambda%gen_speed
       lambda%twist = 0
       lambda%gen_speed = 0

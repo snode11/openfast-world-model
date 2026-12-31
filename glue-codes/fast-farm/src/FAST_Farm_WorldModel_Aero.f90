@@ -48,7 +48,7 @@ contains
       real(wp), optional, intent(out) :: slope(3)
       real(wp) :: x
       integer :: lo, hi, mid
-      x = degrees*angle
+      x = degrees*angle-360*anint(angle/(2*pi))
       lo = 1
       hi = size(m%knots)
       do while (hi-lo > 1)
@@ -158,7 +158,7 @@ contains
       character(*), intent(out) :: error
       real(wp), parameter :: ends(2,4) = reshape([edge,pi/2-edge, -pi/4,-edge, 1.e-9_wp,edge, -edge,-1.e-9_wp],[2,4])
       integer :: order(4), j
-      real(wp) :: phi, dphi(3)
+      real(wp) :: phi, dphi(3), lift(3), slope(3)
       type(InductionPoint) :: point
       logical :: stalled
       upper = allowed
@@ -173,7 +173,17 @@ contains
          if (stalled) return
          if (point%valid) exit
       end do
-      if (.not. point%valid) return
+      if (.not. point%valid) then
+         ! Without lift the residual vanishes at the undisturbed angle, also at zero axial inflow.
+         call polar(m, i, atan2(vx,vy)-theta, lift, slope)
+         if (abs(lift(1)) > 0 .or. abs(slope(1)) > 0) return
+         upper = .true.
+         axial = 0
+         swirl = 0
+         deriv = 0
+         error = ''
+         return
+      end if
       upper = mod(order(j),2) == 1
       axial = point%axial
       swirl = point%swirl
@@ -301,12 +311,12 @@ contains
          error = 'invalid aerodynamic input'
          return
       end if
-      if (i == 1) return
+      ! AeroDyn fixes the induction factors at the root and tip nodes, where the loss factor is zero.
       axial = 1
       swirl = 0
       da = 0
       dy = 0
-      if (i < n) then
+      if (i > 1 .and. i < n) then
          call solve(m, i, vx, vy, theta, allowed, upper, axial, swirl, deriv, error)
          if (len_trim(error) /= 0) return
          scale = 15*pi/32*m%radius(i)/m%radius(n)

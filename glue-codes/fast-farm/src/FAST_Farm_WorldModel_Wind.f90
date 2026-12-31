@@ -186,14 +186,16 @@ contains
       part = index-(low-1)
    end function
 
-   subroutine sample(s, time, position, wind, message, jacobian, weights)
+   ! With `before`, a time at the end of the first farm step still reads the wind of that step.
+   subroutine sample(s, time, position, wind, message, jacobian, weights, before)
       type(WindSection), intent(in) :: s
       real(wp), intent(in) :: time, position(3)
       real(wp), intent(out) :: wind(3)
       character(*), intent(out) :: message
       real(wp), optional, intent(out) :: jacobian(3,3)
       type(WindWeights), optional, intent(out) :: weights
-      real(wp) :: clock, t, x, n, m, wt, wx, wy, wz, delay, row, wr
+      logical, optional, intent(in) :: before
+      real(wp) :: clock, switch, t, x, n, m, wt, wx, wy, wz, delay, row, wr
       real(wp) :: plane(3,2,2), face(3,2), value(3,2), slope(3,2,2), weight(2)
       integer :: i, j, k, a, b
 
@@ -202,10 +204,12 @@ contains
       message = 'time outside wind section'
       if (.not.ieee_is_finite(time) .or. time<0 .or. time>s%duration) return
       clock = time
-      if (s%first_step_offset .and. time<s%farm_step-1.e-6_wp) clock = time+s%farm_step
-      t = clock/s%grid_dt+tol
+      switch = s%farm_step-1.e-6_wp
+      if (present(before)) switch = s%farm_step+merge(1.e-6_wp,-1.e-6_wp,before)
+      if (s%first_step_offset .and. time<switch) clock = time+s%farm_step
+      t = clock/s%grid_dt
       if (.not.ieee_is_finite(t)) return
-      n = aint(t)
+      n = aint(t+tol)
       wt = t-n
       message = 'x outside wind section'
       if (.not.ieee_is_finite(position(1)) .or. position(1)<s%xmin .or. position(1)>s%xmax) return

@@ -105,9 +105,11 @@ contains
    end function
 
    ! `allowed` marks the nodes that may take the upper inflow branch, `used` those that take it.
-   subroutine air_loads(m, time, s, angle, y, used, message, allowed, lin)
+   ! `before` selects the wind just before a jump of the inflow clock at `time`.
+   subroutine air_loads(m, time, before, s, angle, y, used, message, allowed, lin)
       type(AirModel), intent(in) :: m
       real(wp), intent(in) :: time, angle(nstation,nblade)
+      logical, intent(in) :: before
       type(RotorMotion), intent(in) :: s
       type(AirLoads), intent(out) :: y
       logical, intent(out) :: used(naero,nblade)
@@ -146,13 +148,14 @@ contains
          do i=1,naero
             if (present(lin)) then
                if (m%wind_adjoint) then
-                  call sample(m%wind,time,place(:,i),x%wind(:,i),message,lin%wind(:,:,i,b),lin%weights(i,b))
+                  call sample(m%wind,time,place(:,i),x%wind(:,i),message,lin%wind(:,:,i,b),lin%weights(i,b),before)
                else
-                  call sample(m%wind,time,place(:,i),x%wind(:,i),message,lin%wind(:,:,i,b))
+                  call sample(m%wind,time,place(:,i),x%wind(:,i),message,lin%wind(:,:,i,b),before=before)
                end if
-               if (message==''.and.allocated(m%direction)) call sample(m%direction,time,place(:,i),lin%direct(:,i,b),message)
+               if (message==''.and.allocated(m%direction)) &
+                  call sample(m%direction,time,place(:,i),lin%direct(:,i,b),message,before=before)
             else
-               call sample(m%wind, time, place(:,i), x%wind(:,i), message)
+               call sample(m%wind, time, place(:,i), x%wind(:,i), message, before=before)
             end if
             if (message/='') then
                write(message,'(a,i0,a,i0)') trim(message)//' at blade ',b,', node ',i

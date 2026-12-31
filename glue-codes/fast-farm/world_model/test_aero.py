@@ -247,8 +247,9 @@ def check(fst, directory):
         expected = np.moveaxis(expected, 0, -1)
         np.testing.assert_array_equal(branch, used)
         np.testing.assert_allclose(load, expected, rtol=1.e-10, atol=1.e-10)
-        assert not load[:, 0].any() and np.all(np.linalg.norm(load[:, -1], axis=1) > 0)
-        assert not tangent[:, 0].any()
+        # Both end nodes carry load. The root section is a cylinder, which has drag only.
+        assert np.all(np.linalg.norm(load[:, -1], axis=1) > 0)
+        assert np.all(load[:, 0, 1] < 0) and not load[:, 0, ::2].any()
         for k in range(3):
             mask = expected[..., k] != 0
             assert np.all(load[..., k][~mask] == 0)
@@ -315,7 +316,7 @@ def check(fst, directory):
     isolated[3][0, 0] = [0., 17., 29.]
     _, coupled = verify(state, isolated, shaft, blade, skew)
     assert np.all(np.linalg.norm(coupled[:, 1:-1], axis=(1, 2)) > 0)
-    assert not coupled[:, -1].any()
+    assert not coupled[:, [0, -1]].any()
     axis = np.array([1., 0., 0.])
     axial = np.full_like(flow, 0.)
     axial[..., 0] = 8
@@ -381,6 +382,17 @@ def check(fst, directory):
         sides.append(run([vx, vy, theta, 8 * flow], direction, seed, axis, blade)[2][0, 17])
     print("slow inflow: bounded nodes", bounded, "reversed", reverse, "without an AeroDyn root", gaps,
           "load change across zero inflow", abs(sides[0] - sides[1]) / abs(sides[0]).max())
+    # A section without lift has a solution at zero axial inflow as well.
+    vx[0, 17] = 8.
+    sides = []
+    for x in (1.e-6, 1.e-12, 0., -1.e-12, -1.e-6):
+        vx[1, 1] = x
+        sides.append(run([vx, vy, theta, 8 * flow], direction, seed, axis, blade)[2:4])
+    for values in zip(*sides):
+        values = np.array(values)[:, 1, 1]
+        assert values[2].any()
+        np.testing.assert_allclose(values, np.broadcast_to(values[2], values.shape), rtol=1.e-5, atol=1.e-5)
+    vx[1, 1] = 8.
     vy[0, 17] = -1.
     run([vx, vy, theta, 8 * flow], direction, seed, shaft, blade, None, "node 18: tangential inflow must be positive")
     run(state, direction, seed, np.zeros(3), blade, error="invalid shaft")

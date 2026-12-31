@@ -38,7 +38,7 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from autonomous_checks import SAMPLE_SHIFT, NodeElement, Rotor, turned_section
+from autonomous_checks import NodeElement, Rotor, sample_clock, turned_section
 from moment_budget import gravity, rotation
 from moment_checks import DT
 from multispeed_checks import FST, TORSION_STATION, beam, native_nodes, pitch_turn, read_native
@@ -328,7 +328,7 @@ def load_errors(folder, box, data, blade, angles):
     """Mean torque and root moment of blade 1 from the native inflow and a given section angle, in percent."""
     element = NodeElement(folder)
     azimuth, frame, place = native_nodes(data, blade, element, np.array(Rotor.offsets(folder)))[:3]
-    time = np.repeat(DT * np.arange(LATE.start, LATE.stop) - SAMPLE_SHIFT, 3)
+    time = sample_clock(np.repeat(DT * np.arange(LATE.start, LATE.stop), 3))
     wind = np.einsum("rab,rjb->rja", frame, box_wind(box, time, place))
     skew = [x[::3] for x in Rotor.skew(SimpleNamespace(element=element), wind, frame, azimuth)]
 

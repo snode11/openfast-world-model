@@ -21,7 +21,7 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from autonomous_checks import SAMPLE_SHIFT, NodeElement, Rotor, outer_integral, rotary_couple, rotation_matrices
+from autonomous_checks import NodeElement, Rotor, outer_integral, rotary_couple, rotation_matrices, sample_clock
 from coupled_checks import COLUMNS, FREE, MOMENT, PRESCRIBED, ROTOR, CoupledBackend
 from moment_budget import gravity, rotation
 from moment_checks import Blade as Sections
@@ -183,7 +183,7 @@ def native_nodes(data, sections, element, offsets):
 
 def inflow_checks(folder, section, box, data, nodes):
     """Wind at the native node positions of blade 1: compiled section reader, wind box and native inflow."""
-    time = np.maximum(DT * np.arange(N) - SAMPLE_SHIFT, 0)
+    time = sample_clock(DT * np.arange(N))
     place = nodes[2][::3]
     direct = box_wind(box, time, place)
     read = evaluate(compile_driver(folder), section, np.repeat(time, 19), place.reshape(-1, 3)).reshape(N, 19, 3)
@@ -220,7 +220,7 @@ def load_sources(archive, turbine, box, data, nodes):
     data = {k: v[late] for k, v in data.items()}
     angles, frame, place = (x[3 * late.start :] for x in nodes[:3])
     arm = nodes[3][late]
-    time = np.repeat(DT * np.arange(late.start, N) - SAMPLE_SHIFT, 3)
+    time = sample_clock(np.repeat(DT * np.arange(late.start, N), 3))
 
     def nodal(name):
         return np.column_stack([data[f"AB1N{k:03d}{name}"] for k in range(1, 20)])
