@@ -14,7 +14,7 @@
 | [独立验收](可微世界模型_物理主干改造方案.md#多风速独立验收) | 归档模型 `0c2633358` 通过两组独立验收，均只判定 1 号叶片。种子 401–403 用于 8 m/s、零桨距、0–10 s，种子 5005、5008、5011、5014、5018 用于 5–18 m/s、120 s 闭环。这些种子不能再次用于独立验收 |
 | [物理主干核验/可分辨性分析.md](物理主干核验/可分辨性分析.md) | 已知 1 号叶片展向 35%–55% 的目标位置，同时测量挥舞、摆振位移和转速，假设相机每点误差为 10 mm、三叶共用的比例和转角未知，五风速的单窗刚度 2σ 极限为 1.87%–2.15%。五个风速的原生 −5% 算例均可分辨。−1% 仅有模型长时响应，未能分辨。位置未知时不能据此定位损伤 |
 
-`switch_checks` 和离线转子对照锁定机舱偏航，包括 `coupled_checks` 中的 `largest_difference_from_offline_rotor`。其余自行计算载荷的 Fortran 检验按 ElastoDyn 的 `YawDOF` 设置偏航。给定方位角和转速不等于锁定机舱偏航。
+`switch_checks.json` 和离线转子对照锁定机舱偏航，包括 `coupled_s<种子>.json` 中的 `largest_difference_from_offline_rotor`。其余自行计算载荷的 Fortran 检验按 ElastoDyn 的 `YawDOF` 设置偏航。给定方位角和转速不等于锁定机舱偏航。
 
 `bias_checks.json`、`drift_checks.json`、`feedback_checks.json`、`seed_checks.json` 和 `structure_checks.json` 均为归档模型 `0c2633358` 的诊断，未用当前模型重算。
 

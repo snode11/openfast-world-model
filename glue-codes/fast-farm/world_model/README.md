@@ -26,7 +26,7 @@ OMP_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 python -B "$wm/test_world_model.py" p
   --modal-reference install/bin/FAST.Farm
 ```
 
-自行计算气动载荷的物理模型另有四个测试。前三个用 gfortran 单独编译来流、叶素和叶片模块，第四个通过命令行检验整个模型：
+自行计算气动载荷的物理模型另有四个测试。叶素、叶片截面和整机测试使用 [reference.py](../../../风电叶片健康项目申报/物理主干核验/reference.py) 中的 Python 风机模型作对照。前三个用 gfortran 单独编译来流、叶素和叶片模块，第四个通过命令行检验整个模型：
 
 ```bash
 export OMP_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
@@ -397,7 +397,7 @@ E_g(s) = [y_native(s, u_s) − y_native(0, u_0)] − [ŷ(s, u_s) − ŷ(0, u_s)]
 
 **验证范围与限制**
 
-**当前物理模型 `ddebb08f5` 尚无独立验收。** 物理模型文件须用 `build_physics.py` 生成。`switch_checks` 和离线转子对照锁定机舱偏航，包括 `coupled_checks` 中的 `largest_difference_from_offline_rotor`。其余自行计算载荷的 Fortran 检验按 ElastoDyn 的 `YawDOF` 设置偏航。给定方位角和转速不等于锁定机舱偏航。
+**当前物理模型 `ddebb08f5` 尚无独立验收。** 物理模型文件须用 `build_physics.py` 生成。`switch_checks.json` 和离线转子对照锁定机舱偏航，包括 `coupled_s<种子>.json` 中的 `largest_difference_from_offline_rotor`。其余自行计算载荷的 Fortran 检验按 ElastoDyn 的 `YawDOF` 设置偏航。给定方位角和转速不等于锁定机舱偏航。
 
 - **[开发响应](../../../风电叶片健康项目申报/可微世界模型_物理主干改造方案.md#fortran-实现的自主推演)。** 8 m/s、零桨距、0–10 s，种子 73、91、137 的两种转子方式均通过双窗响应和初态门槛。自由转子的健康叶尖挥舞误差为 0.40%–0.81%，挥舞与节点 25 弯矩的刚度半差误差分别为 0.30%–1.42% 和 2.71%–7.22%。初态健康弯矩与 ±1% 弯矩半差误差为 0.96%–1.26% 和 0.73%–1.33%，均低于 5% 门槛。
 - **[健康轨迹](../../../风电叶片健康项目申报/可微世界模型_物理主干改造方案.md#多风速健康推演)。** 五风速健康开发数据中，20–120 s 的叶尖挥舞、摆振和节点 25 弯矩误差为原生标准差的 0.27%–1.93%（给定原生转子运动）。自由转子在 11 m/s 为 9.37%–10.92%，其余风速为 1.44%–4.16%。11 m/s 自由转子的方位误差在 69.45 s 首次超过 5°（绝对值），120 s 时为 −10.79°。其余风速的终点绝对误差最大为 2.70°。超过约 60 s 的推演应给定实测转子运动，或定期用实测转子状态重置。

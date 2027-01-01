@@ -25,7 +25,7 @@
 
 ## 双向单项试验
 
-左列是单独加入后减加入前，右列是去掉后减去掉前，单位 mHz。方向一致的作用在原始两列中符号相反。对模型已含项，左列从单独关闭该项的五模态算到开启，避免加两遍。主要来源按两边绝对值均 ≥0.10 且物理方向一致判定。表中分项、合计和交互对照有重叠，不能相加。未舍入的四个端点在 [results.json](results.json) 的 `budget.paired`。所有差值由 [budget.py](budget.py) 调用 [periodic.py](periodic.py)、[beam.py](beam.py) 和 [reduced.py](reduced.py) 计算。
+左列是单独加入后减加入前，右列是去掉后减去掉前，单位 mHz。方向一致的作用在原始两列中符号相反。对模型已含项，左列从单独关闭该项的五模态算到开启，避免加两遍。主要来源按两边绝对值均 ≥0.10 且物理方向一致判定。表中分项、合计和交互对照有重叠，不能相加。未舍入的四个端点在 [results.json](results.json) 的 `budget.paired`。所有差值由 [budget.py](https://github.com/snode11/openfast-world-model/blob/27fa5d71ebdeb6b824fa16cf1bbe4d5ce63cae4a/风电叶片健康项目申报/物理主干核验/edge_frequency/budget.py) 调用 [periodic.py](https://github.com/snode11/openfast-world-model/blob/27fa5d71ebdeb6b824fa16cf1bbe4d5ce63cae4a/风电叶片健康项目申报/物理主干核验/edge_frequency/periodic.py)、[beam.py](https://github.com/snode11/openfast-world-model/blob/27fa5d71ebdeb6b824fa16cf1bbe4d5ce63cae4a/风电叶片健康项目申报/物理主干核验/edge_frequency/beam.py) 和 [reduced.py](https://github.com/snode11/openfast-world-model/blob/27fa5d71ebdeb6b824fa16cf1bbe4d5ce63cae4a/风电叶片健康项目申报/物理主干核验/edge_frequency/reduced.py) 计算。
 
 | 试验 | 加到五模态 | 从完整参照去掉 | 主要来源 |
 |---|---:|---:|---|
@@ -89,7 +89,7 @@
 
 ## 为什么是第 10 阶
 
-[独立谱计算](spectrum.py) 只复用输入及矩阵解析器，按 Legendre 插值独立装配旋转和张力。用 [物理方程](../../../glue-codes/fast-farm/src/FAST_Farm_WorldModel_Physics.f90) 的 `pitched` 与 `blade_terms` 定号。正桨距将轴分量变换为 (cosβ cosγ, sinβ cosγ, sinγ)，在本例为 (0.97398891, 0.22235771, -0.04361939)，桨距反号时五模态为 1.094808148 Hz。与算例的[模型文件结构部分](case/model_structure.txt)按振型顺序和符号核对，K₀、C₀、K_T、K_w 及九个惯性块的最大相对峰值差为 2.99e-15。
+[独立谱计算](https://github.com/snode11/openfast-world-model/blob/27fa5d71ebdeb6b824fa16cf1bbe4d5ce63cae4a/风电叶片健康项目申报/物理主干核验/edge_frequency/spectrum.py) 只复用输入及矩阵解析器，按 Legendre 插值独立装配旋转和张力。用 [物理方程](../../../glue-codes/fast-farm/src/FAST_Farm_WorldModel_Physics.f90) 的 `pitched` 与 `blade_terms` 定号。正桨距将轴分量变换为 (cosβ cosγ, sinβ cosγ, sinγ)，在本例为 (0.97398891, 0.22235771, -0.04361939)，桨距反号时五模态为 1.094808148 Hz。与算例的[模型文件结构部分](case/model_structure.txt)按振型顺序和符号核对，K₀、C₀、K_T、K_w 及九个惯性块的最大相对峰值差为 2.99e-15。
 
 不含重力、阻尼和静挠曲时，停机五模态与全维分别为 1.0862063194、1.0862063194 Hz。旋转后分别为 1.0969993351、1.0966469258 Hz，补齐后的变化 -0.352409 mHz。去掉科氏项后变为 1.0967503362、1.0967441253 Hz，差仅 0.006211 mHz。
 
@@ -120,7 +120,7 @@ $$
 
 ## 离线参照和两项检验
 
-[beam.py](beam.py) 在同一固根谱单元上重建 BeamDyn 离散弱式。叶根固定，几何多项式最高六次，使用相对根部的 Wiener–Milenković 转动插值、梯形积分及截面刚度与质量。平衡残差含截面内力、力矩、内力与变形切线的叉积、拉扭项、重力、离心力和截面惯性力偶。对残差复步求导，以转动切线张量的逆把参数增量换为空间小转角，速度项包含材料阻尼、平动科氏项及截面惯量。仅使用本叶片截面质量、刚度在材料轴下为对角矩阵的情况。
+[beam.py](https://github.com/snode11/openfast-world-model/blob/27fa5d71ebdeb6b824fa16cf1bbe4d5ce63cae4a/风电叶片健康项目申报/物理主干核验/edge_frequency/beam.py) 在同一固根谱单元上重建 BeamDyn 离散弱式。叶根固定，几何多项式最高六次，使用相对根部的 Wiener–Milenković 转动插值、梯形积分及截面刚度与质量。平衡残差含截面内力、力矩、内力与变形切线的叉积、拉扭项、重力、离心力和截面惯性力偶。对残差复步求导，以转动切线张量的逆把参数增量换为空间小转角，速度项包含材料阻尼、平动科氏项及截面惯量。仅使用本叶片截面质量、刚度在材料轴下为对角矩阵的情况。
 
 | 检验 | 离线 Hz | 对照 Hz | 离线减对照 mHz | 判定 |
 |---|---:|---:|---:|---|
@@ -130,7 +130,7 @@ $$
 - a 使用 49 个积分点，重建 K、M 的峰值相对差为 6.06e-16、5.62e-16，全部固根频率的最大相对差为 1.63e-12。归档取自 [停机模态复算.zip](../../模态核验数据/停机模态复算.zip) 的 `single/5/healthy.sum.yaml`。
 - b 使用 193 个积分点、加密系数 4。与 [转动自由振动核对](https://github.com/snode11/wind-farm-blender/blob/bf731ad77bec32c1ff6653a875e11a6b1973d081/docs/development/blade-world-model/%E8%BD%AC%E5%8A%A8%E8%87%AA%E7%94%B1%E6%8C%AF%E5%8A%A8%E6%A0%B8%E5%AF%B9.md) 的全窗 ERA 自然频率比较，直接用连续自然频率判断。无材料阻尼为 1.090779019 Hz。另按归档的 0.0025 s、ρ∞=0.8 估算后为 1.090751269 Hz，相差 +0.005269 mHz。未用其他网格的升频差来校正本工况。
 - 5 阶目标工况无重力静平衡，叶尖 x/y/z 为 295.55883, 4.71042, 12.04124 mm，轴向应变积分为 13.12959 mm，阻尼振动频率 1.0962427667 Hz。含重力、0° 时，叶尖 x/y/z 为 340.45592, 5.18313, 9.87054 mm，与原生轨迹首行的 y 差 +2.484e-05 mm。静平衡最大力与力矩残差分别为 1.12e-07 N、1.19e-09 N·m。
-- [periodic.py](periodic.py) 用整周 11 个等距方位解周期平衡，对扰动 exp(λt)p(t) 作 Fourier 配点，沿一阶摆振分支求极点，以 Im λ/(2π) 对照时域识别值。五模态和完整参照分别为 1.0969424709、1.0962146685 Hz。完整参照扰动相对残差 3.08e-13。改用 7、15 点后，结构修正分别改变 +2.633e-10、+2.220e-13 mHz。逐方位静解与周期解分列在 `budget.controls`。完整参照用的是周期解，不把某个方位的冻结频率当时域频率。
+- [periodic.py](https://github.com/snode11/openfast-world-model/blob/27fa5d71ebdeb6b824fa16cf1bbe4d5ce63cae4a/风电叶片健康项目申报/物理主干核验/edge_frequency/periodic.py) 用整周 11 个等距方位解周期平衡，对扰动 exp(λt)p(t) 作 Fourier 配点，沿一阶摆振分支求极点，以 Im λ/(2π) 对照时域识别值。五模态和完整参照分别为 1.0969424709、1.0962146685 Hz。完整参照扰动相对残差 3.08e-13。改用 7、15 点后，结构修正分别改变 +2.633e-10、+2.220e-13 mHz。逐方位静解与周期解分列在 `budget.controls`。完整参照用的是周期解，不把某个方位的冻结频率当时域频率。
 
 ### 原生算例输出的矩阵
 
@@ -138,7 +138,7 @@ $$
 
 ## 识别与时间离散
 
-[signals.py](signals.py) 使用 [fit.py](fit.py)，读取 [tip_edge.npz](tip_edge.npz) 中近零空气密度的健康叶尖摆振。常数和 1P–6P 与挥舞、摆振两条衰减正弦联合拟合。下表均为 f_d，不用 f_n。时间窗含两端。
+[signals.py](https://github.com/snode11/openfast-world-model/blob/27fa5d71ebdeb6b824fa16cf1bbe4d5ce63cae4a/风电叶片健康项目申报/物理主干核验/edge_frequency/signals.py) 使用 [fit.py](https://github.com/snode11/openfast-world-model/blob/27fa5d71ebdeb6b824fa16cf1bbe4d5ce63cae4a/风电叶片健康项目申报/物理主干核验/edge_frequency/fit.py)，读取 [tip_edge.npz](tip_edge.npz) 中近零空气密度的健康叶尖摆振。常数和 1P–6P 与挥舞、摆振两条衰减正弦联合拟合。下表均为 f_d，不用 f_n。时间窗含两端。
 
 | 窗口 s | 原生 Hz | 16 步 Hz | 差 mHz |
 |---|---:|---:|---:|
@@ -172,10 +172,13 @@ $$
 
 ## 复算入口
 
-从仓库根目录运行。只需本目录的文件、[停机模态复算.zip](../../模态核验数据/停机模态复算.zip) 和 [build_physics.py](../../../glue-codes/fast-farm/world_model/build_physics.py) 所在目录的脚本，不调用仿真程序。输出为本目录下的 [results.json](results.json) 和本报告。
+生成脚本见提交 `27fa5d71e`。从仓库根目录取回脚本和输入，再用随附的轨迹、[停机模态复算.zip](../../模态核验数据/停机模态复算.zip) 和 [build_physics.py](../../../glue-codes/fast-farm/world_model/build_physics.py) 所在目录的脚本复算，不调用仿真程序。模型轨迹和频差分解适用于 `0c2633358`。输出为临时目录 `$check` 下的 `results.json` 和 `report.md`。
 
 ```sh
-PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 python 风电叶片健康项目申报/物理主干核验/edge_frequency/run.py
+old="$(mktemp -d)"
+git archive 27fa5d71e 风电叶片健康项目申报 glue-codes/fast-farm/world_model | tar -x -C "$old"
+check="$old/风电叶片健康项目申报/物理主干核验/edge_frequency"
+PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 python "$check/run.py"
 ```
 
-[run.py](run.py) 汇总识别、积分、线性谱及两项检验，检验通过才进入归因和预测。[report.py](report.py) 由未舍入输出生成本文。所用方程对应 [build_physics.py](../../../glue-codes/fast-farm/world_model/build_physics.py)、[Physics](../../../glue-codes/fast-farm/src/FAST_Farm_WorldModel_Physics.f90)、[Blade](../../../glue-codes/fast-farm/src/FAST_Farm_WorldModel_Blade.f90) 及 [BeamDyn](../../../modules/beamdyn/src/BeamDyn.f90) 的局部源码。
+[run.py](https://github.com/snode11/openfast-world-model/blob/27fa5d71ebdeb6b824fa16cf1bbe4d5ce63cae4a/风电叶片健康项目申报/物理主干核验/edge_frequency/run.py) 汇总识别、积分、线性谱及两项检验，检验通过才进入归因和预测。[report.py](https://github.com/snode11/openfast-world-model/blob/27fa5d71ebdeb6b824fa16cf1bbe4d5ce63cae4a/风电叶片健康项目申报/物理主干核验/edge_frequency/report.py) 由未舍入输出生成本文。所用方程对应 [build_physics.py](../../../glue-codes/fast-farm/world_model/build_physics.py)、[Physics](../../../glue-codes/fast-farm/src/FAST_Farm_WorldModel_Physics.f90)、[Blade](../../../glue-codes/fast-farm/src/FAST_Farm_WorldModel_Blade.f90) 及 [BeamDyn](../../../modules/beamdyn/src/BeamDyn.f90) 的局部源码。
