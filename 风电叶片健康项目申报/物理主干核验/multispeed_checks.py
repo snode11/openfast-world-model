@@ -22,15 +22,13 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from autonomous_checks import NodeElement, Rotor, outer_integral, rotary_couple, rotation_matrices, sample_clock
+from reference import (
+    DT, HUB_HEIGHT, MATRICES, OVERHANG, RPM, STATION, SUBSTEPS, TILT, Model, NodeElement, Rotor, Sections,
+    box_wind, error, gravity, outer_integral, rms, root_axes, rotary_couple, rotation, rotation_matrices,
+    sample_clock, section_angle, shaft,
+)
 from coupled_checks import COLUMNS, FREE, MOMENT, PRESCRIBED, ROTOR, CoupledBackend
-from moment_budget import gravity, rotation
-from moment_checks import Blade as Sections
-from moment_checks import DT, STATION, error, rms
 from multispeed_native import CONDITIONS, DURATION, FARM, INFLOW
-from physics_checks import RPM
-from refined_moment import HUB_HEIGHT, OVERHANG, TILT, Model, box_wind, root_axes, section_angle
-from structure_checks import MATRICES, SUBSTEPS, shaft
 from build_physics import Blade, Turbine, lines, scalar, structure
 from nrel5mw_drivers import cut_wind_section, write_wind_section
 from test_wind_section import compile_driver, evaluate
@@ -128,7 +126,7 @@ def rotor_errors(rotor, azimuth, data):
     )
 
 
-def drift_checks(free, shifted, data):
+def offset_errors(free, shifted, data):
     """Constant offsets of torque and pitch with the azimuth and speed errors of the free rotor.
 
     `free` and `shifted` hold azimuth and rotor speed. Linear in the offset; both estimates of the
@@ -219,7 +217,7 @@ def load_sources(archive, turbine, box, data, nodes):
     outward = np.stack([np.interp(blade.s, span, x) for x in np.eye(19)], 1)
     pitching_rate, speeding = (np.gradient(x, DT)[late] for x in (np.deg2rad(data["BlPitch1"]), data["RotSpeed"] * RPM))
     data = {k: v[late] for k, v in data.items()}
-    angles, frame, place = (x[3 * late.start :] for x in nodes[:3])
+    frame, place = (x[3 * late.start :] for x in nodes[1:3])
     arm = nodes[3][late]
     time = sample_clock(np.repeat(DT * np.arange(late.start, N), 3))
 
@@ -238,7 +236,7 @@ def load_sources(archive, turbine, box, data, nodes):
     wind = np.einsum("rab,rjb->rja", frame, box_wind(box, time, place))
     flow = wind[::3] - velocity
     inflow = flow[..., 0] * np.cos(tilt) - flow[..., 2] * np.sin(tilt), flow[..., 1]
-    skew = [x[::3] for x in Rotor.skew(SimpleNamespace(element=element), wind, frame, angles)]
+    skew = [x[::3] for x in Rotor.skew(wind, frame)]
 
     # Static torsion of the native loads, as in Rotor but with pitch.
     normal, tangential, pitching = (nodal(x) @ outward.T for x in ("Fx", "Fy", "Mm"))
@@ -376,7 +374,7 @@ def condition_checks(executable, archive, runs, speed, substeps, keep):
         if not any(stop for _, stop in turned.values()):
             at = [backend.names.index(x) for x in ("Azimuth", "RotSpeed")]
             turned = {k: y[:, at].T for k, (y, _) in turned.items()}
-            result[OFFSET_RESULT] = drift_checks(turned[FREE], turned, data)
+            result[OFFSET_RESULT] = offset_errors(turned[FREE], turned, data)
         result["free_minus_prescribed_rotor_rms_over_native_std"] = {
             w: {
                 k: rms(series[FREE, SUBSTEPS][k][span] - series[PRESCRIBED, SUBSTEPS][k][span]) / native[k][span].std()

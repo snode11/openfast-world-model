@@ -156,8 +156,7 @@ def compare(errors, name, actual, expected):
 
 
 def reference(probe, fst, rng):
-    import autonomous_checks as ref
-    import refined_moment
+    import reference as ref
 
     with patch("openfast_toolbox.io.TurbSimFile", return_value=None):
         rotor = ref.Rotor(fst.parents[2], None, 5, "nodes")
@@ -184,7 +183,7 @@ def reference(probe, fst, rng):
             capture.update(vx=vx, vy=vy, theta=theta)
             return load.transpose(2, 0, 1), None
 
-        with patch.object(refined_moment, "box_wind", sample), patch.object(ref.NodeElement, "__call__", element):
+        with patch.object(ref, "box_wind", sample), patch.object(ref.NodeElement, "__call__", element):
             out = rotor.aerodynamics(state, angle)
         _, pos, vel, acc, turning = rotor.kinematics(state)
         bent = rotor.bent_axes(turning)
@@ -309,7 +308,7 @@ def check_tables(data, fst, archive):
 
 def check_couplings(probe, data, x):
     """Rotary inertia, extension-twist, axial air load and turned bending stiffness against their definitions."""
-    from refined_moment import root_axes
+    from reference import root_axes
 
     axes, spin, air = section_loads(data, x)
     full = probe("loads", x)
@@ -415,7 +414,7 @@ def check_center_velocity(probe, bent, rigid, psi, angle, wind):
 
 
 def pitched(probe, data, cases):
-    from refined_moment import root_axes
+    from reference import root_axes
 
     errors = defaultdict(float)
     beta, rate, psi = .37, -.14, cases["nodes"]["azimuth"]
@@ -528,7 +527,7 @@ def shortening_energy(data, q, v, omega, pitch, yaw_spin=None):
 
 def check_shortening(probe, data, fst):
     """Euler-Lagrange residual from complex-step energy gradients along a prescribed trajectory."""
-    from autonomous_checks import Rotor
+    from reference import Rotor
 
     with patch("openfast_toolbox.io.TurbSimFile", return_value=None):
         rotor = Rotor(fst.parents[2], None, 5, "nodes")
@@ -640,7 +639,7 @@ def failures(probe, cases, data):
 
 
 def main():
-    if not (REFERENCE / "autonomous_checks.py").is_file():
+    if not (REFERENCE / "reference.py").is_file():
         raise FileNotFoundError(f"Python blade reference required in {REFERENCE}")
     sys.path.insert(0, str(REFERENCE))
     parser = argparse.ArgumentParser(description=__doc__)

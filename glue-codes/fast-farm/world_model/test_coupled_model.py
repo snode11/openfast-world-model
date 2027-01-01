@@ -20,10 +20,9 @@ from aero_data import aero_lines, aero_values
 from blade_data import blade_lines, blade_values
 from build_physics import Turbine, air_records, model_values, output_channels, structure, write_physics
 from nrel5mw_drivers import cut_wind_section, write_wind_section
-from test_aero import Rotor, turbine  # also puts the folder of the Python reference on the path
+from test_aero import turbine  # also puts the folder of the Python reference on the path
 from test_blade_sections import outboard, rotation, shortening_energy
-from autonomous_checks import MATRICES
-from refined_moment import root_axes
+from reference import MATRICES, Rotor, root_axes
 
 DT, NMODE, RPM, STATION = 0.025, 5, np.pi / 30, 25
 # Each section moment of the compiled model and its name in the Python rotor.

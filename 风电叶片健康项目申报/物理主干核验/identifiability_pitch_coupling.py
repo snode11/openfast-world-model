@@ -14,7 +14,7 @@ import numpy as np
 
 from identifiability_checks import MAIN, SETS, Window
 from identifiability_runs import BLADE, PRESCRIBED, START, Bench
-from moment_checks import DT
+from reference import DT
 
 SPEED = 8
 BLADES = (1, 2, 3)

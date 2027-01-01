@@ -17,7 +17,7 @@ from scipy.linalg import solve_triangular
 from identifiability_runs import (
     BLADE, BLADE_STATES, KNOT, PAIR_SIGNALS, ROTOR_STATES, SHEARS, SHIFTS, START, WIND_STEP, YAW_STATES, hat,
 )
-from moment_checks import DT, rms
+from reference import DT, rms
 from multispeed_native import CONDITIONS, DURATION
 
 CAMERA, CORRELATION = 0.010, 0.20  # m and s, the scenario of the camera error budget

@@ -18,7 +18,7 @@ from typing import NamedTuple
 from zipfile import ZipFile
 
 from native_diagnostics import AERO, prepare, replace_once, run
-from physics_checks import EXAMPLE
+from reference import EXAMPLE
 from generate_heldout import hub_wind, run_solver, set_field
 
 FARM_STEP = 3  # DT_Low (s)

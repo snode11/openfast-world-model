@@ -1,44 +1,103 @@
-"""Check the rotor and blade equations under their own aerodynamic loads, without native loads.
+"""Offline NREL 5 MW rotor, native observations and comparisons for the physics world model."""
 
-The loads of all three blades follow from the wind box and the computed motion by the blade element
-model of refined_moment.py. Torsion is the static balance of the computed loads and of the rotary
-inertia of the sections, with the stiffening by the axial force. With computed loads the blade
-equations also contain the work of the axial air load and the exact bending curvature.
-The Coriolis term of bending shortening couples the modal and shaft accelerations. The only
-native time series read by the model is the generator torque, which the controller supplies; the
-pitch is zero in these runs. The rotor either turns freely or, to separate its errors from those of
-the blades, follows the native azimuth and speed. The native motion, loads, moments and shaft torque
-serve for comparison only.
-
-The same integrator with the native loads on the linear beam is compared with the compiled model, and
-shows what a second edgewise mode changes. Nothing is fitted. Writes JSON to stdout.
-"""
-
-import argparse
-from concurrent.futures import ProcessPoolExecutor
-import json
-from multiprocessing import get_context
-import os
 from pathlib import Path
-import tempfile
+import subprocess
+import sys
 from types import SimpleNamespace
+from zipfile import ZipFile
 
 import numpy as np
+from scipy.interpolate import BarycentricInterpolator, CubicSpline
+from scipy.special import roots_jacobi
 
-from fortran_checks import DRIVERS, NMODE, PERTURBATIONS, Backend, drivers, gate, start_checks
-from moment_budget import SPANS
-from moment_checks import DT, STATION, error, rms
-from physics_checks import RPM
-from refined_moment import EDGE as BRANCH_EDGE, FARM_STEP, TILT, Model, SkewedElement, root_axes, section_angle
-from structure_checks import (
-    MATRICES, SUBSTEPS, Blade, Case, Structure, Turbine, compare, half_difference, native_seen, seen, shaft, simulate,
-)
-from build_physics import pick_modes, structure
+HERE = Path(__file__).resolve().parent
+WM = HERE.parents[1] / "glue-codes" / "fast-farm" / "world_model"
+sys.path[:0] = [str(WM), str(HERE.parent / "模态核验数据")]
+from build_physics import ZONE, Blade, Turbine, pick_modes, structure  # noqa: E402
+from nrel5mw_drivers import bracket  # noqa: E402
+from 曲率指标复算 import constrained_matrix  # noqa: E402
 
+EXAMPLE = WM / "examples" / "nrel5mw"
+MATRICES = HERE.parent / "模态核验数据/停机模态复算.zip"
+RHO, HUB, TIP = 1.225, 1.5, 63.0
+RPM = np.pi / 30
+FOILS = "Cylinder1 Cylinder2 DU40_A17 DU35_A17 DU30_A17 DU25_A17 DU21_A17 NACA64_A17"
+LENGTH, GRAVITY, DT = 61.5, 9.80665, 0.025
+STATION = 24  # zero-based index of B1N025
+WINDOW = slice(2, 401)  # 0.05-10 s, where five-point differences exist
+NODES = np.r_[-1, roots_jacobi(4, 1, 1)[0], 1]
+TILT, PRECONE = np.deg2rad(5), np.deg2rad(2.5)
+SPANS = {"0.05-10 s": WINDOW, "0.05-1 s": slice(2, 41), "1-10 s": slice(41, 401)}
+EDGE = 10 * np.sqrt(np.finfo(np.float32).eps)  # BEMT_epsilon2 in single precision
+OVERHANG = -5.0191  # ElastoDyn input
+HUB_HEIGHT = 87.6 + 1.96256 - OVERHANG * np.sin(TILT)
+FARM_STEP = 3.0  # DT_Low of the diagnostic runs (s)
+GRID_DT, GRID_X0, GRID_DX = 0.1, -76.4, 4.8  # high-resolution grid of the diagnostic runs
+AXES = np.eye(3)
+SUBSTEPS = 4  # structural steps per output interval
 LAST = 400  # last compared sample, 10 s
-SEEDS = {"diagnostics": 73}  # folder of the seed 73 runs; the others are named after their seed
 SPEED_TOLERANCE = 1e-7  # modal speed; about 3e-9 m/s at the tip
 HOLD = 10  # iterations after which a node that reaches the lower inflow branch stays on it
+PERTURBATIONS = {"base": 0.0, "plus1": 0.01, "minus1": -0.01, "plus2": 0.02, "minus2": -0.02}
+SIGNALS = {
+    "tip_flap": "B1N049_TDxr", "tip_edge": "B1N049_TDyr", "station_25_flap": "B1N025_TDxr",
+    "station_25_edge": "B1N025_TDyr", "tip_flap_velocity": "B1N049_VxRel", "tip_edge_velocity": "B1N049_VyRel",
+}
+NMODE = 5
+DRIVERS = ["PitchB1_deg", "PitchB2_deg", "PitchB3_deg", "GenTq_kNm", "AeroTqB1_kNm", "AeroTqB2_kNm", "AeroTqB3_kNm"]
+DRIVERS += [f"AeroB{b}Mode{i}" for b in (1, 2, 3) for i in range(1, NMODE + 1)] + ["Azimuth_deg", "RotSpeed_rpm"]
+HEALTHY_LIMIT, DERIVATIVE_LIMIT, START_LIMIT = 0.10, 0.20, 0.05
+
+
+def rms(values):
+    return float(np.sqrt(np.mean(np.square(values))))
+
+
+def error(estimate, truth):
+    return rms(estimate - truth) / rms(truth)
+
+
+def native_table(path):
+    lines = path.read_text(errors="replace").splitlines()
+    head = next(i for i, line in enumerate(lines) if line.split()[:1] == ["Time"])
+    rows = np.array([line.split() for line in lines[head + 2 :]], float)
+    return dict(zip(lines[head].split(), rows.T))
+
+
+def rotation(p):
+    """Rotation matrices of Wiener-Milenkovic parameters."""
+    square = (p**2).sum(-1)[..., None, None]
+    p0 = 2 - square / 8
+    x, y, z = np.moveaxis(p, -1, 0)
+    zero = 0 * x
+    skew = np.stack([zero, -z, y, z, zero, -x, -y, x, zero], -1).reshape(*x.shape, 3, 3)
+    outer = p[..., :, None] * p[..., None, :]
+    return ((p0**2 - square) * np.eye(3) + 2 * p0 * skew + 2 * outer) / (4 - p0) ** 2
+
+
+def gravity(azimuth):
+    """Gravity in blade 1 root axes; the shaft points down by the tilt and tips lean upwind."""
+    shaft = np.array([np.cos(TILT), 0, -np.sin(TILT)])
+    up = np.array([np.sin(TILT), 0, np.cos(TILT)])
+    radial = np.cos(azimuth)[:, None] * up + np.sin(azimuth)[:, None] * np.cross(shaft, up)
+    z = np.cos(PRECONE) * radial - np.sin(PRECONE) * shaft
+    x = np.cos(PRECONE) * shaft + np.sin(PRECONE) * radial
+    return -GRAVITY * np.stack([x[:, 2], np.cross(z, x)[:, 2], z[:, 2]], -1)
+
+
+def section_angle(axes):
+    """Rotation of a section about the blade axis as AeroDyn measures it (its y axis)."""
+    return np.arctan2(-axes[..., 0, 1], axes[..., 1, 1])
+
+
+def root_axes(azimuth):
+    """Rows x, y, z of the blade 1 root axes in ground axes."""
+    shaft = np.array([np.cos(TILT), 0, -np.sin(TILT)])
+    up = np.array([np.sin(TILT), 0, np.cos(TILT)])
+    radial = np.cos(azimuth)[:, None] * up + np.sin(azimuth)[:, None] * np.cross(shaft, up)
+    z = np.cos(PRECONE) * radial - np.sin(PRECONE) * shaft
+    x = np.cos(PRECONE) * shaft + np.sin(PRECONE) * radial
+    return np.stack([x, np.cross(z, x), z], 1)
 
 
 def sample_clock(time):
@@ -50,18 +109,155 @@ def sample_clock(time):
     return np.where(abs(time - FARM_STEP) < 1e-6, time - 2e-6, time)
 
 
+def box_wind(box, time, place, offset=True):
+    """Wind vector at ground positions (time, point, 3), interpolated like the FAST.Farm turbine grid.
+
+    The grid holds the frozen periodic TurbSim box every GRID_DT and GRID_DX; laterally it coincides
+    with the box. In the native runs FAST.Farm v3.5.3 gives the turbine the wind of the second
+    low-resolution step during the first one, so the inflow of 0-3 s is that of 3-6 s.
+    """
+    if box["ID"] != 8:
+        raise ValueError("expected a periodic wind box")
+    speed, count = box["u"], box["u"].shape[1]
+    if offset:
+        time = np.where(time < FARM_STEP - 1e-6, time + FARM_STEP, time)
+    y, wy = bracket(box["y"], place[..., 1])
+    z, wz = bracket(box["z"], place[..., 2])
+    late = time[:, None] / GRID_DT
+    n = np.floor(late + 1e-6)
+    wn = late - n
+    m, wm = np.divmod((place[..., 0] - GRID_X0) / GRID_DX, 1)
+    out = 0.0
+    for dn, bn in ((0, 1 - wn), (1, wn)):
+        for dm, bm in ((0, 1 - wm), (1, wm)):
+            shift = (GRID_X0 + (m + dm) * GRID_DX) / float(box["uRef"])
+            when = (((n + dn) * GRID_DT - shift) / float(box["dt"])) % count
+            it = when.astype(int) % count
+            jt, ft = (it + 1) % count, when - np.floor(when)
+            for dy, by in ((0, 1 - wy), (1, wy)):
+                for dz, bz in ((0, 1 - wz), (1, wz)):
+                    a, b = speed[:, it, y + dy, z + dz], speed[:, jt, y + dy, z + dz]
+                    out = out + bn * bm * by * bz * ((1 - ft) * a + ft * b)
+    return np.moveaxis(out, 0, -1)
+
+
+def aero_rows(folder):
+    """Geometry and airfoil records of the 19 AeroDyn nodes."""
+    with (folder / "NRELOffshrBsline5MW_AeroDyn_blade.dat").open() as stream:
+        rows = [line.split() for line in stream]
+    return [x for x in rows if len(x) == 10 and x[0][0].isdigit()][:19]
+
+
+class BladeElement:
+    """Blade geometry and airfoil indices at the aerodynamic nodes."""
+
+    def __init__(self, folder):
+        rows = aero_rows(folder)
+        span, twist, self.chord, foil = np.array([[float(x[i]) for i in (0, 4, 5, 6)] for x in rows]).T
+        self.r, self.twist, self.foil = span + HUB, np.deg2rad(twist), foil.astype(int) - 1
+
+
+class SkewedElement:
+    """Vectorized AeroDyn-equivalent blade element: spline polars, no drag in induction, skewed wake."""
+
+    def __init__(self, folder):
+        self.bem = BladeElement(folder)
+        self.polars = []
+        for name in FOILS.split():
+            rows = []
+            for line in (folder / "Airfoils" / f"{name}.dat").open(errors="replace"):
+                try:
+                    row = [float(x) for x in line.split()[:4]]
+                except ValueError:
+                    continue
+                if len(row) == 4 and abs(row[0]) <= 180:
+                    rows.append(row)
+            table = np.array(rows)
+            self.polars.append(CubicSpline(table[:, 0], table[:, 1:], bc_type="natural"))
+        self.span = self.bem.r - HUB
+
+    def induction(self, i, phi, vx, vy, theta):
+        r, sin, cos = self.bem.r[i], np.sin(phi), np.cos(phi)
+        lift = self.polars[self.bem.foil[i]](np.rad2deg(phi - theta))[..., 0]
+        tip = np.arccos(np.exp(-1.5 * (TIP - r) / (r * abs(sin))))
+        hub = np.arccos(np.exp(-1.5 * (r - HUB) / (HUB * abs(sin))))
+        loss = np.maximum(4 / np.pi**2 * tip * hub, 1e-4)
+        solidity = 3 * self.bem.chord[i] / (2 * np.pi * r)
+        side = np.copysign(1., vx)
+        k = side * np.sign(phi) * solidity * lift * cos / (4 * loss * sin**2)
+        swirl = side * solidity * lift / (4 * loss * cos)
+        # With d = 5/3 - F, Buhl's g1 = g3 + d and g2 = g3 + d**2.
+        # Rationalize (g1 - sqrt(g2)) / g3 to keep the residual continuous at g3 = 0.
+        g2 = np.maximum(2 * loss * k - loss * (4 / 3 - loss), 1e-12)
+        buhl = 1 - 1 / (5 / 3 - loss + np.sqrt(g2))
+        with np.errstate(divide="ignore", invalid="ignore"):
+            # The reverse propeller-brake region uses 1/(1-a) = 1+k even for trial points outside it.
+            axial = np.where((k <= 2 / 3) | ((vx < 0) & (phi > 0)), k / (1 + k), buhl)
+            residual = sin / (1 - axial) - vx * cos / vy * (1 - swirl)
+        return residual, axial, swirl / (1 - swirl)
+
+    def upper_residuals(self, i, vx, vy, theta):
+        """Residuals at the near and far ends of the region with the sign of Vx."""
+        side = np.copysign(1., vx)
+        return tuple(self.induction(i, side * a, vx, vy, theta)[0] for a in (EDGE, np.pi / 2 - EDGE))
+
+    def solve(self, i, vx, vy, theta, regular=None):
+        """Search the momentum region first, then the brake region, reflected for negative Vx.
+
+        A supplied `regular` fixes the branch for perturbations of a reference state.
+        """
+        if regular is None:
+            first, last = self.upper_residuals(i, vx, vy, theta)
+            regular = first * last < 0
+        side = np.copysign(1., vx)
+        low = side * np.where(regular, EDGE, -np.pi / 4)
+        high = side * np.where(regular, np.pi / 2 - EDGE, -EDGE)
+
+        def residual(phi):
+            return self.induction(i, phi, vx, vy, theta)[0]
+
+        first, last = residual(low), residual(high)
+        if (first * last > 0).any() or not (np.isfinite(first) & np.isfinite(last)).all():
+            raise ValueError(f"no inflow solution at blade node {i + 1}")
+        for _ in range(40):  # Ridders' method
+            middle = (low + high) / 2
+            half = residual(middle)
+            root = np.sqrt(half**2 - first * last)
+            with np.errstate(divide="ignore", invalid="ignore"):
+                phi = middle + (middle - low) * np.sign(first - last) * half / root
+            phi = np.where(np.isfinite(phi), phi, middle)
+            value = residual(phi)
+            if (abs(value) < 1e-13).all():
+                break
+            left = half * value < 0
+            a = np.where(left, middle, np.where(first * value < 0, low, phi))
+            fa = np.where(left, half, np.where(first * value < 0, first, value))
+            b = np.where(left | (first * value < 0), phi, high)
+            fb = np.where(left | (first * value < 0), value, last)
+            low, high, first, last = a, b, fa, fb
+        value, axial, swirl = self.induction(i, phi, vx, vy, theta)
+        if not (abs(value) <= 1e-10).all():  # a sign change across a pole is not a solution
+            raise ValueError(f"inflow angle not converged at blade node {i + 1}")
+        reverse = vx < 0
+        if np.any(reverse):
+            # The flow behind the disk must agree with the chosen momentum or brake state.
+            if np.any(reverse & (regular != (axial < 1))):
+                raise ValueError(f"no inflow solution at blade node {i + 1}")
+            axial = np.where(reverse, np.clip(axial, -1, 1.5), axial)
+            swirl = np.where(reverse, np.clip(swirl, -1, 1), swirl)
+        return axial, swirl, regular
+
+
 class NodeElement(SkewedElement):
-    """The blade element model of refined_moment.py for all nodes at once, with AeroDyn's skewed wake.
+    """Blade element loads at all nodes with AeroDyn's skewed wake.
 
     AeroDyn measures the skew angle and its direction from the relative flow averaged over the nodes
     of all blades, does not correct the tip node, whose induction is fixed, and bounds the induction
-    factors and the skew correction. With `fixed_skew` the angle is the shaft tilt, the direction is
-    vertical, the tip node is corrected and nothing is bounded, as in refined_moment.py.
+    factors and the skew correction.
     """
 
-    def __init__(self, folder, fixed_skew=False):
+    def __init__(self, folder):
         super().__init__(folder)
-        self.fixed_skew = fixed_skew
         # All polar splines on the union of their breakpoints, where they keep the same polynomials.
         knots = np.unique(np.concatenate([x.x for x in self.polars]))
         width = np.diff(knots)
@@ -103,14 +299,12 @@ class NodeElement(SkewedElement):
         axial[:, i], swirl[:, i], used[:, i] = self.solve(
             i, vx[:, i], vy[:, i], theta[:, i], None if branch is None else branch[:, i]
         )
-        if not self.fixed_skew:
-            axial, swirl = np.clip(axial, -1, 1.5), np.clip(swirl, -1, 1)
+        axial, swirl = np.clip(axial, -1, 1.5), np.clip(swirl, -1, 1)
         chi = (0.6 * axial + 1) * skew[0][:, None]
-        if not self.fixed_skew:
-            chi = np.minimum(chi, np.pi / 2)
+        chi = np.minimum(chi, np.pi / 2)
         lean = np.tan(chi / 2) * self.bem.r / self.bem.r[-1] * skew[1][:, None]
         lean[:, 0] = 0
-        lean[:, -1] *= self.fixed_skew
+        lean[:, -1] *= 0
         axial = axial * (1 + 15 * np.pi / 32 * lean)
         ux, uy = vx * (1 - axial), vy * (1 + swirl)
         phi, chord = np.arctan2(ux, uy), self.bem.chord
@@ -120,6 +314,141 @@ class NodeElement(SkewedElement):
         load[1] = pressure * (cl * np.sin(phi) - cd * np.cos(phi))
         load[2] = pressure * chord * cm
         return load, used
+
+
+class Endpoints(NodeElement):
+    """Record the branch selected from the upper bracket residuals at each node."""
+
+    def solve(self, i, vx, vy, theta, allowed=None):
+        if np.any(vx == 0) or np.min(vy) <= 0:
+            raise ValueError("nonzero axial and positive tangential inflow required for the offline bracket")
+        first, last = self.upper_residuals(i, vx, vy, theta)
+        upper = first * last < 0
+        if allowed is not None:
+            upper &= allowed
+        self.used_sample = upper
+        return SkewedElement.solve(self, i, vx, vy, theta, upper)
+
+
+class Sections:
+    def __init__(self, inputs):
+        folder = inputs / "5MW_Baseline"
+        rows = [x.split() for x in (folder / "B1_material.dat").read_text().splitlines()[10:]]
+        self.eta = np.array([float(x[0]) for x in rows if len(x) == 1])
+        matrices = np.array([x for x in rows if len(x) == 6], float).reshape(-1, 2, 6, 6)
+        self.s, self.mass = self.eta * LENGTH, matrices[:, 1, 0, 0]
+        self.ei_x, self.ei_y, self.gj = (matrices[:, 0, i, i] for i in (3, 4, 5))
+        self.zone = (self.eta >= 0.35) & (self.eta <= 0.55)
+        with ZipFile(MATRICES) as bundle:
+
+            def matrix(case, name):
+                text = bundle.read(f"single/5/{case}.sum.yaml").decode()
+                return constrained_matrix(text.splitlines(), name)
+
+            self.K = matrix("healthy", "K_BD")
+            self.dK = (matrix("target-plus", "K_BD") - matrix("target-minus", "K_BD")) / 0.02
+
+
+class Model:
+    first_step_offset = True
+
+    def __init__(self, archive, box):
+        self.folder = archive / "baseline-inputs/5MW_Baseline"
+        self.blade, self.element, self.box = Sections(archive / "baseline-inputs"), SkewedElement(self.folder), box
+        b = self.blade
+        self.weight = np.gradient(b.s)
+        self.weight[[0, -1]] = (b.s[1] - b.s[0]) / 2, (b.s[-1] - b.s[-2]) / 2
+        # The torsion block of the blade matrices is not coupled to the other coordinates.
+        self.torsion_k, self.torsion_dk = b.K[5::6, 5::6], b.dK[5::6, 5::6]
+        nodal = BarycentricInterpolator(NODES, np.eye(6))
+        at = 2 * b.eta - 1
+        self.shape = nodal(at)[:, 1:]
+        self.slope = nodal.derivative(at)[:, 1:] * 2 / LENGTH
+
+    def nodal_wind(self, state):
+        """Ground wind vectors at the 19 deformed aerodynamic nodes."""
+        axes, radii = root_axes(state.azimuth), self.element.bem.r
+        apex = np.array([OVERHANG * np.cos(TILT), 0, HUB_HEIGHT])
+        shift = np.stack(
+            [[np.interp(self.element.span, self.blade.s, row) for row in state.motion[..., a]] for a in range(3)],
+            -1,
+        )
+        offset = shift + radii[:, None] * np.array([0, 0, 1.0])
+        place = apex + np.einsum("tba,tjb->tja", axes, offset)
+        return box_wind(self.box, state.time, place, self.first_step_offset)
+
+
+def skew(w):
+    x, y, z = w
+    return np.array([[0, -z, y], [z, 0, -x], [-y, x, 0]])
+
+
+def shaft(turbine, pitch=0.0):
+    cone = np.deg2rad(turbine.cone)
+    return np.array([np.cos(pitch) * np.cos(cone), np.sin(pitch) * np.cos(cone), np.sin(cone)])
+
+
+class Structure:
+    """Equations of one blade in root axes, on the chosen shapes (node, 6, shape).
+
+    The root axes turn with w = speed * shaft direction - pitch rate * z. The tensors do not depend
+    on the pitch, which enters through the shaft direction in root axes.
+    """
+
+    def __init__(self, turbine, blade, shapes):
+        self.blade, self.turbine = blade, turbine
+        flat = shapes.reshape(-1, shapes.shape[-1])
+        zone = (turbine.eta >= ZONE[0]) & (turbine.eta <= ZONE[1])
+        changed = turbine.section_stiffness * zone[:, None, None]
+        scale = turbine.damping[:, None]
+
+        def project(matrix):
+            return flat.T @ matrix @ flat
+
+        self.mass = project(blade.mass)
+        self.k, self.dk = project(blade.stiffness), project(blade.stiffness_slope)
+        self.c = project(blade.assemble(scale * turbine.section_stiffness))
+        self.dc = project(blade.assemble(scale * changed))
+        lumped, move = blade.mass[0::6, 0::6], shapes[:, :3]
+        radius = turbine.hub + blade.height
+        self.pair = np.einsum("aki,ab,blj->klij", move, lumped, move)
+        self.arm = np.einsum("a,ab,bki->ki", radius, lumped, move)
+        self.part = np.einsum("ab,bki->ki", lumped, move)
+        slopes = np.einsum("jk,kai->jai", blade.slope, shapes)[:, :2]
+
+        def stiffening(line_load):
+            step = (line_load[1:] + line_load[:-1]) / 2 * np.diff(blade.s)
+            tension = np.r_[np.cumsum(step[::-1])[::-1], 0]
+            return np.einsum("j,jai,jak->ik", blade.weight * tension, slopes, slopes)
+
+        self.spin_tension = stiffening(blade.line_mass * (turbine.hub + blade.s))
+        self.weight_tension = stiffening(blade.line_mass)
+        self.slopes, self.shape = slopes, np.einsum("jk,kai->jai", blade.shape, move)
+        self.turning = np.einsum("jk,kai->jai", blade.shape, shapes[:, 3:])
+
+    def inertia(self, speed, speeding=0.0, pitch=0.0, pitching=0.0, twisting=0.0):
+        """Stiffness, damping and load of the inertia forces for given rates."""
+        a = shaft(self.turbine, pitch)
+        w = speed * a - pitching * AXES[2]
+        dw = speeding * a + speed * pitching * np.cross(AXES[2], a) - twisting * AXES[2]
+        spin, change = skew(w), skew(dw)
+        turn = change + spin @ spin
+        stiffness = np.einsum("kl,klij->ij", turn, self.pair)
+        stiffness = stiffness + speed**2 * (1 - a[2] ** 2) * self.spin_tension
+        return stiffness, 2 * np.einsum("kl,klij->ij", spin, self.pair), -turn[:, 2] @ self.arm
+
+    def coupling(self, pitch):
+        """Vector e and matrix E of the angular momentum speed * (...) + dq . (e + E q), with s and Kc."""
+        a = shaft(self.turbine, pitch)
+        stiffness, damping, load = self.inertia(1.0, pitch=pitch)
+        return np.cross(a, AXES[2]) @ self.arm, damping / 2, load, stiffness
+
+    def generalized(self, force, moment):
+        """Generalized loads of a distributed force and moment (time, station, 3)."""
+        weight = self.blade.weight
+        return np.einsum("j,tja,jai->ti", weight, force, self.shape) + np.einsum(
+            "j,tja,jai->ti", weight, moment, self.turning
+        )
 
 
 def mode_shapes(blade, count):
@@ -178,7 +507,7 @@ class BeamElement:
 
     def __init__(self, s, order=5):
         inner = np.polynomial.legendre.Legendre.basis(order).deriv().roots()
-        self.s, self.nodes = s, (np.concatenate([[-1], np.sort(inner.real), [1]]) + 1) / 2 * s[-1]
+        self.nodes = (np.concatenate([[-1], np.sort(inner.real), [1]]) + 1) / 2 * s[-1]
         n = self.nodes
         self.shape = np.stack([
             np.prod([(s - n[j]) / (n[i] - n[j]) for j in range(order + 1) if j != i], 0) for i in range(order + 1)
@@ -196,29 +525,14 @@ class BeamElement:
         return np.einsum("ij,irc->rjc", self.shape, np.array(nodal))
 
 
-def radial_weights(radii, count):
-    """Map nodal wind to equal-width band means and interpolate the means back to the nodes.
-
-    Each component is piecewise linear between the aerodynamic nodes. The end bands supply
-    constant values outside the range of the band centers, as in Model.nodal_wind.
-    """
-    edges = np.linspace(radii[0], radii[-1], count + 1)
-    centers = (edges[:-1] + edges[1:]) / 2
-    basis = np.eye(len(radii))
-    means = []
-    for left, right in zip(edges, edges[1:]):
-        points = np.r_[left, radii[(left < radii) & (radii < right)], right]
-        values = np.stack([np.interp(points, radii, row) for row in basis], 1)
-        means.append(np.diff(points) @ ((values[:-1] + values[1:]) / 2) / (right - left))
-    back = np.stack([np.interp(radii, centers, row) for row in np.eye(count)], 1)
-    return back @ np.array(means)
-
-
 class Rotor:
     """Equations of the rotor, the shaft and three blades for many runs at once (run, blade, ...)."""
 
-    def __init__(self, archive, wind, modes, bands, fixed_skew=False, azimuth_count=0):
+    def __init__(self, archive, wind, modes, bands):
         from openfast_toolbox.io import TurbSimFile
+
+        if bands != "nodes":
+            raise ValueError("wind must be sampled at the aerodynamic nodes")
 
         inputs = archive / "baseline-inputs"
         self.turbine = t = Turbine(inputs / "FarmInputs/FFTest_WT1.fst")
@@ -228,12 +542,7 @@ class Rotor:
         self.rotary, self.bending, self.stretch = rotation_matrices(t, beam)
         self.curving = np.einsum("jk,kai->jai", beam.slope, shapes[:, 3:5])  # derivative of the bending rotations
         self.static = Model(archive, TurbSimFile(str(wind)))  # wind box and static torsion data
-        self.element, self.bands = NodeElement(self.static.folder, fixed_skew), bands
-        if azimuth_count and bands == "nodes":
-            raise ValueError("a fixed azimuth grid requires undeformed sampling positions")
-        self.azimuth_count = azimuth_count
-        if isinstance(bands, int):
-            self.radial = radial_weights(self.element.bem.r, bands)
+        self.element = NodeElement(self.static.folder)
         self.sections = self.static.blade
         self.principal = beam.principal
         s, span = self.sections.s, self.element.span
@@ -252,8 +561,7 @@ class Rotor:
     @staticmethod
     def offsets(folder):
         """Aerodynamic center offsets of the 19 nodes."""
-        rows = [x.split() for x in (folder / "NRELOffshrBsline5MW_AeroDyn_blade.dat").open()]
-        return [[float(x[1]), float(x[2]), 0.0] for x in rows if len(x) == 10 and x[0][0].isdigit()][:19]
+        return [[float(x[1]), float(x[2]), 0.0] for x in aero_rows(folder)]
 
     # Equations of motion. q and v have the shape (run, blade, mode).
 
@@ -442,7 +750,7 @@ class Rotor:
     def torsion(self, moments, axes, h, force):
         """Static section angle for given root-axis moments and axial forces at the stations.
 
-        As in refined_moment.py, with the torsional stiffness that a section gains under axial force.
+        Axial force increases the torsional stiffness of each section.
         """
         b, rig = self.sections, self.static
         gain = np.where(b.zone, 1 + h[:, None], 1.0)
@@ -468,10 +776,9 @@ class Rotor:
         stiffness = stiffness + np.einsum("rj,ja,jb->rab", gained, rig.slope, rig.slope)
         return np.linalg.solve(stiffness, drive[..., None])[..., 0] @ rig.shape.T + angle
 
-    def skew(self, flow, frame, azimuth):
+    @staticmethod
+    def skew(flow, frame):
         """Angle from the shaft to the mean relative flow; cosine from its in-plane part to every blade."""
-        if self.element.fixed_skew:
-            return np.full(len(azimuth), TILT), np.cos(azimuth)
         axis = np.array([np.cos(TILT), 0, -np.sin(TILT)])
         mean = np.einsum("rba,rnb->rna", frame, flow).mean(1).reshape(-1, 3, 3).mean(1).repeat(3, 0)
         along, radial = mean @ axis, frame[:, 2]
@@ -481,31 +788,16 @@ class Rotor:
         return np.arctan2(size, along), (radial * flat).sum(1) / np.linalg.norm(radial, axis=1) / size
 
     def sample_wind(self, azimuth, time, move):
-        """Ground-frame vectors at the computed azimuth, directly or from adjacent grid rays."""
-        if self.azimuth_count:
-            step = 2 * np.pi / self.azimuth_count
-            index, fraction = np.divmod(azimuth / step, 1)
-            azimuth = step * ((index[:, None] + [0, 1]) % self.azimuth_count).ravel()
-            time = np.repeat(time, 2)
+        """Ground-frame vectors at the computed azimuth and deformed positions."""
         sampling = SimpleNamespace(azimuth=azimuth, time=time, motion=move)
-        if isinstance(self.bands, int) or self.bands == "undeformed nodes":
-            sampling.motion = np.zeros((len(time), *move.shape[1:]))
-            wind = self.static.nodal_wind(sampling, "nodes")
-            if isinstance(self.bands, int):
-                wind = self.radial @ wind
-        else:
-            wind = self.static.nodal_wind(sampling, self.bands)
-        if self.azimuth_count:
-            f = fraction[:, None, None]
-            wind = (1 - f) * wind[::2] + f * wind[1::2]
-        return wind
+        return self.static.nodal_wind(sampling)
 
     def aerodynamics(self, state, angle, branch=None):
         """Loads for a given section angle, and the section angle that these loads produce.
 
         `modal` is the force in the blade equations, `air` its part that is the projection of the air loads.
         """
-        runs, s, span = len(state.h), self.sections.s, self.element.span
+        runs, s = len(state.h), self.sections.s
         move, place, velocity, acceleration, turning = self.kinematics(state)
         azimuth = (state.psi[:, None] + 2 * np.pi * np.arange(3) / 3).ravel()
         frame, time = root_axes(azimuth), np.repeat(state.time, 3)
@@ -519,7 +811,7 @@ class Rotor:
         tilt = slope @ self.inward.T
         vx = flow[..., 0] * np.cos(tilt) - flow[..., 2] * np.sin(tilt)
         theta = self.element.bem.twist - angle @ self.inward.T
-        load, used = self.element(vx, flow[..., 1], theta, self.skew(flow, frame, azimuth), branch)
+        load, used = self.element(vx, flow[..., 1], theta, self.skew(flow, frame), branch)
         normal, tangential, pitching = load @ self.outward.T
         cos, sin = np.cos(slope), np.sin(slope)
         force = np.stack([normal * cos, -tangential, -normal * sin], -1)
@@ -684,6 +976,79 @@ class Rotor:
         )
 
 
+class Diagnostic:
+    def __init__(self, path):
+        data = native_table(path)
+        keep = data["Time"] <= 10.1 + 1e-9
+
+        def beam(name):
+            head, tail = name[:-1], name[-1]
+            columns = [[data[f"B1N{j:03d}_{head}{a}{tail}"][keep] for j in range(1, 50)] for a in "xyz"]
+            return np.array(columns).transpose(2, 1, 0)
+
+        self.motion, self.velocity = beam("TDr"), beam("TVr")
+        self.my = data["B1N025_MyL"][keep]
+
+
+class Case:
+    """Native rotor motion, blade motion and section moment of one diagnostic run."""
+
+    def __init__(self, path, sections, folder, turbine):
+        d, data = Diagnostic(path), native_table(path)
+        keep = slice(0, len(d.my))
+        self.data, self.d = data, d
+        self.azimuth = np.unwrap(np.deg2rad(data["Azimuth"][keep]))
+        self.speed = data["RotSpeed"][keep] * RPM
+        self.radius, self.axis = (sections.s + turbine.hub)[:, None] * AXES[2], shaft(turbine)
+        self.moving = d.velocity - self.speed[:, None, None] * np.cross(self.axis, self.radius + d.motion)
+
+
+def seen(model, q, v):
+    return dict(
+        tip_flap=q @ model.shape[-1, 0], tip_edge=q @ model.shape[-1, 1],
+        station_25_flap=q @ model.shape[STATION, 0], station_25_edge=q @ model.shape[STATION, 1],
+        tip_flap_velocity=v @ model.shape[-1, 0], tip_edge_velocity=v @ model.shape[-1, 1],
+    )
+
+
+def native_seen(case):
+    return dict(
+        tip_flap=case.d.motion[:, -1, 0], tip_edge=case.d.motion[:, -1, 1],
+        station_25_flap=case.d.motion[:, STATION, 0], station_25_edge=case.d.motion[:, STATION, 1],
+        tip_flap_velocity=case.moving[:, -1, 0], tip_edge_velocity=case.moving[:, -1, 1],
+    )
+
+
+def half_difference(runs, percent):
+    plus, minus = runs[f"plus{percent}"], runs[f"minus{percent}"]
+    return {x: (plus[x] - minus[x]) / 2 for x in plus}
+
+
+def compare(result, truth):
+    """Healthy errors and errors of the perturbation half differences in every window."""
+    out = {}
+    for w, span in SPANS.items():
+        base, true = result["base"], truth["base"]
+        out[w] = dict(
+            healthy={
+                x: dict(
+                    rmse=rms((base[x] - true[x])[span]), bias=float((base[x] - true[x])[span].mean()),
+                    native_std=float(true[x][span].std()),
+                    rmse_over_native_std=rms((base[x] - true[x])[span]) / true[x][span].std(),
+                )
+                for x in true
+            },
+            native_half_difference_rms_1pct={x: rms(v[span]) for x, v in half_difference(truth, 1).items()},
+            half_difference_error={
+                f"+-{p}%": {
+                    x: error(v[span], half_difference(truth, p)[x][span]) for x, v in half_difference(result, p).items()
+                }
+                for p in (1, 2)
+            },
+        )
+    return out
+
+
 def window_errors(values, truth):
     """RMSE, mean difference and native standard deviation by window."""
     out = {}
@@ -701,246 +1066,6 @@ def rotor_series(rotor, states, run):
         RotSpeed=omega / RPM, GenSpeed=gen * t.gear / RPM, LSShftMxa=torque / 1e3,
         GenPwr=t.efficiency * states.generator[:, run] * gen * t.gear / 1e3,
     )
-
-
-def rotor_errors(rotor, states, run, case):
-    n = LAST + 1
-    out = {k: window_errors(v, case.data[k][:n]) for k, v in rotor_series(rotor, states, run).items()}
-    drift = np.rad2deg(states.psi[:, run] - case.azimuth[:n])
-    return out | dict(azimuth_error_at_10_s_deg=float(drift[-1]), largest_azimuth_error_deg=float(abs(drift).max()))
-
-
-def responses(rotor, states, first):
-    """Blade 1 outputs of the five runs that start at column `first`."""
-    return {
-        k: seen(rotor.model, states.q[:, first + i, 0], states.v[:, first + i, 0]) for i, k in enumerate(PERTURBATIONS)
-    }
-
-
-def main_peak(values, low=2.4, high=4.6):
-    """Frequency of the largest spectral peak of a signal between two frequencies, 1-10 s."""
-    part = values[SPANS["1-10 s"]]
-    size = 1 << 14
-    power = abs(np.fft.rfft((part - part.mean()) * np.hanning(len(part)), size))
-    hz = np.fft.rfftfreq(size, DT)
-    keep = (hz > low) & (hz < high)
-    return float(hz[keep][power[keep].argmax()])
-
-
-def drivetrain_modes(rotor, model):
-    """Coupled frequencies of rotor, shaft and equal blade deflections at 9 rpm, 1.2-4.6 Hz."""
-    n, t = len(model.k), rotor.turbine
-    extra, gyro, _ = model.inertia(9 * RPM)
-    lever = model.coupling(0.0)[0]
-    mass, damping, stiffness = np.zeros((3, n + 2, n + 2))
-    mass[0, 0], mass[1, 1], mass[0, 2:], mass[2:, 0], mass[2:, 2:] = (
-        rotor.inertia, rotor.generator, 3 * lever, lever, model.mass,
-    )
-    pair = np.array([[1.0, -1], [-1, 1]])
-    damping[:2, :2], stiffness[:2, :2] = t.shaft_damping * pair, t.shaft_stiffness * pair
-    damping[2:, 2:], stiffness[2:, 2:] = model.c + gyro, model.k + extra
-    lower = -np.linalg.solve(mass, np.hstack([stiffness, damping]))
-    roots = np.linalg.eigvals(np.vstack([np.eye(n + 2, 2 * n + 4, n + 2), lower]))
-    hz = np.sort(roots.imag[roots.imag > 1]) / 2 / np.pi
-    return hz[(hz > 1.2) & (hz < 4.6)]
-
-
-def given_load_checks(rotor, cases, executable):
-    """Native loads of blade 1 on every blade: agreement with the compiled model and effect of the mode set."""
-    base, m, n = cases["base"], rotor.model, LAST + 1
-    modal = m.generalized(base.force, base.moment)[:n]
-    torque = base.data["RtAeroPwr"][:n] / base.speed[:n] / 3
-    given = (
-        np.broadcast_to(modal[:, None, None], (n, 2, 3, modal.shape[1])),
-        np.broadcast_to(torque[:, None, None], (n, 2, 3)),
-    )
-    states = rotor.run([(base, 0.0, True), (base, 0.0, False)], given)
-    blades = Structure(rotor.turbine, m.blade, full_shapes(m.blade))
-    ours = rotor_series(rotor, states, 1)
-    out = dict(
-        coupled_frequencies_hz=dict(
-            this_model=drivetrain_modes(rotor, m), all_beam_modes=drivetrain_modes(rotor, blades)
-        ),
-        shaft_torque_peak_2_4_to_4_6_hz=dict(
-            native=main_peak(base.data["LSShftMxa"][:n]), free_rotor=main_peak(ours["LSShftMxa"])
-        ),
-        free_rotor=rotor_errors(rotor, states, 1, base),
-    )
-    if modal.shape[1] == NMODE:
-        offline = simulate(m, m.generalized(base.force, base.moment), base.speed, base.azimuth)[0][:n]
-        out["largest_difference_from_structure_checks_m"] = abs((states.q[:, 0, 0] - offline) @ m.shape[-1, :2].T).max()
-        np.random.seed(0)  # as in fortran_checks.py
-        rows = drivers(base, m.generalized(base.force, base.moment))[:n]
-        with tempfile.TemporaryDirectory(prefix="physics-autonomous-") as folder:
-            backend = Backend(executable, folder, rotor.turbine, structure(rotor.turbine, MATRICES))
-            y = backend.series("rollout", 0.0, backend.table(rows[:, :-2], DRIVERS[:-2]))
-        gaps = {k: abs(ours[k] - y[:, backend.names.index(k)]).max() for k in ("RotSpeed", "GenSpeed", "GenPwr")}
-        tip = states.q[:, 1, 0] @ m.shape[-1, 0]
-        out["largest_difference_from_compiled_free_rotor"] = gaps | {
-            "tip_flap_m": abs(tip - y[:, backend.names.index("B1N049_TDxr")]).max()
-        }
-    return out
-
-
-def full_shapes(blade):
-    free = blade.mass.shape[0] - 6
-    return np.vstack([np.zeros((6, free)), np.eye(free)]).reshape(len(blade.nodes), 6, -1)
-
-
-def element_checks(rotor):
-    """The solver for all nodes at once against refined_moment.py, node by node, with the same skew rule."""
-    rng, folder = np.random.default_rng(3), rotor.static.folder
-    r = rotor.element.bem.r
-    vx = rng.uniform(2, 14, (200, 19))
-    vy, theta = 9 * RPM * r * rng.uniform(0.9, 1.1, (200, 19)), rotor.element.bem.twist + rng.normal(0, 0.03, (200, 19))
-    azimuth = rng.uniform(0, 2 * np.pi, 200)
-    ours = NodeElement(folder, True)(vx, vy, theta, (np.full(200, TILT), np.cos(azimuth)))[0]
-    truth = SkewedElement(folder)(vx, vy, theta, azimuth)[0]
-    return abs(ours - truth).max() / abs(truth).max()
-
-
-def native_inflow_checks(rotor, case):
-    """Loads of blade 1 at the native nodal inflow, 1-10 s, for both skew rules.
-
-    The disk mean comes from the wind box. The other two blades take the deflection of blade 1.
-    """
-    n, late = LAST + 1, SPANS["1-10 s"]
-
-    def nodal(name):
-        return np.column_stack([case.data[f"AB1N{j:03d}{name}"][:n] for j in range(1, 20)])
-
-    azimuth = (case.azimuth[:n, None] + 2 * np.pi * np.arange(3) / 3).ravel()
-    time = sample_clock(np.repeat(DT * np.arange(n), 3))
-    motion, frame = np.repeat(case.d.motion[:n], 3, 0), root_axes(azimuth)
-    wind = rotor.static.nodal_wind(SimpleNamespace(azimuth=azimuth, time=time, motion=motion), "nodes")
-    flow = np.einsum("rab,rjb->rja", frame, wind)
-    out, r = {}, rotor.element.bem.r
-    for name, fixed in (("disk mean flow", False), ("shaft tilt", True)):
-        element = NodeElement(rotor.static.folder, fixed)
-        chooser = SimpleNamespace(element=element)
-        skew = [x[::3] for x in Rotor.skew(chooser, flow, frame, azimuth)]
-        load = element(nodal("Vx"), nodal("Vy"), np.deg2rad(nodal("Theta")), skew)[0]
-        gap, native = load[0] - nodal("Fx"), nodal("Fx")
-        lever = r * np.gradient(r)
-        out[name] = dict(
-            normal=error(load[0][late], native[late]), tangential=error(load[1][late], nodal("Fy")[late]),
-            largest_root_moment_gap_over_native_mean=abs(gap @ lever)[late].max() / (native @ lever)[late].mean(),
-            mean_skew_angle_deg=np.rad2deg(skew[0][late].mean()),
-        )
-    return out
-
-
-def moment_errors(loads, cases):
-    """Moments recovered from the computed loads and motion against the native ones, blade 1."""
-    n, late = LAST + 1, SPANS["1-10 s"]
-    ours = {k: loads["station_25_moment"][:, i] for i, k in enumerate(PERTURBATIONS)}
-    native = {k: c.d.my[:n] for k, c in cases.items()}
-    halves = {}
-    for p in (1, 2):
-        a, b = ((x[f"plus{p}"] - x[f"minus{p}"]) / 2 for x in (ours, native))
-        halves[f"+-{p}%"] = {w: error(a[span], b[span]) for w, span in SPANS.items()}
-    root, truth = loads["root_moment"][:, 0], cases["base"].data["B1RootMyr"][:n]
-    share = float((root - truth)[late].mean() / truth[late].mean())
-    return dict(
-        station_25_moment=dict(healthy=window_errors(ours["base"], native["base"]), half_difference_error=halves),
-        root_flapwise_moment=window_errors(root, truth) | dict(mean_gap_over_native_mean_1_10s=share),
-    )
-
-
-def load_errors(rotor, loads, base):
-    """Loads of the healthy run against the native ones, 1-10 s."""
-    n, late = LAST + 1, SPANS["1-10 s"]
-    modal, ours = rotor.model.generalized(base.force, base.moment)[:n], loads["modal"][:, 0]
-    inflow = np.column_stack([base.data[f"AB1N{j:03d}Vx"][:n] for j in range(1, 20)])
-    twist = loads["torsion"][:, 0, -1] - section_angle(base.d.axes)[:n, -1]
-    torque = base.data["RtAeroPwr"][:n] / base.speed[:n]
-    return dict(
-        modal_error=[error(ours[late, i], modal[late, i]) for i in range(modal.shape[1])],
-        rotor_torque=window_errors(loads["torque"][:, 0].sum(-1), torque)["1-10 s"],
-        nodal_inflow_rmse_mps=rms((loads["vx"][:, 0] - inflow)[late, 1:]),
-        tip_torsion_rmse_deg=np.rad2deg(rms(twist[late])),
-    )
-
-
-def check(
-    archive, folder, wind, modes, bands, substeps, rotors, fixed_skew, executable=None, *, azimuth_count=0,
-    rotor_type=Rotor,
-):
-    """One seed and one model variant. `rotor_type` can replace the wind sampling of Rotor."""
-    rotor = rotor_type(archive, wind, modes, bands, fixed_skew, azimuth_count)
-    cases = {
-        k: Case(folder / k / "FarmInputs/Case.T1.out", rotor.sections, rotor.static.folder, rotor.turbine)
-        for k in PERTURBATIONS
-    }
-    base = cases["base"]
-    truth = {k: {x: v[: LAST + 1] for x, v in native_seen(c).items()} for k, c in cases.items()}
-    states = rotor.run(
-        [(cases[k], h, x == PRESCRIBED) for x in rotors for k, h in PERTURBATIONS.items()], substeps=substeps
-    )
-    out = {}
-    for place, name in enumerate(rotors):
-        first = len(PERTURBATIONS) * place
-        ours = responses(rotor, states, first)
-        out[name] = dict(series=ours, truth=truth, rotor=rotor_series(rotor, states, first))
-        out[name]["native_rotor"] = {k: base.data[k][: LAST + 1] for k in out[name]["rotor"]}
-        if substeps != SUBSTEPS:
-            continue
-        entry = compare(ours, truth)
-        loads = rotor.settle(states, list(range(first, first + len(PERTURBATIONS))))
-        out[name] |= dict(
-            thresholds=gate(entry), initial_state=start_checks(ours, truth), response=entry,
-            rotor_errors=rotor_errors(rotor, states, first, base), **moment_errors(loads, cases),
-            aerodynamic_loads_1_10s=load_errors(rotor, loads, base),
-        )
-    out |= dict(
-        mean_iterations_per_step=states.iterations, node_steps_held_on_the_lower_inflow_branch=states.held
-    )
-    if executable:
-        out["given_native_loads"] = given_load_checks(rotor, cases, executable)
-        out["blade_element_largest_relative_difference"] = element_checks(rotor)
-        out["load_error_at_native_inflow_1_10s"] = native_inflow_checks(rotor, base)
-    return out
-
-
-def step_series(archive, folder, wind):
-    """Change of the 4-mode tip flap at every halving of the step, free rotor, first 4 s."""
-    rotor, last = Rotor(archive, wind, 4, "nodes"), 160
-    names = {k: PERTURBATIONS[k] for k in ("base", "plus1", "minus1")}
-    cases = [
-        (Case(folder / k / "FarmInputs/Case.T1.out", rotor.sections, rotor.static.folder, rotor.turbine), h, False)
-        for k, h in names.items()
-    ]
-    native = np.stack([c.d.motion[: last + 1, -1, 0] for c, _, _ in cases], 1)
-
-    def split(tip):
-        return tip[:, 0], (tip[:, 1] - tip[:, 2]) / 2
-
-    counts = [SUBSTEPS * n for n in (1, 2, 4)]
-    runs = {n: split(rotor.run(cases, substeps=n, last=last).q[:, :, 0] @ rotor.model.shape[-1, 0]) for n in counts}
-    out = {}
-    for w, span in {"0.05-1 s": SPANS["0.05-1 s"], "1-4 s": slice(41, last + 1)}.items():
-        signal = rms(split(native)[1][span])
-        out[w] = {
-            f"{a} to {b} steps per sample": dict(
-                healthy_m=rms((runs[a][0] - runs[b][0])[span]),
-                derivative_over_native_signal=rms((runs[a][1] - runs[b][1])[span]) / signal,
-            )
-            for a, b in zip(counts, counts[1:])
-        }
-    return out
-
-
-FREE, PRESCRIBED = "free rotor", "native rotor motion"
-VARIANTS = {
-    # name: (modes, wind sampling, structural steps per sample, rotor motion, fixed skew angle)
-    "4 modes": (4, "nodes", SUBSTEPS, (FREE, PRESCRIBED), False),
-    "4 modes + edge 2": (5, "nodes", SUBSTEPS, (FREE, PRESCRIBED), False),
-    "4 modes, skew angle from the shaft tilt": (4, "nodes", SUBSTEPS, (FREE,), True),
-    "4 modes, two wind bands": (4, "two bands", SUBSTEPS, (FREE,), False),
-    "4 modes, half step": (4, "nodes", 2 * SUBSTEPS, (FREE,), False),
-    "4 modes + edge 2, half step": (5, "nodes", 2 * SUBSTEPS, (FREE,), False),
-}
-NATIVE_LOADS = ("4 modes", "4 modes + edge 2")  # variants also run with the native loads
 
 
 def step_ratios(coarse, fine):
@@ -965,47 +1090,57 @@ def step_ratios(coarse, fine):
     return out | dict(tip_flap_derivative_change_over_native_signal=signal)
 
 
-def summary(done, series):
-    """One seed: drop the series after comparing the steps."""
-    steps = {k: step_ratios(done[k][FREE], done[f"{k}, half step"][FREE]) for k in NATIVE_LOADS}
-    kept = {k: v for k, v in done.items() if not k.endswith("half step")}
-    for variant in kept.values():
-        for rotor in (FREE, PRESCRIBED):
-            for name in ("series", "truth", "rotor", "native_rotor"):
-                variant.get(rotor, {}).pop(name, None)
-    return kept | {"change after halving the step over the native error": steps, "step series, 4 modes": series}
+class Backend:
+    """Calls of the compiled command in one folder."""
+
+    def path(self):
+        return self.folder / f"file{next(self.count)}"
+
+    def table(self, values, names):
+        path = self.path()
+        rows = np.column_stack((DT * np.arange(len(values)), values))
+        np.savetxt(path, rows, fmt="%.17g", comments="", header="Time " + " ".join(names))
+        return path
+
+    def call(self, mode, h, drivers, *extra, substeps=SUBSTEPS):
+        output = self.path()
+        command = [self.executable, "--world-model", mode, self.models[substeps], h, drivers, output, *extra]
+        subprocess.run([str(x) for x in command], check=True, capture_output=True, text=True)
+        return output
+
+    def series(self, *arguments, **options):
+        return np.loadtxt(self.call(*arguments, **options), skiprows=1)[:, 1:]
+
+    def signals(self, rows, first=0):
+        return {k: rows[:, first + self.names.index(v)] for k, v in SIGNALS.items()}
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("executable", type=Path, help="FAST.Farm with the physics world model")
-    parser.add_argument("native_pairs", type=Path)
-    parser.add_argument("runs", nargs="+", help="folder of the native runs of one seed and its TurbSim box: folder=box")
-    args = parser.parse_args()
-    executable, archive, runs = args.executable.resolve(strict=True), args.native_pairs, {}
-    for item in args.runs:
-        folder, wind = (Path(x) for x in item.split("=", 1))
-        agreement = json.loads((folder / "agreement.json").read_text())
-        if any(x["largest_relative_difference"] for x in agreement.values()):
-            raise ValueError("diagnostic runs differ from the reference trajectories")
-        runs[f"seed {SEEDS.get(folder.name) or int(folder.name.lstrip('s'))}"] = folder, wind
-    with ProcessPoolExecutor(min(15, os.cpu_count() - 2), mp_context=get_context("spawn")) as pool:
-        # The halved steps take longest, so they start first.
-        order = sorted(VARIANTS, key=lambda name: -VARIANTS[name][2])
-        jobs = {
-            (seed, name): pool.submit(
-                check, archive, *place, *VARIANTS[name], executable if name in NATIVE_LOADS else None
-            )
-            for name in order
-            for seed, place in runs.items()
-        }
-        series = {seed: pool.submit(step_series, archive, *place) for seed, place in runs.items()}
-        result = {
-            seed: summary({name: jobs[seed, name].result() for name in VARIANTS}, series[seed].result())
-            for seed in runs
-        }
-    print(json.dumps(result, ensure_ascii=False, indent=1, default=lambda x: x.tolist()))
+def gate(result):
+    """Thresholds of the response to given loads, for every window and perturbation size on its own."""
+    rows = {}
+    for window, entry in result.items():
+        for name in ("tip_flap", "tip_edge"):
+            rows[f"healthy {name}, {window}"] = entry["healthy"][name]["rmse_over_native_std"], HEALTHY_LIMIT
+        for size, errors in entry["half_difference_error"].items():
+            rows[f"tip_flap derivative {size}, {window}"] = errors["tip_flap"], DERIVATIVE_LIMIT
+    return {k: dict(error=v, limit=limit, passed=bool(v <= limit)) for k, (v, limit) in rows.items()}
 
 
-if __name__ == "__main__":
-    main()
+def start_checks(runs, truth):
+    out = {}
+    first = {k: {x: v[x][0] for x in ("tip_flap", "tip_edge")} for k, v in runs.items()}
+    native = {k: {x: v[x][0] for x in ("tip_flap", "tip_edge")} for k, v in truth.items()}
+    for x in ("tip_flap", "tip_edge"):
+        ours, theirs = ((s["plus1"][x] - s["minus1"][x]) / 2 for s in (first, native))
+        out[x] = dict(
+            healthy_m=first["base"][x], native_m=native["base"][x],
+            healthy_relative_error=abs(first["base"][x] / native["base"][x] - 1),
+            half_difference_1pct_m=ours, native_half_difference_1pct_m=theirs,
+            half_difference_absolute_error_m=abs(ours - theirs), half_difference_relative_error=abs(ours / theirs - 1),
+        )
+    limits = (out["tip_flap"]["healthy_relative_error"], out["tip_edge"]["healthy_relative_error"])
+    out["healthy_and_flap_derivative_within_5pct"] = bool(
+        max(*limits, out["tip_flap"]["half_difference_relative_error"]) <= START_LIMIT
+    )
+    out["edge_derivative_within_5pct"] = bool(out["tip_edge"]["half_difference_relative_error"] <= START_LIMIT)
+    return out

@@ -18,7 +18,7 @@ from zipfile import ZipFile
 import numpy as np
 
 from native_diagnostics import EXCHANGES, compare, prepare, replace_once, run
-from physics_checks import EXAMPLE, native_table
+from reference import EXAMPLE, native_table
 
 CASES = ["base", "plus1", "minus1", "plus2", "minus2"]
 REFERENCE = {"base": "healthy", "plus1": "plus1", "minus1": "minus1"}

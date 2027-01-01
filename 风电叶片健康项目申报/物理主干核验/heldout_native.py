@@ -17,7 +17,7 @@ import numpy as np
 
 from identifiability_native import MATERIAL, numbers, softened
 from multispeed_native import CONDITIONS, DURATION, simulate, wind_box
-from physics_checks import EXAMPLE
+from reference import EXAMPLE
 from generate_heldout import hub_wind
 
 SPEEDS = (5, 8, 11, 14, 18)

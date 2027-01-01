@@ -17,13 +17,11 @@ import tempfile
 import numpy as np
 
 from coupled_checks import COLUMNS, FREE, MOMENT, MOMENTS, PRESCRIBED, ROTOR, CoupledBackend
-from fortran_checks import SIGNALS as DISPLACEMENTS
+from reference import DT, MATRICES, SIGNALS as DISPLACEMENTS, SUBSTEPS, error, half_difference
 from heldout_native import CASES, SPEEDS, materials
 from identifiability_native import numbers
-from moment_checks import DT, error
 from multispeed_checks import FST, SIGNALS, SPANS, X_RANGE, native_grid, read_native, rotor_errors, split_error, unwrapped
 from multispeed_native import CONDITIONS, DURATION, FARM
-from structure_checks import MATRICES, SUBSTEPS, half_difference
 from build_physics import Turbine, lines, scalar, structure
 from nrel5mw_drivers import cut_wind_section, write_wind_section
 

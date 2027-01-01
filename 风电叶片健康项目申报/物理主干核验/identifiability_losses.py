@@ -30,7 +30,7 @@ from coupled_checks import FREE, PRESCRIBED
 from identifiability_checks import MAIN, PARAMETERS, SETS, TARGET, Window, calibration
 from identifiability_native import LOSS
 from identifiability_runs import BLADE, START, Bench, low_order
-from moment_checks import DT, rms
+from reference import DT, rms
 from multispeed_checks import unwrapped
 from multispeed_native import CONDITIONS
 

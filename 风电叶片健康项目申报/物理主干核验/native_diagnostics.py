@@ -17,7 +17,7 @@ import time
 
 import numpy as np
 
-from physics_checks import native_table
+from reference import native_table
 
 # The half-step cases take longest, so they start first.
 CASES = [f"{step}{sign}{percent}" for step in ("refined_", "") for percent in (1, 2) for sign in ("plus", "minus")]

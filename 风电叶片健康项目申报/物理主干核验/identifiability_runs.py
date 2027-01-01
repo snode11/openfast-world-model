@@ -21,16 +21,13 @@ import time
 
 import numpy as np
 
-from autonomous_checks import LAST, Rotor
+from reference import (
+    DT, HUB_HEIGHT, LAST, MATRICES, PERTURBATIONS, STATION, SUBSTEPS, TIP, Case, Rotor, native_seen,
+)
 from coupled_checks import COLUMNS, FREE, PRESCRIBED, CoupledBackend, driver_rows
 from coupled_checks import X_RANGE as PAIR_RANGE
-from fortran_checks import PERTURBATIONS
-from moment_checks import DT, STATION
 from multispeed_checks import FST, X_RANGE, native_grid, read_native, unwrapped
 from multispeed_native import CONDITIONS, DURATION, FARM
-from physics_checks import TIP
-from refined_moment import HUB_HEIGHT
-from structure_checks import MATRICES, SUBSTEPS, Case, native_seen
 from aero_data import aero_lines, aero_values
 from blade_data import blade_lines, blade_values
 from build_physics import Turbine, model_values, output_channels, pick_modes, structure, write_physics

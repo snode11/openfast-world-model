@@ -3,7 +3,7 @@
 The command `FAST.Farm --world-model` reads the wind section cut from the TurbSim box, the pitch and
 the generator torque. The rotor either turns freely or follows the native azimuth and speed. Native
 motion, moments and shaft torque serve for comparison only. Covers the thresholds of the response,
-agreement with the offline rotor of autonomous_checks.py, step halving, derivatives, restart, starts
+agreement with the offline rotor in reference.py, step halving, derivatives, restart, starts
 at constant pitch and, on request, the weight response over 600 s of steady wind. Only the rollouts
 for largest_difference_from_offline_rotor lock nacelle yaw to match the offline rotor. All other
 checks follow ElastoDyn's YawDOF. Nothing is fitted. Writes JSON to stdout.
@@ -20,12 +20,11 @@ from unittest import mock
 
 import numpy as np
 
-from autonomous_checks import LAST, Rotor, rotor_series, step_ratios, window_errors
-from fortran_checks import DERIVATIVE_LIMIT, DRIVERS, PERTURBATIONS, START_LIMIT, Backend, gate, start_checks
-from moment_budget import SPANS
-from moment_checks import DT, STATION, error, rms
-from physics_checks import RPM
-from structure_checks import MATRICES, SUBSTEPS, Case, compare, half_difference, native_seen, seen
+from reference import (
+    DERIVATIVE_LIMIT, DRIVERS, DT, LAST, MATRICES, PERTURBATIONS, RPM, SPANS, START_LIMIT, STATION, SUBSTEPS,
+    Backend, Case, Rotor, compare, error, gate, half_difference, native_seen, rms, rotor_series, seen,
+    start_checks, step_ratios, window_errors,
+)
 from build_physics import air_records, model_values, output_channels, structure, write_physics
 from nrel5mw_drivers import cut_wind_section, write_wind_section
 
@@ -169,7 +168,7 @@ def step_checks(runs, rotors, truth, native_rotor):
     return out
 
 
-def tangent_checks(backend, pool, table, kind, steps=(1e-2, 1e-3, 1e-4, 1e-5, 1e-6)):
+def stiffness_tangent(backend, pool, table, kind, steps=(1e-2, 1e-3, 1e-4, 1e-5, 1e-6)):
     """Stiffness tangent of the healthy run against central differences at fixed drivers."""
     zero = backend.table(np.zeros((N, len(COLUMNS[kind]))), COLUMNS[kind])
     slope = pool.submit(backend.series, "tangent", 0.0, table, 1.0, zero)
@@ -310,7 +309,7 @@ def main():
         raise ValueError("diagnostic runs differ from the reference trajectories")
     from openfast_toolbox.io import TurbSimFile
 
-    np.random.seed(0)  # as in fortran_checks.py
+    np.random.seed(0)  # Fix the interpolation weights for reproducible comparisons.
     fst = args.native_pairs / "baseline-inputs/FarmInputs/FFTest_WT1.fst"
     rotor = Rotor(args.native_pairs, args.wind_bts, 5, "nodes")
     turbine, matrices = rotor.turbine, structure(rotor.turbine, MATRICES)
@@ -366,7 +365,7 @@ def main():
             )
             if kind == FREE:
                 entry["step_halving"] = step_checks(runs, rotors, truth, native_rotor)
-            entry["tangent"], slope = tangent_checks(backend, pool, tables[kind, "base"], kind)
+            entry["tangent"], slope = stiffness_tangent(backend, pool, tables[kind, "base"], kind)
             entry["tangent_error_against_native_half_difference_1pct"] = native_derivative(
                 backend, tables[kind, "base"], kind, {k: rows[kind, k] for k in cases}, truth, slope
             )

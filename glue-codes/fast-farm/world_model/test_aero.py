@@ -5,7 +5,6 @@ from pathlib import Path
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
-from types import SimpleNamespace
 from zipfile import ZipFile
 
 import numpy as np
@@ -16,11 +15,10 @@ from aero_data import aero_lines, aero_values
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 REFERENCE = ROOT / "风电叶片健康项目申报" / "物理主干核验"
-if not (REFERENCE / "autonomous_checks.py").is_file():
+if not (REFERENCE / "reference.py").is_file():
     raise FileNotFoundError(f"required Python BEM reference missing from {REFERENCE}")
 sys.path.insert(0, str(REFERENCE))
-from autonomous_checks import BRANCH_EDGE, NodeElement, Rotor, TILT, root_axes
-from physics_checks import HUB, RHO, TIP
+from reference import EDGE as BRANCH_EDGE, HUB, RHO, TILT, TIP, Endpoints, NodeElement, Rotor, SkewedElement, root_axes
 
 DRIVER = """
 program test_aero
@@ -169,10 +167,7 @@ def aerodyn(element, i, vx, vy, theta):
 
 
 def check_reverse(folder):
-    """Compare both offline solvers and the switch diagnostic with independent scalar roots."""
-    from refined_moment import SkewedElement
-    from switch_checks import Endpoints
-
+    """Compare the offline inflow solvers with independent scalar roots."""
     node = NodeElement(folder)
     rng = np.random.default_rng(3941)
     indices = rng.integers(1, 18, 300)
@@ -220,8 +215,7 @@ def check(fst, directory):
     run = build(directory, model)
     folder = fst.parent.parent / "5MW_Baseline"
     check_reverse(folder)
-    element = NodeElement(folder, fixed_skew=False)
-    rotor = SimpleNamespace(element=element)
+    element = NodeElement(folder)
     assert (model["hub"], model["tip"], model["rho"]) == (HUB, TIP, RHO)
     expected_geometry = dict(radius=element.bem.r, twist=element.bem.twist, chord=element.bem.chord,
                              foil=element.bem.foil+1, offset=Rotor.offsets(folder))
@@ -289,7 +283,7 @@ def check(fst, directory):
         blade = frame[:, 2]
         local = np.stack([vx, vy, rng.normal(size=shape)], -1)
         flow = np.einsum("rba,rnb->rna", frame, local)
-        skew = np.array(Rotor.skew(rotor, local, frame, azimuth))
+        skew = np.array(Rotor.skew(local, frame))
         assert np.all(skew[0] > 0)
         state = [vx, vy, theta, flow]
         direction = [rng.normal(size=v.shape) for v in state]
