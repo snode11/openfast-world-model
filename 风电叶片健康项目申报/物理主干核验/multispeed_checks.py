@@ -1,8 +1,9 @@
 """Uncalibrated physics world model against the native healthy runs of multispeed_native.py.
 
 The compiled command `FAST.Farm --world-model` reads the wind section, the native pitch and generator
-torque. The rotor turns freely or follows the native azimuth and speed, for 120 s with four steps per
-interval. Reports the errors of blade 1 in three windows, their split into mean, amplitude and phase,
+torque. The rotor turns freely or follows the native azimuth and speed for 120 s. Both modes follow
+ElastoDyn's YawDOF at four and eight steps per interval. Reports the errors of blade 1 in three
+windows, their split into mean, amplitude and phase,
 the errors of the rotor and the wind at the native blade motion. Two diagnostics, chosen after the
 errors were known, locate the drift of the free rotor: the constant torque or pitch offset with the
 same azimuth error, and the mean loads of the model's formulas at the native blade motion. There are
@@ -245,7 +246,8 @@ def load_sources(archive, turbine, box, data, nodes):
     force = np.einsum("tab,tjb->tja", turn, np.stack([normal * cos, -tangential, -normal * sin], -1))
     couple = np.einsum("tab,tjb->tja", turn, pitching[..., None] * np.stack([sin, 0 * sin, cos], -1))
     couple += np.cross(np.einsum("tjab,jb->tja", axes, outward @ offset), force)
-    rotary, _, stretch = rotation_matrices(turbine, Blade(turbine, MATRICES))
+    beam_model = Blade(turbine, MATRICES)
+    rotary, _, stretch = rotation_matrices(turbine, beam_model)
     change = np.outer(speeding, axis) + np.outer(omega * pitching_rate, np.cross(up, axis))
     couple += rotary_couple(rotary, axes, *(np.einsum("tab,tb->ta", turn, x) for x in (spin, change)))
     weight = np.einsum("tab,tb->ta", turn, gravity(np.deg2rad(data["Azimuth"])))
@@ -254,7 +256,7 @@ def load_sources(archive, turbine, box, data, nodes):
     outboard = outer_integral(total, blade.s)
     moments = outer_integral(np.cross(station, total) + couple, blade.s) - np.cross(station, outboard)
     native_angle = section_angle(axes)
-    beamed = SimpleNamespace(sections=blade, static=model, stretch=stretch)
+    beamed = SimpleNamespace(sections=blade, static=model, stretch=stretch, principal=beam_model.principal)
     static = Rotor.torsion(beamed, moments, axes, np.zeros(len(axes)), outboard)
     theta = np.deg2rad(nodal("Theta"))
     static_theta = theta - (static - native_angle) @ inward.T

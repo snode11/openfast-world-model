@@ -1,4 +1,8 @@
-"""Check inflow switching in the free five-mode rotor at healthy drivers. Write JSON to stdout."""
+"""Check inflow switching in the free five-mode rotor at healthy drivers.
+
+All compiled rollouts and tangents lock nacelle yaw to match the offline rotor used for the
+switching interventions. Write JSON to stdout.
+"""
 
 import argparse
 import json
@@ -140,10 +144,10 @@ def compiled(args, rotor, case, wind, n, last):
     with tempfile.TemporaryDirectory(prefix="physics-switch-") as directory:
         path = Path(directory)
         write_wind_section(path / "wind", cut_wind_section(TurbSimFile(str(wind)), LAST * DT, X_RANGE))
-        backend = CoupledBackend(args.executable, path, t, mats, fst, path / "wind")
+        backend = CoupledBackend(args.executable, path, t, mats, fst, path / "wind", lock_yaw=True)
         if n not in backend.models:
             backend.models[n] = path / f"model-{n}.wm"
-            write_physics(backend.models[n], model_values(t, mats, DT, n), backend.channels,
+            write_physics(backend.models[n], model_values(t, mats, DT, n, lock_yaw=True), backend.channels,
                           air_records(fst, MATRICES, STATION + 1))
         rows = driver_rows(case, FREE)[:last + 1]
         table, zero = (backend.table(x, COLUMNS[FREE]) for x in (rows, np.zeros_like(rows)))

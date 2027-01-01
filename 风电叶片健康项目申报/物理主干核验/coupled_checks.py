@@ -4,8 +4,9 @@ The command `FAST.Farm --world-model` reads the wind section cut from the TurbSi
 the generator torque. The rotor either turns freely or follows the native azimuth and speed. Native
 motion, moments and shaft torque serve for comparison only. Covers the thresholds of the response,
 agreement with the offline rotor of autonomous_checks.py, step halving, derivatives, restart, starts
-at constant pitch and, on request, the weight response over 600 s of steady wind. Nothing is fitted.
-Writes JSON to stdout.
+at constant pitch and, on request, the weight response over 600 s of steady wind. Only the rollouts
+for largest_difference_from_offline_rotor lock nacelle yaw to match the offline rotor. All other
+checks follow ElastoDyn's YawDOF. Nothing is fitted. Writes JSON to stdout.
 """
 
 import argparse
@@ -41,17 +42,19 @@ PITCHES, PITCH_TORQUE, PITCH_RPM = (-6, -5, -4, -3, -2.5, -2, -1, 1, 2, 4), 20.0
 class CoupledBackend(Backend):
     """Calls of the compiled command with computed loads and one wind section."""
 
-    def __init__(self, executable, folder, turbine, matrices, fst, wind):
+    def __init__(self, executable, folder, turbine, matrices, fst, wind, *, lock_yaw=False, air=None):
         self.executable, self.folder = executable.resolve(strict=True), Path(folder)
         self.count, self.models, self.wind = itertools.count(), {}, wind
         self.channels = output_channels(matrices["shapes"], [STATION + 1, 49], STATION + 1)
         self.names = [x[0] for x in self.channels]
         sizes = dict(azimuth=360, speed=10, gen_speed=1000, power=1000, twist=0.01, moment=1e5, physical_moment=1e5)
         self.scale = np.array([sizes.get(x[1], 1.0) for x in self.channels])
-        air = air_records(fst, MATRICES, STATION + 1)
+        if air is None:
+            air = air_records(fst, MATRICES, STATION + 1)
         for n in (SUBSTEPS, 2 * SUBSTEPS, 4 * SUBSTEPS):
             self.models[n] = self.folder / f"model-{n}.wm"
-            write_physics(self.models[n], model_values(turbine, matrices, DT, n), self.channels, air)
+            model = model_values(turbine, matrices, DT, n, lock_yaw=lock_yaw)
+            write_physics(self.models[n], model, self.channels, air)
 
     def call(self, *arguments, **options):
         return super().call(*arguments, "--wind", self.wind, **options)
@@ -321,7 +324,12 @@ def main():
     with tempfile.TemporaryDirectory(prefix="physics-coupled-") as folder, ThreadPoolExecutor(args.workers) as pool:
         wind = Path(folder) / "wind"
         write_wind_section(wind, cut_wind_section(TurbSimFile(str(args.wind_bts)), LAST * DT, X_RANGE))
-        backend = CoupledBackend(args.executable, folder, turbine, matrices, fst, wind)
+        # Share the interpolated section data so only the yaw record differs between the two models.
+        air = air_records(fst, MATRICES, STATION + 1)
+        backend = CoupledBackend(args.executable, folder, turbine, matrices, fst, wind, air=air)
+        locked_dir = Path(folder) / "locked"
+        locked_dir.mkdir()
+        locked = CoupledBackend(args.executable, locked_dir, turbine, matrices, fst, wind, lock_yaw=True, air=air)
         rows = {(x, k): driver_rows(c, x) for x in COLUMNS for k, c in cases.items()}
         tables = {(x, k): backend.table(v, COLUMNS[x]) for (x, k), v in rows.items()}
         counts = {FREE: (4 * SUBSTEPS, 2 * SUBSTEPS, SUBSTEPS), PRESCRIBED: (SUBSTEPS,)}
@@ -330,14 +338,20 @@ def main():
             (x, n, k): pool.submit(backend.series, "rollout", h, tables[x, k], substeps=n)
             for x in counts for n in counts[x] for k, h in PERTURBATIONS.items()
         }
+        locked_jobs = {
+            (x, k): pool.submit(locked.series, "rollout", h, tables[x, k])
+            for x in counts for k, h in PERTURBATIONS.items()
+        }
         reference = offline_rotor(args.native_pairs, args.wind_bts, cases)
         for kind in counts:
             raw = {n: {k: jobs[kind, n, k].result() for k in PERTURBATIONS} for n in counts[kind]}
             runs = {n: {k: backend.signals(y) for k, y in v.items()} for n, v in raw.items()}
             rotors = {n: {k: backend.rotor(y, turbine) for k, y in v.items()} for n, v in raw.items()}
             ours, own = runs[SUBSTEPS], rotors[SUBSTEPS]
-            place = backend.names.index(MOMENTS[PHYSICAL])
-            every = {k: v | {PHYSICAL: raw[SUBSTEPS][k][:, place]} for k, v in ours.items()}
+            locked_raw = {k: locked_jobs[kind, k].result() for k in PERTURBATIONS}
+            place = locked.names.index(MOMENTS[PHYSICAL])
+            locked_runs = {k: locked.signals(y) | {PHYSICAL: y[:, place]} for k, y in locked_raw.items()}
+            locked_rotors = {k: locked.rotor(y, turbine) for k, y in locked_raw.items()}
             response = compare(ours, truth)
             drift = raw[SUBSTEPS]["base"][:, backend.names.index("Azimuth")]
             drift = np.rad2deg(np.unwrap(np.deg2rad(drift))) - np.rad2deg(cases["base"].azimuth[:N])
@@ -348,7 +362,7 @@ def main():
                 rotor_errors={k: window_errors(own["base"][k], native_rotor[k]) for k in native_rotor} | dict(
                     azimuth_error_at_10_s_deg=float(drift[-1]), largest_azimuth_error_deg=float(abs(drift).max())
                 ),
-                largest_difference_from_offline_rotor=offline_differences(every, own, reference, kind),
+                largest_difference_from_offline_rotor=offline_differences(locked_runs, locked_rotors, reference, kind),
             )
             if kind == FREE:
                 entry["step_halving"] = step_checks(runs, rotors, truth, native_rotor)
